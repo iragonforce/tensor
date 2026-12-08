@@ -1,6 +1,6 @@
 # Omasnap screenshot workflow (Tensor)
 
-Verified on Tensor, 2026-12-08. This is a public, reviewed snapshot of the **installed configuration** and a proposed keybinding migration; it is **not** an automatic deployment recipe. The private `iragonforce/ops` inventory remains authoritative for deployments.
+Verified on Tensor, 2026-12-08. This is a public, reviewed snapshot of the **installed configuration** and verified keybinding changes; it is **not** an automatic deployment recipe. The private `iragonforce/ops` inventory remains authoritative for deployments.
 
 ## Installed
 
@@ -107,25 +107,25 @@ Test from the graphical Hyprland session (intentionally **without** `capture`, w
 
 On 2026-12-08, the user verified that the **live** Print Screen key launches Omasnap. The current working Lua binding is `hl.bind("Print", hl.dsp.exec_cmd("bash -lc '$HOME/.local/bin/omasnap --capture-region'"))`. The previous `~/.local/bin/screenshot-region` script uses `slurp`, `grim`, and `wl-copy` and remains available as a rollback. Installing Omasnap alone does not replace existing Hyprland keybinds.
 
-**Snapshot warning:** the public `user/.config/hypr/hyprland.lua` file may lag behind these confirmed local bindings; do not blindly deploy it to Tensor.
+**Snapshot status:** the public `user/.config/hypr/hyprland.lua` now records the confirmed Print/Omasnap and Super+Shift+3/4 bindings as of commit `de06e62`. Only those keybindings were synchronized from available live evidence; other lines were not byte-for-byte compared with the workstation. Before restoring the complete file, compare it against the running host and preserve any other local changes.
 
-Desired mappings:
+Committed mappings:
 
-| Shortcut | Desired action |
+| Shortcut | Action |
 | --- | --- |
 | `Print` | `$HOME/.local/bin/omasnap --capture-region` |
 | `Super+Shift+3` | Move focused (under-cursor) window to workspace 3, following it |
 | `Super+Shift+4` | Move focused (under-cursor) window to workspace 4, following it |
 
-Hyprland Lua binding example, after removing old screenshot shortcuts and any duplicate workspace-movement bindings:
+The committed Hyprland Lua configuration contains:
 
 ```lua
-hl.bind("Print", hl.dsp.exec_cmd("omasnap --capture-region"))
+hl.bind("Print", hl.dsp.exec_cmd("bash -lc '$HOME/.local/bin/omasnap --capture-region'"))
 hl.bind("SUPER + SHIFT + 3", hl.dsp.window.move({ workspace = "3", follow = true }))
 hl.bind("SUPER + SHIFT + 4", hl.dsp.window.move({ workspace = "4", follow = true }))
 ```
 
-Do not blindly copy the public repository's `hyprland.lua` onto Tensor: the public snapshot may lag behind the current live configuration. Inspect the actual bindings first and preserve unrelated local changes. Reload with `hyprland-reload`, then test the bindings. Do not use `capture` between taking a screenshot and pasting it.
+Do not blindly replace the live `hyprland.lua`: repository snapshots can lag other local modifications. Compare the entire file before any restore. Reload with `hyprland-reload` if applying a new binding locally, then test. Do not use `capture` between taking a screenshot and pasting it.
 
 ## GPU acceleration: source-reviewed, not fully GPU-rendered
 
