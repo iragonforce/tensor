@@ -12,6 +12,7 @@ source for infrastructure management and deployment.
 
 - Arch Linux system configuration, networking and systemd units
 - Hyprland, Waybar, Rofi and desktop configuration
+- Omasnap screenshot configuration; [installation, shortcuts, and rendering notes](docs/desktop/2026-12-08-omasnap-screenshots.md)
 - PipeWire, WirePlumber, Sunshine and Shairport Sync
 - Shell, Ghostty, tmux and Neovim configuration
 - Custom maintenance and integration scripts
