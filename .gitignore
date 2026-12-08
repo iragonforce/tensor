@@ -295,3 +295,13 @@
 !.github/
 !.github/workflows/
 !.github/workflows/gitleaks.yml
+
+# Tensor GPU regression tests
+!shared/
+!shared/tests/
+!shared/tests/test_tensor_*.py
+!shared/scripts
+!hosts/
+!hosts/tensor/
+!hosts/tensor/files/
+!hosts/tensor/files/.local

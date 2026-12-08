@@ -64,3 +64,15 @@ than resolved during public snapshot publication.
 
 For deployment or recovery, consult the private infrastructure
 repository and validate the current host state first.
+
+## Tensor GPU scheduler tests
+
+The regression tests are tracked under shared/tests/.
+Compatibility symlinks resolve the original Ops source paths
+to the Tensor repository files.
+
+Run from the repository root:
+
+    python3 -m unittest discover -s shared/tests -p "test_tensor_*.py" -v
+
+Nexus-only handoff and outbox tests remain in Ops.
