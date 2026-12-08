@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Authenticated loopback HTTP notification bridge for Tensor (TLS via Tailscale Serve)."""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import hmac
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOST = "127.0.0.1"
+DEFAULT_PORT = 8787
+MAX_BODY = 16384
+DEDUP_SECONDS = 600
+MAX_KEYS = 4096
+
+
+def token_path() -> Path:
+    return Path(os.environ.get("HYPR_NOTIFY_TOKEN_FILE", str(Path.home() / ".local/state/hyprland-notify-api/token")))
+
+
+def initialize(path: Path) -> None:
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if path.is_symlink():
+        raise ValueError("token path must not be a symlink")
+    if path.exists():
+        read_token(path)
+        print(f"Token already initialized: {path}")
+        return
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with os.fdopen(fd, "w", encoding="ascii") as f:
+            f.write(secrets.token_urlsafe(32) + "\n")
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+    print(f"New token created: {path} (mode 0600)")
+
+
+def read_token(path: Path) -> str:
+    stat = path.lstat()
+    if path.is_symlink() or not path.is_file() or stat.st_uid != os.getuid() or (stat.st_mode & 0o077):
+        raise ValueError("token file must be a regular, user-owned file with no group/other access")
+    token = path.read_text(encoding="ascii").strip()
+    if len(token) < 32:
+        raise ValueError("token is too short")
+    return token
+
+
+def validate_payload(data: object) -> dict:
+    if not isinstance(data, dict):
+        raise ValueError("JSON body must be an object")
+    allowed = {"title", "body", "source", "urgency", "expire_ms", "dedupe_key"}
+    if set(data) - allowed:
+        raise ValueError("unknown notification field")
+
+    def field(name: str, maximum: int, *, required: bool = False, default: str = "") -> str:
+        val = data.get(name, default)
+        if not isinstance(val, str) or len(val) > maximum or "\x00" in val:
+            raise ValueError(f"invalid {name}")
+        if required and not val.strip():
+            raise ValueError(f"{name} is required")
+        return val
+
+    title = field("title", 180, required=True)
+    body = field("body", 4096)
+    source = field("source", 80, default="remote")
+    key = field("dedupe_key", 128)
+    urgency = data.get("urgency", "normal")
+    if urgency not in ("low", "normal", "critical"):
+        raise ValueError("invalid urgency")
+    expire_ms = data.get("expire_ms", 10000)
+    if type(expire_ms) is not int or not 0 <= expire_ms <= 300000:
+        raise ValueError("expire_ms must be an integer from 0 to 300000")
+    return dict(title=title, body=body, source=source, urgency=urgency,
+                expire_ms=expire_ms, dedupe_key=key)
+
+
+def publish_notification(payload: dict) -> None:
+    cmd = ["/usr/bin/notify-send", "--app-name", payload["source"],
+           "--urgency", payload["urgency"], "--expire-time", str(payload["expire_ms"]),
+           "--", payload["title"], payload["body"]]
+    subprocess.run(cmd, check=True, timeout=5, capture_output=True)
+
+
+class NotificationState:
+    def __init__(self, token: str, publisher=publish_notification, clock=time.monotonic):
+        self.token = token
+        self.publisher = publisher
+        self.clock = clock
+        self.lock = threading.Lock()
+        self.seen: collections.OrderedDict[tuple[str, str], float] = collections.OrderedDict()
+
+    def submit(self, payload: dict) -> bool:
+        """False means an accepted duplicate; True means it was published."""
+        key = (payload["source"], payload["dedupe_key"])
+        with self.lock:
+            now = self.clock()
+            while self.seen and next(iter(self.seen.values())) <= now:
+                self.seen.popitem(last=False)
+            if payload["dedupe_key"] and key in self.seen:
+                return False
+            self.publisher(payload)
+            if payload["dedupe_key"]:
+                self.seen[key] = now + DEDUP_SECONDS
+                if len(self.seen) > MAX_KEYS:
+                    self.seen.popitem(last=False)
+            return True
+
+
+def handler_for(state: NotificationState):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "TensorNotify/1.0"
+        sys_version = ""
+
+        def log_message(self, fmt, *args):
+            pass  # Do not log request data or Authorization values.
+
+        def response(self, http_status: int, **data) -> None:
+            raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            self.send_response(http_status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            if self.path == "/healthz":
+                return self.response(200, status="ok")
+            return self.response(404, error="not_found")
+
+        def do_POST(self):
+            if self.path != "/v1/notifications":
+                return self.response(404, error="not_found")
+            auth = self.headers.get_all("Authorization", [])
+            if len(auth) != 1 or not hmac.compare_digest(auth[0], "Bearer " + state.token):
+                return self.response(401, error="unauthorized")
+            content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+            if content_type != "application/json":
+                return self.response(415, error="json_required")
+            if self.headers.get("Transfer-Encoding"):
+                return self.response(400, error="chunked_not_supported")
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                return self.response(411, error="content_length_required")
+            if not (1 <= length <= MAX_BODY):
+                return self.response(413, error="invalid_body_size")
+            try:
+                payload = validate_payload(json.loads(self.rfile.read(length).decode("utf-8")))
+            except (UnicodeError, json.JSONDecodeError, ValueError) as exc:
+                return self.response(400, error="invalid_payload", detail=str(exc)[:160])
+            try:
+                published = state.submit(payload)
+            except (OSError, subprocess.SubprocessError):
+                return self.response(503, error="notification_backend_unavailable")
+            return self.response(202, accepted=True, duplicate=not published)
+
+    return Handler
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("init", "serve"))
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    args = parser.parse_args()
+    path = token_path()
+    try:
+        if args.command == "init":
+            initialize(path)
+            return 0
+        state = NotificationState(read_token(path))
+        with ThreadingHTTPServer((HOST, args.port), handler_for(state)) as server:
+            server.daemon_threads = True
+            print(f"Tensor notification API listening on http://{HOST}:{args.port}", flush=True)
+            server.serve_forever(poll_interval=0.25)
+    except (OSError, ValueError) as exc:
+        print(f"hyprland-notify-api: {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

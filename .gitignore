@@ -307,3 +307,8 @@
 !hosts/tensor/files/.local
 !user/.config/shell/
 !user/.config/shell/capture.sh
+
+# Tensor authenticated notification API
+!user/.local/bin/hyprland-notify-api
+!docs/
+!docs/notification-api.md
