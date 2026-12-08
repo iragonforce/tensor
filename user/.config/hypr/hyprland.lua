@@ -372,20 +372,154 @@ hl.bind("Print", hl.dsp.exec_cmd("bash -lc 'mkdir -p \"$HOME/screenshots\"; grim
 hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("bash -lc 'mkdir -p \"$HOME/screenshots\"; grim \"$HOME/screenshots/$(date \"+Screenshot %Y-%m-%d at %-I.%M.%S %p\").png\"'"))
 hl.bind("SUPER + SHIFT + 4", hl.dsp.window.move({ workspace = "4", follow = true }))
 
--- BEGIN desktop-config launchers
+-- BEGIN desktop-config modifier chords
+-- Order-independent modifier-only launchers.
+-- XKB keycodes support left and right modifiers.
+-- No ordinary keystrokes are recorded or logged.
+do
+    local modifier = {
+        [37] = "ctrl",  [105] = "ctrl",
+        [64] = "alt",   [108] = "alt",
+        [133] = "super", [134] = "super",
+    }
 
--- Option + Command: ChatGPT
-hl.bind("SUPER + ALT + Alt_L",
-    hl.dsp.exec_cmd("chatgpt"),
-    { release = true })
+    local pressed = {}
+    local chord_active = false
+    local used_other_key = false
+    local launched = false
 
--- Control + Option + Command: Hermes Desktop
-hl.bind("SUPER + CTRL + ALT + Alt_L",
-    hl.dsp.exec_cmd(
-        "/home/iragonforce/.local/bin/hermes desktop --skip-build"),
-    { release = true })
+    local function held(kind)
+        for key, role in pairs(modifier) do
+            if role == kind and pressed[key] then
+                return true
+            end
+        end
+        return false
+    end
 
--- END desktop-config launchers
+    local function any_modifier_held()
+        return held("ctrl") or held("alt") or held("super")
+    end
+
+    local function other_key_held()
+        for key in pairs(pressed) do
+            if not modifier[key] then
+                return true
+            end
+        end
+        return false
+    end
+
+    -- Minimize into a hidden scratchpad; restore into normal tiling.
+    local function toggle_desktop_app(class_part, name, command)
+        local target
+
+        for _, w in ipairs(hl.get_windows()) do
+            if w.class
+                and w.class:lower():find(class_part, 1, true)
+            then
+                target = w
+                break
+            end
+        end
+
+        if not target then
+            hl.exec_cmd(command)
+            return
+        end
+
+        local active = hl.get_active_window()
+        local special_name = "special:" .. name
+        local parked = target.workspace
+            and target.workspace.name == special_name
+
+        -- Hide the focused application without terminating it.
+        if not parked and active
+            and active.address == target.address
+        then
+            hl.dispatch(hl.dsp.window.move({
+                window = target,
+                workspace = special_name,
+                follow = false
+            }))
+            return
+        end
+
+        -- Restore into the current normal tiling workspace.
+        local ws = hl.get_active_workspace()
+        if not ws then return end
+
+        hl.dispatch(hl.dsp.window.move({
+            window = target,
+            workspace = tostring(ws.id),
+            follow = false
+        }))
+
+        -- Remove any previous floating/overlay state.
+        hl.dispatch(hl.dsp.window.float({
+            action = "disable",
+            window = target
+        }))
+
+        -- Close an old visible scratchpad from the previous setup.
+        local special = hl.get_active_special_workspace()
+        if special and special.name == special_name then
+            hl.dispatch(hl.dsp.workspace.toggle_special(name))
+        end
+
+        hl.dispatch(hl.dsp.focus({ window = target }))
+    end
+
+    hl.on("input.keyboard.key", function(keycode, _, state)
+        -- Ignore key repeats.
+        if state == 2 then return end
+
+        local is_modifier = modifier[keycode] ~= nil
+
+        if state == 1 then
+            if is_modifier and not any_modifier_held() then
+                chord_active = true
+                used_other_key = other_key_held()
+                launched = false
+            end
+
+            pressed[keycode] = true
+
+            if not is_modifier and chord_active then
+                used_other_key = true
+            end
+
+        elseif state == 0 then
+            -- Evaluate the complete chord BEFORE removing
+            -- the released modifier.
+            if is_modifier
+                and pressed[keycode]
+                and chord_active
+                and not launched
+                and not used_other_key
+            then
+                if held("ctrl") and held("alt") and held("super") then
+                    launched = true
+                    toggle_desktop_app("hermes", "hermes",
+                        "/home/iragonforce/.local/bin/hermes desktop --skip-build")
+                elseif not held("ctrl") and held("alt") and held("super") then
+                    launched = true
+                    toggle_desktop_app("chatgpt", "chatgpt", "chatgpt")
+                end
+            end
+
+            pressed[keycode] = nil
+
+            -- Allow only one launch per complete chord.
+            if not any_modifier_held() then
+                chord_active = false
+                used_other_key = false
+                launched = false
+            end
+        end
+    end)
+end
+-- END desktop-config modifier chords
 
 -- Command+Shift+V = Clipboard history paste (using cliphist and wofi)
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu -p \"Clipboard\" | cliphist decode | wl-copy"))
@@ -586,6 +720,18 @@ hl.window_rule({ name = "openrgb-floating", match = { class = "^(org\\.openrgb\\
 -- Keep utility windows movable, unpinned and free of compositor decorations.
 -- Override the general Steam fullscreen rule for the actual picker only;
 -- Wallpaper Engine's blank Wine desktop window has an empty title.
+-- ChatGPT and Hermes participate in ordinary Hyprland tiling.
+hl.window_rule({
+    name = "chatgpt-native-tiling",
+    match = { class = "^(Chatgpt|chatgpt)$" },
+    tile = true
+})
+hl.window_rule({
+    name = "hermes-native-tiling",
+    match = { class = "^(com\\.nousresearch\\.hermes)$" },
+    tile = true
+})
+
 hl.window_rule({ name = "wallpaper-picker-floating", match = { class = "^(steam_app_431960)$", initial_title = "^(Wallpaper UI)$" }, fullscreen = false, float = true, pin = false, size = "1400 900", center = true, decorate = false, border_size = 0, no_shadow = true })
 
 -- Hide Wine-generated border surfaces, not the main Wallpaper UI.
