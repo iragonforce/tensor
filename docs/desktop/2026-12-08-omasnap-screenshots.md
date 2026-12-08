@@ -14,7 +14,7 @@ Verified on Tensor, 2026-12-08. This is a public, reviewed snapshot of the **ins
   directory = ~/screenshots
   ```
 
-- Manually tested and reported working on Tensor. `omasnap --capture-region` selects an area, automatically saves to `~/screenshots/`, copies the PNG to the clipboard, and shows an interactive thumbnail. The upstream preview dismisses after **seven seconds of idle time**, not 30 seconds. Hover and pin controls can prolong it.
+- Manually tested and reported working on Tensor. `omasnap --capture-region` selects an area, automatically saves to `~/screenshots/`, copies the PNG to the clipboard, and shows an interactive thumbnail. **Tensor's local Omasnap build uses a verified 15-second idle preview timeout** plus the existing 250 ms fade; hovering pauses the timer and pinning prevents dismissal. Upstream **v1.27.0 defaults to 7 seconds**. This difference is a local source patch, not an INI setting.
 - Upstream default filename is `screenshot-{date}_{time}-{app}.png` (omit the app portion when empty); this differs from the prior `Screenshot YYYY-MM-DD at H.MM.SS AM.png` names.
 
 ## Reproduce installation
@@ -37,15 +37,77 @@ cmake --install ~/.local/src/omasnap/build
 
 A repeat installation should reuse or update the existing source directory rather than cloning over it.
 
+
+### Reproduce Tensor's 15-second preview timeout
+
+Omasnap v1.27.0 **does not expose the idle timeout as a config option**. The Tensor-specific change updates exactly three occurrences in the upstream source: the `PinExpiry` header comment, the header's `remainingMs_` initializer, and the reset in `PinExpiry::setKept`. All other behavior, including the 250 ms fade, is unchanged.
+
+After cloning the pinned source (and **before** building for a fresh installation), apply the change with this **idempotent, fail-closed** command:
+
+```bash
+capture python - <<'PY'
+from pathlib import Path
+
+root = Path.home() / ".local/src/omasnap/src"
+patches = {
+    "pin-expiry.hpp": (
+        ("seven seconds of idle time", "15 seconds of idle time"),
+        ("int remainingMs_ = 7000;", "int remainingMs_ = 15000;"),
+    ),
+    "pin-expiry.cpp": (
+        ("remainingMs_ = 7000;", "remainingMs_ = 15000;"),
+    ),
+}
+updated = {}
+for filename, replacements in patches.items():
+    path = root / filename
+    original = path.read_text()
+    result = original
+    for old, new in replacements:
+        if result.count(old) == 1 and new not in result:
+            result = result.replace(old, new)
+        elif result.count(new) == 1 and old not in result:
+            pass  # Already customized
+        else:
+            raise SystemExit(f"Unrecognized Omasnap source in {path}: {old!r}")
+    updated[path] = result
+
+# All checks completed before writing.
+for path, content in updated.items():
+    if content != path.read_text():
+        path.write_text(content)
+print("Omasnap preview timeout source: 15 seconds")
+PY
+```
+
+For an already-built installation, **rebuild and install** the patched binary:
+
+```bash
+capture bash -c '
+set -euo pipefail
+src="$HOME/.local/src/omasnap"
+cmake --build "$src/build" --parallel 4
+cp -p "$HOME/.local/bin/omasnap" "$HOME/.local/bin/omasnap.before-15s-$(date +%Y%m%d-%H%M%S)"
+cmake --install "$src/build"
+"$HOME/.local/bin/omasnap" --version
+'
+```
+
+Note: changing `~/.config/omasnap/omasnap.conf` alone cannot change this timeout. A future upstream version may move the code or expose a proper setting; in that case, the version-specific patch above deliberately refuses to guess. After a reinstall from **unpatched** source, repeat the patch and rebuild.
+
+**Validation on Tensor (2026-12-08):** the user captured a screenshot and confirmed its floating preview stayed for **15 seconds**. The built-in hover-to-pause, pinning, stacking, and fade logic were not altered. The 15-second expiry was manually verified; no GPU-specific speedup is implied by this patch.
+
 Test from the graphical Hyprland session (intentionally **without** `capture`, which replaces the clipboard contents with terminal output):
 
 ```bash
 ~/.local/bin/omasnap --capture-region
 ```
 
-## Hotkey migration (requires separate live verification)
+## Live Print Screen binding and workspace shortcuts
 
-The **last verified** live screenshot script `~/.local/bin/screenshot-region` uses `slurp`, `grim`, and `wl-copy`; installing Omasnap alone **does not** replace the Print key. Keep the old script as a rollback until a new binding is validated.
+On 2026-12-08, the user verified that the **live** Print Screen key launches Omasnap. The current working Lua binding is `hl.bind("Print", hl.dsp.exec_cmd("bash -lc '$HOME/.local/bin/omasnap --capture-region'"))`. The previous `~/.local/bin/screenshot-region` script uses `slurp`, `grim`, and `wl-copy` and remains available as a rollback. Installing Omasnap alone does not replace existing Hyprland keybinds.
+
+**Snapshot warning:** the public `user/.config/hypr/hyprland.lua` file may lag behind these confirmed local bindings; do not blindly deploy it to Tensor.
 
 Desired mappings:
 
@@ -85,4 +147,4 @@ Upstream sources, pinned release:
 - Test a region capture, editor, hover/pin, multiple thumbnails, and clipboard paste without calling `capture` in between.
 - Verify PNGs land under `~/screenshots/`.
 - Verify actual `hyprctl -j binds` output for `Print` and `Super+Shift+3/4` *after* applying the desired keybinding migration.
-- Leave 30-second timeout and exact macOS shrink animation as future feature work unless changed upstream.
+- Verify the locally patched **15-second** preview after rebuilding or reinstalling Omasnap. The original 30-second request was superseded by the user's verified preference for 15 seconds; the exact macOS shrink animation remains a separate enhancement.
