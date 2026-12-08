@@ -305,3 +305,5 @@
 !hosts/tensor/
 !hosts/tensor/files/
 !hosts/tensor/files/.local
+!user/.config/shell/
+!user/.config/shell/capture.sh
