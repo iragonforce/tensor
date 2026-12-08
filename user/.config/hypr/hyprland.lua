@@ -345,8 +345,8 @@ hl.bind("SUPER + 9", hl.dsp.focus({ workspace = "9" }))
 -- Command+Shift+1-9 = Move window to workspace
 hl.bind("SUPER + SHIFT + 1", hl.dsp.window.move({ workspace = "1", follow = true }))
 hl.bind("SUPER + SHIFT + 2", hl.dsp.window.move({ workspace = "2", follow = true }))
-hl.bind("SUPER + ALT + SHIFT + 3", hl.dsp.window.move({ workspace = "3", follow = true }))
-hl.bind("SUPER + ALT + SHIFT + 4", hl.dsp.window.move({ workspace = "4", follow = true }))
+hl.bind("SUPER + SHIFT + 3", hl.dsp.window.move({ workspace = "3", follow = true }))
+hl.bind("SUPER + SHIFT + 4", hl.dsp.window.move({ workspace = "4", follow = true }))
 hl.bind("SUPER + SHIFT + 5", hl.dsp.window.move({ workspace = "5", follow = true }))
 hl.bind("SUPER + SHIFT + 6", hl.dsp.window.move({ workspace = "6", follow = true }))
 hl.bind("SUPER + SHIFT + 7", hl.dsp.window.move({ workspace = "7", follow = true }))
@@ -366,11 +366,9 @@ end)
 --## SCREENSHOT & PASTE ###
 --#########################
 
--- Print = region screenshot with grim + slurp.
--- Screenshots are saved to ~/screenshots as "Screenshot YYYY-MM-DD at H.MM.SS AM.png".
-hl.bind("Print", hl.dsp.exec_cmd("bash -lc 'mkdir -p \"$HOME/screenshots\"; grim -g \"$(slurp)\" \"$HOME/screenshots/$(date \"+Screenshot %Y-%m-%d at %-I.%M.%S %p\").png\"'"))
-hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("bash -lc 'mkdir -p \"$HOME/screenshots\"; grim \"$HOME/screenshots/$(date \"+Screenshot %Y-%m-%d at %-I.%M.%S %p\").png\"'"))
-hl.bind("SUPER + SHIFT + 4", hl.dsp.window.move({ workspace = "4", follow = true }))
+-- Print = Omasnap region capture (saves PNG and copies image to clipboard).
+-- Omasnap output: ~/.config/omasnap/omasnap.conf (autosave into ~/screenshots).
+hl.bind("Print", hl.dsp.exec_cmd("bash -lc '$HOME/.local/bin/omasnap --capture-region'"))
 
 -- BEGIN desktop-config modifier chords
 -- Order-independent modifier-only launchers.
