@@ -307,3 +307,10 @@
 !hosts/tensor/files/.local
 !user/.config/shell/
 !user/.config/shell/capture.sh
+
+# Omasnap screenshot config and reviewed desktop workflow
+!user/.config/omasnap/
+!user/.config/omasnap/omasnap.conf
+!docs/
+!docs/desktop/
+!docs/desktop/2026-12-08-omasnap-screenshots.md
