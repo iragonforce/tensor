@@ -314,3 +314,9 @@
 !docs/
 !docs/desktop/
 !docs/desktop/2026-12-08-omasnap-screenshots.md
+
+# Conditional tensor -> qubit media key routing
+!user/.local/bin/qubit-media
+
+# Reviewed media routing setup and restoration notes
+!docs/desktop/2026-12-08-qubit-media-routing.md

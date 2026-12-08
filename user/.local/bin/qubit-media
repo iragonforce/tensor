@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -u
+
+action="${1:-}"
+style="${2:-osd}"
+
+case "$action" in
+    previous)
+        remote=previous-track
+        local_cmd=previous
+        osd=prev
+        ;;
+    toggle)
+        remote=toggle-play-pause
+        local_cmd=play-pause
+        osd=play-pause
+        ;;
+    next)
+        remote=next-track
+        local_cmd=next
+        osd=next
+        ;;
+    status)
+        remote=""
+        ;;
+    *)
+        echo "Usage: qubit-media {previous|toggle|next|status}" >&2
+        exit 2
+        ;;
+esac
+
+local_fallback() {
+    if [[ "$style" == plain ]]; then
+        exec playerctl "$local_cmd"
+    fi
+    exec swayosd-client --playerctl "$osd"
+}
+
+if pgrep -x sonobus >/dev/null; then
+    probe='pgrep -f "^/Applications/SonoBus.app/Contents/MacOS/SonoBus" >/dev/null && /opt/homebrew/bin/media-control get | grep -q "\"bundleIdentifier\""'
+
+    if [[ "$action" != status ]]; then
+        probe="$probe && /opt/homebrew/bin/media-control $remote"
+    fi
+
+    if timeout 4 ssh -T \
+        -o BatchMode=yes \
+        -o ConnectTimeout=2 \
+        -o ConnectionAttempts=1 \
+        qubit "$probe" >/dev/null 2>&1; then
+        [[ "$action" == status ]] && echo "REMOTE: qubit"
+        exit 0
+    fi
+fi
+
+if [[ "$action" == status ]]; then
+    echo "LOCAL: tensor"
+    exit 0
+fi
+
+local_fallback

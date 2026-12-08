@@ -416,11 +416,11 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("swayosd-client --input-volume mute-
 hl.bind("F11", hl.dsp.exec_cmd("swayosd-client --output-volume lower --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
 hl.bind("F12", hl.dsp.exec_cmd("swayosd-client --output-volume raise --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
 
--- Playback control
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { ["locked"] = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { ["locked"] = true })
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { ["locked"] = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { ["locked"] = true })
+-- Playback control: qubit via SonoBus/SSH when present, otherwise tensor.
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("~/.local/bin/qubit-media next plain"), { ["locked"] = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("~/.local/bin/qubit-media toggle plain"), { ["locked"] = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("~/.local/bin/qubit-media toggle plain"), { ["locked"] = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("~/.local/bin/qubit-media previous plain"), { ["locked"] = true })
 
 
 -- Function keys: F1-F12
@@ -455,20 +455,16 @@ local mic = "swayosd-client --input-volume mute-toggle"
 bind_cmd("F6", mic)
 
 -- F7: Previous track
-local prev = "swayosd-client --playerctl prev"
+local prev = "~/.local/bin/qubit-media previous osd"
 bind_cmd("F7", prev)
-bind_cmd("XF86AudioPrev", prev)
 
 -- F8: Play / Pause
-local toggle = "swayosd-client --playerctl play-pause"
+local toggle = "~/.local/bin/qubit-media toggle osd"
 bind_cmd("F8", toggle)
-bind_cmd("XF86AudioPlay", toggle)
-bind_cmd("XF86AudioPause", toggle)
 
 -- F9: Next track
-local next = "swayosd-client --playerctl next"
+local next = "~/.local/bin/qubit-media next osd"
 bind_cmd("F9", next)
-bind_cmd("XF86AudioNext", next)
 
 -- F10: Mute speaker audio
 local mute = "swayosd-client --output-volume mute-toggle --max-volume 100"
