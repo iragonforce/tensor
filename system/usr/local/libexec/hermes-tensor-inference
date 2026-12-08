@@ -1,0 +1,462 @@
+#!/usr/bin/python3 -B
+"""Relay bounded Hermes chat over the admitted Tensor socket. See hermes-tensor-inference(1)."""
+
+import contextlib
+import hashlib
+import http.client
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import socket
+import struct
+import sys
+import tempfile
+import uuid
+
+COMMAND = 'hermes-tensor-inference'
+SOCKET = '/run/hermes-tensor-inference.sock'
+WORKER_UID = 28082
+MODEL = 'qwen3.8-27b-iq3'
+CHAT_KIND = 'qwen_chat'
+CHAT_REVISION = 'qwen3.8-27b-iq3-chat-v1'
+QUEUE_WORKER = 'qwen-chat'
+MAX_WIRE = 128 * 1024
+MAX_RESULT = 1024 * 1024
+MAX_PDF = 128 * 1024 * 1024
+GPU_KINDS = {'embedding_batch', 'tts_wav', 'mineru_pdf'}
+MAX_TOKENS = 1024
+# The socket service bounds the broker at 540 s plus a 100 s stop window.
+RELAY_TIMEOUT = 645
+REQUEST_FIELDS = {'model', 'messages', 'tools', 'tool_choice', 'max_tokens', 'response_format'}
+NAME = re.compile(r'[A-Za-z0-9_-]{1,64}')
+
+
+class Rejected(ValueError):
+    """A reason safe to return without quoting the request."""
+
+
+class GenerationLimit(Rejected):
+    """An incomplete answer that should not be replayed with the same cap."""
+
+
+@contextlib.contextmanager
+def deadline(seconds):
+    def expired(_sig, _frame):
+        raise TimeoutError('request deadline exceeded')
+
+    previous = signal.signal(signal.SIGALRM, expired)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def read_frame(stream, limit=MAX_WIRE):
+    raw = stream.readline(limit + 1)
+    if not raw.endswith(b'\n') or len(raw) > limit or stream.read(1):
+        raise Rejected('expected one bounded JSON response followed by EOF')
+    return raw
+
+
+def read_request(stream):
+    with deadline(8):
+        header = stream.readline(MAX_WIRE + 1)
+        if not header.endswith(b'\n') or len(header) > MAX_WIRE:
+            raise Rejected('expected one bounded JSON request')
+        request = json.loads(header)
+    size = 0
+    if isinstance(request, dict) and request.get('gpu_submit') == 'mineru_pdf':
+        size = request.get('body_bytes')
+        if type(size) is not int or not 5 <= size <= MAX_PDF:
+            raise Rejected('invalid PDF attachment length')
+    with deadline(30 if size else 8):
+        body = stream.read(size) if size else b''
+        if len(body) != size or stream.read(1):
+            raise Rejected('incomplete or unexpected attachment')
+    return header, request, body
+
+
+def json_bytes(value, limit=MAX_WIRE):
+    raw = json.dumps(value, separators=(',', ':'), allow_nan=False).encode() + b'\n'
+    if len(raw) > limit:
+        raise Rejected('JSON wire limit exceeded')
+    return raw
+
+
+def message(item):
+    if not isinstance(item, dict) or item.get('role') not in ('system', 'user', 'assistant', 'tool'):
+        raise Rejected('unsupported message')
+    role = item['role']
+    extra = {'tool_calls'} if role == 'assistant' else {'tool_call_id'} if role == 'tool' else set()
+    if set(item) - ({'role', 'content'} | extra):
+        raise Rejected('unsupported message fields')
+    if not isinstance(item.get('content'), str) and not (
+            role == 'assistant' and item.get('content') is None and item.get('tool_calls')):
+        raise Rejected('only text message content is supported')
+    if role == 'tool' and (not isinstance(item.get('tool_call_id'), str)
+                           or not NAME.fullmatch(item['tool_call_id'])):
+        raise Rejected('invalid tool result ID')
+    if 'tool_calls' in item:
+        calls = item['tool_calls']
+        if not isinstance(calls, list) or not 1 <= len(calls) <= 8:
+            raise Rejected('invalid tool call list')
+        for call in calls:
+            if not isinstance(call, dict) or set(call) != {'id', 'type', 'function'}:
+                raise Rejected('invalid tool call')
+            fn = call['function']
+            if (call['type'] != 'function' or not isinstance(call['id'], str)
+                    or not NAME.fullmatch(call['id']) or not isinstance(fn, dict)
+                    or set(fn) != {'name', 'arguments'} or not isinstance(fn['name'], str)
+                    or not NAME.fullmatch(fn['name']) or not isinstance(fn['arguments'], str)):
+                raise Rejected('invalid tool call function')
+
+
+def tool_schema(value, depth=0):
+    if depth > 12:
+        raise Rejected('tool schema nesting limit exceeded')
+    if isinstance(value, dict):
+        if any(k in value for k in ('$ref', '$dynamicRef', '$recursiveRef')):
+            raise Rejected('tool schema references are unsupported')
+        for child in value.values():
+            tool_schema(child, depth + 1)
+    elif isinstance(value, list):
+        for child in value:
+            tool_schema(child, depth + 1)
+
+
+def request_body(raw):
+    req = json.loads(raw)
+    if not isinstance(req, dict) or set(req) - REQUEST_FIELDS or req.get('model') != MODEL:
+        raise Rejected('unexpected model or chat fields')
+    tokens = req.get('max_tokens', MAX_TOKENS)
+    if type(tokens) is not int or not 1 <= tokens <= MAX_TOKENS:
+        raise Rejected('generation limit out of range')
+    messages = req.get('messages')
+    if not isinstance(messages, list) or not 1 <= len(messages) <= 32:
+        raise Rejected('message count out of range')
+    for item in messages:
+        message(item)
+    tools = req.get('tools', [])
+    if not isinstance(tools, list) or len(tools) > 24:
+        raise Rejected('tool count out of range')
+    for tool in tools:
+        if not isinstance(tool, dict) or set(tool) != {'type', 'function'} or tool['type'] != 'function':
+            raise Rejected('only function tool definitions are supported')
+        fn = tool['function']
+        if (not isinstance(fn, dict) or set(fn) - {'name', 'description', 'parameters'}
+                or not isinstance(fn.get('name'), str) or not NAME.fullmatch(fn['name'])
+                or not isinstance(fn.get('parameters'), dict)):
+            raise Rejected('invalid tool definition')
+        tool_schema(fn['parameters'])
+    if req.get('tool_choice', 'auto') not in ('auto', 'none', 'required'):
+        raise Rejected('unsupported tool choice')
+    if 'response_format' in req and (
+            req['response_format'] != {'type': 'json_object'} or tools or req.get('tool_choice') != 'none'):
+        raise Rejected('response format must be a tool-free JSON object')
+    return json_bytes(req | {'max_tokens': tokens, 'stream': False,
+                             'chat_template_kwargs': {'enable_thinking': False}})
+
+
+def post(body):
+    conn = http.client.HTTPConnection('127.0.0.1', 8080, timeout=150)
+    try:
+        with deadline(150):
+            conn.request('POST', '/v1/chat/completions', body=body,
+                         headers={'Content-Type': 'application/json'})
+            with conn.getresponse() as response:
+                if response.status != 200:
+                    raise Rejected('llama.cpp rejected the completion')
+                raw = response.read(MAX_WIRE + 1)
+    finally:
+        conn.close()
+    if len(raw) > MAX_WIRE:
+        raise Rejected('upstream reply exceeded its wire limit')
+    reply = json.loads(raw)
+    choices = reply.get('choices') if isinstance(reply, dict) else None
+    if not isinstance(choices, list) or len(choices) != 1 or reply.get('model') != MODEL:
+        raise Rejected('invalid upstream completion')
+    choice = choices[0]
+    if choice.get('finish_reason') == 'length':
+        raise GenerationLimit('completion reached its generation limit')
+    if choice.get('finish_reason') not in ('stop', 'tool_calls'):
+        raise Rejected('completion stopped without a complete answer or tool call')
+    usage = reply.get('usage', {})
+    fields = ('prompt_tokens', 'completion_tokens', 'total_tokens')
+    if (any(type(usage.get(k)) is not int or usage[k] < 0 for k in fields)
+            or not 1 <= usage['completion_tokens'] <= MAX_TOKENS
+            or usage['total_tokens'] != usage['prompt_tokens'] + usage['completion_tokens']):
+        raise Rejected('invalid upstream token usage')
+    return json_bytes(reply)
+
+
+def admission_module():
+    src = Path.home() / '.hermes/plugins/tensor-gpu-admission/__init__.py'
+    spec = importlib.util.spec_from_file_location('admission', src)
+    admission = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(admission)
+    return admission
+
+
+def ready(admission):
+    """Confirm the prior broker and GPU lifecycle have drained without admission."""
+    handoff = admission._module('tensor_gpu_fifo_worker', 'tensor_gpu_embedding.py')
+    if not handoff._idle():
+        raise Rejected('Tensor is in USER')
+    queue = handoff.queue_module
+    try:
+        with queue.worker_lock(admission.STATE):
+            with handoff.scheduler(admission.STATE / 'queue.sqlite3',
+                                   *handoff.scheduler_modules()) as manager:
+                return manager.scheduler_state() == 'IDLE'
+    except queue.QueueError as exc:
+        if isinstance(exc.__cause__, BlockingIOError):
+            return False
+        raise
+
+
+def uuid_text(value):
+    if not isinstance(value, str):
+        raise Rejected('expected a canonical UUID')
+    try:
+        if str(uuid.UUID(value)) == value:
+            return value
+    except ValueError:
+        pass
+    raise Rejected('expected a canonical UUID')
+
+
+def chat_digest(request_id, body):
+    return hashlib.sha256(request_id.encode('ascii') + b'\0' + body).hexdigest()
+
+
+def submit_chat(db, handoff, request_id, request, *, durable=False):
+    request_id = uuid_text(request_id)
+    if not handoff._idle():
+        return json_bytes({'error': 'Tensor is in USER', 'retryable': durable})
+    body = request_body(json_bytes(request))
+    digest = chat_digest(request_id, body)
+    payload = request_id.encode('ascii') + b'\n' + body
+    with handoff.Queue(db) as queue:
+        ref = 'chat-payload-' + uuid.uuid4().hex
+        path = handoff.private_file(db.parent, ref, payload)
+        try:
+            job_id, created = queue.submit_typed(CHAT_KIND, CHAT_REVISION, digest, ref)
+        except handoff.QueueError as exc:
+            path.unlink()
+            if str(exc) == 'Qwen queue is full':
+                return json_bytes({'error': str(exc), 'retryable': True})
+            raise
+        except Exception:
+            path.unlink()
+            raise
+        if not created:
+            path.unlink()
+        state = queue.db.execute('SELECT state FROM jobs WHERE id=?', (job_id,)).fetchone()['state']
+    if state in ('pending', 'retry', 'running'):
+        handoff._start_worker(db)
+    return json_bytes({'job_id': job_id, 'state': state})
+
+
+def chat_result(db, handoff, job_id, *, durable=False):
+    job_id = uuid_text(job_id)
+    with handoff.Queue(db) as queue:
+        row = queue.db.execute("""
+            SELECT state,result_ref FROM jobs WHERE id=? AND kind=? AND operation_revision=?
+        """, (job_id, CHAT_KIND, CHAT_REVISION)).fetchone()
+    if row is None:
+        raise Rejected('unknown Qwen job')
+    if row['state'] == 'completed':
+        return handoff.read_private(db.parent, row['result_ref'])
+    if row['state'] in ('pending', 'retry'):
+        if handoff._idle():
+            handoff._start_worker(db)
+        elif not durable:
+            return json_bytes({'error': 'Tensor is in USER', 'retryable': False})
+    return json_bytes({'job_id': job_id, 'state': row['state']})
+
+
+
+def typed_submit(db, handoff, request, body):
+    kind = request['gpu_submit']
+    if not isinstance(kind, str) or kind not in GPU_KINDS:
+        raise Rejected('unsupported managed GPU operation')
+    if not handoff._idle():
+        return {'error': 'Tensor is in USER', 'retryable': True}
+    fields = set(request)
+    if kind == 'embedding_batch' and fields == {'gpu_submit', 'inputs'}:
+        job = handoff.submit(db, request['inputs'])
+    elif kind == 'tts_wav' and fields == {'gpu_submit', 'text'}:
+        if not isinstance(request['text'], str):
+            raise Rejected('expected narration text')
+        encoded = request['text'].encode('utf-8')
+        if len(encoded) > handoff.TTS_MAX_INPUT:
+            raise Rejected('narration input too large')
+        with tempfile.NamedTemporaryFile() as staged:
+            staged.write(encoded)
+            staged.flush()
+            job = handoff.submit_tts(db, Path(staged.name))
+    elif kind == 'mineru_pdf' and fields == {'gpu_submit', 'body_bytes'} and len(body) == request['body_bytes']:
+        if not body.startswith(b'%PDF-'):
+            raise Rejected('input lacks a PDF header')
+        with tempfile.NamedTemporaryFile(suffix='.pdf') as staged, handoff.Queue(db) as queue:
+            staged.write(body)
+            staged.flush()
+            pdf, adapter = handoff.mineru_adapter(db, queue)
+            job, _ = adapter.submit_files([Path(staged.name)], pdf.REVISION)[0]
+    else:
+        raise Rejected('invalid managed GPU request')
+    with handoff.Queue(db) as queue:
+        state = queue.db.execute('SELECT state FROM jobs WHERE id=?', (job,)).fetchone()['state']
+    if state in ('pending', 'retry') and handoff._idle():
+        handoff._start_worker(db)
+    return {'job_id': job, 'state': state}
+
+
+def typed_result(db, handoff, kind, job):
+    job = uuid_text(job)
+    if not isinstance(kind, str) or kind not in GPU_KINDS:
+        raise Rejected('unsupported managed GPU operation')
+    with handoff.Queue(db) as queue:
+        row = queue.db.execute('SELECT state FROM jobs WHERE id=? AND kind=? AND source=?',
+                               (job, kind, kind)).fetchone()
+        if row is None:
+            raise Rejected('unknown managed GPU job')
+        state = row['state']
+        reply = {'job_id': job, 'state': state}
+        if state == 'completed':
+            if kind == 'embedding_batch':
+                reply['result'] = handoff.result(db, job)
+            elif kind == 'tts_wav':
+                reply['result'] = handoff.tts_result(db, job)
+            else:
+                _, adapter = handoff.mineru_adapter(db, queue)
+                reply['result'] = adapter.result(job)
+    if state in ('pending', 'retry') and handoff._idle():
+        handoff._start_worker(db)
+    return reply
+
+def run_queued_chat(db, queue, manager, identity, private_file, read_private):
+    """Execute the FIFO head with the caller holding the existing worker lock."""
+    admission = admission_module()
+    claim = None
+    saved = False
+    try:
+        with manager.job(QUEUE_WORKER, MODEL, identity):
+            claim = queue.claim('idle', QUEUE_WORKER, lease_seconds=600, kinds=(CHAT_KIND,), fifo=True)
+            if claim is None:
+                return False
+            payload = read_private(db.parent, claim['payload_ref'])
+            request_id, body = payload.split(b'\n', 1)
+            if (claim['operation_revision'] != CHAT_REVISION
+                    or chat_digest(uuid_text(request_id.decode('ascii')), body) != claim['input_digest']):
+                raise Rejected('queued request integrity mismatch')
+            admission._start_llama()
+            result = post(body)
+            ref = 'chat-result-' + claim['id']
+            private_file(db.parent, ref, result)
+            saved = True
+            queue.finish(claim['id'], QUEUE_WORKER, attempt=claim['attempt'],
+                         lease_token=claim['lease_token'], result_ref=ref)
+    except Exception as exc:
+        if claim is None:
+            raise
+        if saved:
+            return True  # Existing worker verifies and reconciles the saved result.
+        if isinstance(exc, GenerationLimit):
+            error = 'qwen_completion_limit'
+        elif isinstance(exc, TimeoutError):
+            error = 'qwen_response_timeout'
+        else:
+            error = 'qwen_chat_failed'
+        queue.finish(claim['id'], QUEUE_WORKER, attempt=claim['attempt'],
+                     lease_token=claim['lease_token'], error=error, retryable=error == 'qwen_chat_failed')
+    return True
+
+
+def serve():
+    with socket.socket(fileno=os.dup(0)) as conn:
+        _, uid, _ = struct.unpack('3i', conn.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))
+        try:
+            if uid != WORKER_UID:
+                raise Rejected('worker peer identity required')
+            with conn.makefile('rb') as source:
+                frame, request, body = read_request(source)
+                fields = set(request) if isinstance(request, dict) else set()
+            admission = admission_module()
+            chat_fields = ({'request_id', 'request'}, {'job_id'},
+                           {'request_id', 'request', 'durable'}, {'job_id', 'durable'})
+            if fields in chat_fields or 'gpu_submit' in fields or fields == {'gpu_result', 'job_id'}:
+                handoff = admission._module('tensor_gpu_fifo_worker', 'tensor_gpu_embedding.py')
+                db = admission.STATE / 'queue.sqlite3'
+                if fields == {'gpu_result', 'job_id'}:
+                    answer = json_bytes(typed_result(db, handoff, request['gpu_result'], request['job_id']),
+                                        limit=MAX_RESULT)
+                elif 'gpu_submit' in fields:
+                    answer = json_bytes(typed_submit(db, handoff, request, body))
+                elif 'request_id' in request:
+                    answer = submit_chat(db, handoff, request['request_id'], request['request'],
+                                         durable=request.get('durable') is True)
+                else:
+                    answer = chat_result(db, handoff, request['job_id'], durable=request.get('durable') is True)
+            elif request == {'status': 'ready'}:
+                with deadline(8):
+                    answer = json_bytes({'ready': ready(admission)})
+            else:
+                # Recheck admission under the shared lock even after a ready probe.
+                answer = admission._admitted_call(request_body(frame), post, platform='worker', operator=True)
+        except Rejected as exc:
+            answer = json_bytes({'error': str(exc)})
+        except (json.JSONDecodeError, UnicodeError):
+            answer = json_bytes({'error': 'invalid request JSON'})
+        except Exception as exc:
+            busy = (isinstance(exc.__cause__, BlockingIOError)
+                    or (type(exc).__name__ == 'OperatorError' and str(exc) in {
+                        'GPU queue paused or has unfinished work',
+                        'Existing GPU owner or llama service activity',
+                    }))
+            if type(exc).__name__ == 'OperatorError' and str(exc) == 'Tensor is outside visual standby':
+                answer = json_bytes({'error': 'Tensor is in USER', 'retryable': False})
+            elif busy:
+                answer = json_bytes({'error': 'Tensor GPU admission busy', 'retryable': True})
+            else:
+                print('Admitted chat failed:', type(exc).__name__, file=sys.stderr)
+                answer = json_bytes({'error': 'admitted chat failed'})
+        conn.settimeout(5)
+        try:
+            conn.sendall(answer)
+        except (BrokenPipeError, ConnectionResetError):
+            # Chat has already returned through cleanup or committed its queue entry.
+            return
+
+
+def relay():
+    if (os.getuid() != WORKER_UID or sys.argv[1:] != ['-c', COMMAND]
+            or os.environ.get('SSH_ORIGINAL_COMMAND') != COMMAND):
+        raise Rejected('only the exact inference command is allowed')
+    raw, request, body = read_request(sys.stdin.buffer)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+        conn.settimeout(RELAY_TIMEOUT)
+        conn.connect(SOCKET)
+        conn.sendall(raw)
+        if body:
+            conn.sendall(body)
+        conn.shutdown(socket.SHUT_WR)
+        limit = MAX_RESULT if isinstance(request, dict) and 'gpu_result' in request else MAX_WIRE
+        with conn.makefile('rb') as response:
+            sys.stdout.buffer.write(read_frame(response, limit))
+
+
+if __name__ == '__main__':
+    try:
+        if sys.argv[1:] == ['--broker'] and os.getuid() == 1000:
+            serve()
+        else:
+            relay()
+    except (OSError, ValueError) as exc:
+        print(str(exc) if isinstance(exc, Rejected) else type(exc).__name__, file=sys.stderr)
+        sys.exit(1)
