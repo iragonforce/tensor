@@ -370,7 +370,22 @@ end)
 -- Screenshots are saved to ~/screenshots as "Screenshot YYYY-MM-DD at H.MM.SS AM.png".
 hl.bind("Print", hl.dsp.exec_cmd("bash -lc 'mkdir -p \"$HOME/screenshots\"; grim -g \"$(slurp)\" \"$HOME/screenshots/$(date \"+Screenshot %Y-%m-%d at %-I.%M.%S %p\").png\"'"))
 hl.bind("SUPER + SHIFT + 3", hl.dsp.exec_cmd("bash -lc 'mkdir -p \"$HOME/screenshots\"; grim \"$HOME/screenshots/$(date \"+Screenshot %Y-%m-%d at %-I.%M.%S %p\").png\"'"))
-hl.bind("SUPER + SHIFT + 4", hl.dsp.exec_cmd("bash -lc 'mkdir -p \"$HOME/screenshots\"; grim -g \"$(slurp)\" \"$HOME/screenshots/$(date \"+Screenshot %Y-%m-%d at %-I.%M.%S %p\").png\"'"))
+hl.bind("SUPER + SHIFT + 4", hl.dsp.window.move({ workspace = "4", follow = true }))
+
+-- BEGIN desktop-config launchers
+
+-- Option + Command: ChatGPT
+hl.bind("SUPER + ALT + Alt_L",
+    hl.dsp.exec_cmd("chatgpt"),
+    { release = true })
+
+-- Control + Option + Command: Hermes Desktop
+hl.bind("SUPER + CTRL + ALT + Alt_L",
+    hl.dsp.exec_cmd(
+        "/home/iragonforce/.local/bin/hermes desktop --skip-build"),
+    { release = true })
+
+-- END desktop-config launchers
 
 -- Command+Shift+V = Clipboard history paste (using cliphist and wofi)
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu -p \"Clipboard\" | cliphist decode | wl-copy"))
@@ -576,6 +591,42 @@ hl.window_rule({ name = "openrgb-floating", match = { class = "^(org\\.openrgb\\
 -- Override the general Steam fullscreen rule for the actual picker only;
 -- Wallpaper Engine's blank Wine desktop window has an empty title.
 hl.window_rule({ name = "wallpaper-picker-floating", match = { class = "^(steam_app_431960)$", initial_title = "^(Wallpaper UI)$" }, fullscreen = false, float = true, pin = false, size = "1400 900", center = true, decorate = false, border_size = 0, no_shadow = true })
+
+-- Hide Wine-generated border surfaces, not the main Wallpaper UI.
+hl.window_rule({
+    name = "wallpaper-picker-wine-frames",
+    match = {
+        class = "^(steam_app_431960)$",
+        initial_title = "^$",
+        xwayland = true
+    },
+    opacity = "0.0 override 0.0 override 0.0 override",
+    decorate = false,
+    border_size = 0,
+    no_shadow = true,
+    no_focus = true,
+    no_anim = true,
+    suppress_event = "fullscreen"
+})
+
+-- BEGIN wallpaper-wine-fullscreen-guard
+-- Prevent invisible Wine border surfaces from taking over a workspace.
+hl.on("window.fullscreen", function(w)
+    if not w then return end
+    if w.class ~= "steam_app_431960" then return end
+    if w.title ~= "" then return end
+
+    if w.fullscreen ~= 0 then
+        hl.dispatch(hl.dsp.window.fullscreen_state({
+            window = w,
+            action = "set",
+            internal = 0,
+            client = 0
+        }))
+    end
+end)
+-- END wallpaper-wine-fullscreen-guard
+
 hl.window_rule({ name = "blueman-manager-floating", match = { class = "^(blueman-manager)$" }, float = true, pin = false, size = "900 650", center = true, decorate = false, border_size = 0, no_shadow = true })
 hl.window_rule({ name = "solaar-floating", match = { class = "^(solaar)$" }, float = true, pin = false, size = "900 650", center = true, decorate = false, border_size = 0, no_shadow = true })
 
