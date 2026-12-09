@@ -421,3 +421,48 @@ Regression tests: `shared/tests/test_tensor_quickshell_ssd_mapping.py`
 checks both observed Btrfs ID mappings, nonzero major/minor conversion,
 failed lookup, correct per-disk ranking join, and no leakage from an
 unmatched filesystem.
+
+## Live VFS process rankings verified; background cap correction pending
+
+The user verified the prior Btrfs mount-ID fix on tensor with six passing
+regression tests and a screenshot: `nvme0n1` showed five per-process readers
+and five writers, while `nvme1n1` showed three readers and no writes.
+The logs confirmed `FS ID 33` and `FS ID 57`, with
+`PASS: Per-process SSD rankings connected`. The system remained at a
+500 ms sample cadence.
+
+An additional background-monitoring defect was discovered in that screenshot:
+`8192 observed sources` equalled the privileged supervisor's
+`MAX_SOURCES=8192` limit. The previous code permanently stopped admitting
+new PID identities at this threshold. It counted every VFS filesystem,
+including procfs/tmpfs and other non-SSD mounts, leading to high churn.
+
+This patch improves long-running correctness:
+
+- The root-owned VFS supervisor discovers mounted SSD filesystem IDs with
+  `lsblk` and kernel `findmnt MAJ:MIN` **once when the tracer starts**.
+  It only aggregates process events whose VFS IDs correspond to those
+  filesystems, instead of storing temporary filesystems and pseudo-device
+  I/O. The existing bpftrace probe remains unchanged.
+- For bounded memory, a 4,096-source ceiling triggers pruning to roughly
+  2,048 entries, protecting top-five cumulative readers/writers in each
+  tracked filesystem. Low-value old PID identities are evicted by last
+  activity so new identities are admitted. These are **session cumulative
+  rankings of retained sources**, not a lossless historical audit log.
+- The process snapshot reports retained/tracked source count, cumulative
+  evictions, and active filesystem IDs. The unprivileged collector's status
+  line calls them "tracked sources" rather than incorrectly implying a
+  lifetime unique count. The 500 ms frequency, popup layout, and physical
+  read/write metrics are unchanged.
+- Regression tests in `shared/tests/test_tensor_quickshell_ssd_tracer.py`
+  verify dynamic SSD IDs, pseudo/non-SSD exclusion, fail-closed
+  discovery, cap pruning, preservation of leaders, and idle display.
+- Installation changes only the root-owned Python supervisor and
+  unprivileged `ssd-status.py`. The user may restart the transient
+  `tensor-ssd-vfs.service` to reload the supervised script (which resets
+  its session history), then restart the user SSD monitor. No systemd
+  unit, QML, autostart, backup, or persistent logging changes.
+
+Acceptance pending a live service restart and confirmation that the trace
+snapshot contains only physical SSD VFS IDs and that new PID identities
+continue to be counted when older records are evicted.
