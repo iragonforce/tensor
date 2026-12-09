@@ -97,7 +97,7 @@ visible. Do not change any BWS or n8n configuration for this feature.
 The optional user service `quickshell-notification-details.service` starts
 a *hidden*, preloaded Quickshell panel in the current desktop session. It opens
 on DP-5 with a **145 ms** fade, slight scale and upward-slide transition, and
-closes in **120 ms**. Clicking SwayNC's default action sends the **complete**
+closes in **160 ms**. Clicking SwayNC's default action sends the **complete**
 notification payload over an AF_UNIX socket in `$XDG_RUNTIME_DIR`.
 This avoids launching a full QML process on each click and avoids putting
 message content into `argv` or a persistent file.

@@ -56,7 +56,7 @@ ShellRoot {
 
     Timer {
         id: closeDelay
-        interval: 120
+        interval: 160
         repeat: false
         onTriggered: root.mapped = false
     }
