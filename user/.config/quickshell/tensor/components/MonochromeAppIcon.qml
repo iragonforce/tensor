@@ -1,5 +1,6 @@
-// Render an actual installed app icon as a flat monochrome silhouette.
-// Qt 6.12 MultiEffect retains the source alpha while discarding brand colors.
+// Render a real installed app icon in monochrome while preserving its detail.
+// Full tinting makes opaque app icon backgrounds solid white blocks, losing logos;
+// full desaturation retains luminance contrast and the original alpha channel.
 // If a desktop entry or themed icon cannot be resolved, show an initial,
 // not a misleading generic app logo.
 import QtQuick
@@ -31,9 +32,9 @@ Item {
         source: sourceIcon
         visible: root.iconSource !== "" && sourceIcon.status === Image.Ready
         autoPaddingEnabled: false
-        brightness: 1.0
-        colorization: 1.0
-        colorizationColor: root.tint
+        // Qt's grayscale effect preserves dark strokes on light icon
+        // backgrounds, unlike full brightness and full colorization.
+        saturation: -1.0
     }
 
     Text {
