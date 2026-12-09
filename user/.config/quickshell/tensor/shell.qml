@@ -1,4 +1,4 @@
-// Incremental Waybar preview: Bluetooth, audio, SSD, clock, left pill, power menu.
+// Incremental Waybar preview: Bluetooth, audio, SSD, network, clock, left pill, power menu.
 // Intentionally does not replace Waybar or participate in session autostart.
 import Quickshell
 import QtQuick
@@ -46,6 +46,8 @@ Scope {
                 AudioIndicator {}
 
                 SsdIndicator {}
+
+                NetworkIndicator {}
 
                 Clock {}
             }
