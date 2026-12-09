@@ -22,7 +22,7 @@ Rectangle {
     implicitWidth: header.implicitWidth + 26
     implicitHeight: 42
     radius: 16
-    color: "#33BEBEBE"
+    color: (barHover.hovered || root.pinned) ? "#43CAD7E2" : "#33BEBEBE"
     border.width: 1
     border.color: "#29FFFFFF"
     Behavior on color { ColorAnimation { duration: Motion.quick } }
@@ -194,7 +194,7 @@ Rectangle {
                             const visible = points.slice(start);
                             for (let i = 0; i < visible.length; ++i) {
                                 const value = Math.max(0, Math.min(100, Number(visible[i][key] || 0)));
-                                const x = left + (right - left) * (i / 119);
+                                const x = right - (right - left) * ((visible.length - 1 - i) / 119);
                                 const y = bottom - plotHeight * value / 100;
                                 if (i === 0) ctx.moveTo(x, y);
                                 else ctx.lineTo(x, y);
