@@ -331,5 +331,6 @@
 !user/.config/quickshell/tensor/components/ActiveWindow.qml
 !user/.config/quickshell/tensor/components/LeftPill.qml
 !user/.config/quickshell/tensor/components/PowerMenu.qml
+!user/.config/quickshell/tensor/components/BluetoothIndicator.qml
 !user/.local/bin/bar
 !docs/desktop/quickshell-clock-pilot.md
