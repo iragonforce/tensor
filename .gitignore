@@ -320,3 +320,13 @@
 
 # Reviewed media routing setup and restoration notes
 !docs/desktop/2026-12-08-qubit-media-routing.md
+
+# Isolated native RGB simulator and hardware-driver experiments
+!experiments/
+!experiments/native-rgb/
+!experiments/native-rgb/README.md
+!experiments/native-rgb/Makefile
+!experiments/native-rgb/rgb_engine.h
+!experiments/native-rgb/rgb_engine.c
+!experiments/native-rgb/rgb_sim.c
+!experiments/native-rgb/test_rgb_engine.c
