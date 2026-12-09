@@ -12,7 +12,11 @@ Rectangle {
     readonly property string upText: metrics.uploadText || (online ? "0 Kb/s" : "offline")
     readonly property string downText: metrics.downloadText || (online ? "0 Kb/s" : "offline")
 
-    implicitWidth: labels.implicitWidth + 26
+    // Reserve enough width for a high-throughput value before it occurs.
+    // The parent bar is right-anchored: allowing this width to follow text
+    // shifts every neighbouring indicator whenever Kb/s becomes Mb/s.
+    readonly property int rateColumnWidth: 122
+    implicitWidth: 184
     implicitHeight: 42
     radius: 16
     color: "#33BEBEBE"
@@ -256,8 +260,14 @@ Rectangle {
         }
 
         Column {
+            // Stable numerical alignment even across Kb/s, Mb/s, Gb/s,
+            // interface disconnects and rapid transfer-rate changes.
+            width: root.rateColumnWidth
             spacing: 0
             Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideLeft
                 text: "↑ " + (root.online ? root.upText : "offline")
                 color: "#EAF4FF"
                 font.family: "JetBrainsMono Nerd Font"
@@ -265,6 +275,9 @@ Rectangle {
                 font.bold: true
             }
             Text {
+                width: parent.width
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideLeft
                 text: "↓ " + (root.online ? root.downText : "offline")
                 color: "#EAF4FF"
                 font.family: "JetBrainsMono Nerd Font"
