@@ -8,6 +8,10 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 import json
+import os
+import socket
+import tempfile
+from unittest import mock
 
 ENTRY = Path(__file__).resolve().parents[2] / "user/.local/bin/hyprland-notify-api"
 loader = importlib.machinery.SourceFileLoader("tensor_notify_api", str(ENTRY))
@@ -73,6 +77,32 @@ class ValidationTests(unittest.TestCase):
 
     def test_preview_blank_body(self):
         self.assertEqual(module.notification_preview(""), "")
+    def test_warm_viewer_missing_socket(self):
+        with tempfile.TemporaryDirectory() as runtime:
+            with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": runtime}):
+                payload = {"title": "Checkmk", "body": "Hello"}
+                self.assertFalse(module.send_to_warm_viewer(payload))
+
+    def test_warm_viewer_sends_full_body(self):
+        with tempfile.TemporaryDirectory() as runtime:
+            path = str(Path(runtime) / "tensor-notification-details.sock")
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
+                server.bind(path)
+                server.listen(1)
+                body = "one\ntwo\nthree\nfour"
+                with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": runtime}):
+                    self.assertTrue(module.send_to_warm_viewer(
+                        {"title": "Github", "body": body}
+                    ))
+                conn, _ = server.accept()
+                with conn:
+                    wire = conn.recv(32768).decode("utf-8")
+                self.assertTrue(wire.endswith("\n"))
+                self.assertEqual(
+                    json.loads(wire),
+                    {"title": "Github", "body": body},
+                )
+
 
 
 class HttpTests(unittest.TestCase):

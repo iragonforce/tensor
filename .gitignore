@@ -315,3 +315,4 @@
 !user/.config/quickshell/
 !user/.config/quickshell/tensor-notification-details/
 !user/.config/quickshell/tensor-notification-details/shell.qml
+!user/.config/systemd/user/quickshell-notification-details.service

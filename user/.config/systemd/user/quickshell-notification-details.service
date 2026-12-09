@@ -1,0 +1,14 @@
+[Unit]
+Description=Preloaded Tensor notification details panel
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env quickshell --path %h/.config/quickshell/tensor-notification-details/shell.qml
+Restart=on-failure
+RestartSec=2
+Environment=QS_NO_RELOAD_POPUP=1
+
+[Install]
+WantedBy=default.target

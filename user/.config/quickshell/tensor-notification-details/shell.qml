@@ -1,25 +1,87 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
-// Standalone details view. No NotificationServer: SwayNC keeps D-Bus ownership.
+// Preloaded, hidden details panel. SwayNC retains the Notifications D-Bus name.
+// Full messages travel over a same-user Unix socket, never as CLI arguments.
 ShellRoot {
     id: root
 
-    readonly property var payload: {
-        try {
-            return JSON.parse(Quickshell.env("TENSOR_NOTIFY_DETAIL_JSON") || "{}");
-        } catch (error) {
-            return {};
-        }
-    }
+    property string notificationTitle: "Notification"
+    property string notificationBody: ""
+    property bool mapped: false
+    property bool expanded: false
+
     readonly property var dp5: Quickshell.screens.find(function(screen) {
         return screen.name === "DP-5";
     })
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || ""
+
+    function showDetails(title, body) {
+        closeDelay.stop();
+        openDelay.stop();
+        notificationTitle = title;
+        notificationBody = body;
+        if (!mapped) {
+            expanded = false;
+            mapped = true;
+            openDelay.start();
+        } else {
+            expanded = true;
+        }
+    }
+
+    function showJson(serialized) {
+        try {
+            const obj = JSON.parse(serialized);
+            if (typeof obj.title === "string" && typeof obj.body === "string")
+                showDetails(obj.title, obj.body);
+        } catch (error) {
+            // Never log message bodies.
+        }
+    }
+
+    function closeDetails() {
+        openDelay.stop();
+        expanded = false;
+        closeDelay.restart();
+    }
+
+    Timer {
+        id: openDelay
+        interval: 16
+        repeat: false
+        onTriggered: root.expanded = true
+    }
+
+    Timer {
+        id: closeDelay
+        interval: 120
+        repeat: false
+        onTriggered: root.mapped = false
+    }
+
+    SocketServer {
+        path: root.runtimeDir + "/tensor-notification-details.sock"
+        active: root.runtimeDir.length > 0
+        handler: Socket {
+            parser: SplitParser {
+                onRead: message => root.showJson(message)
+            }
+        }
+    }
+
+    // Keeps the previous on-demand launch method available if service is down.
+    Component.onCompleted: {
+        const initial = Quickshell.env("TENSOR_NOTIFY_DETAIL_JSON") || "";
+        if (initial.length > 0)
+            showJson(initial);
+    }
 
     PanelWindow {
         id: details
         screen: root.dp5
-        visible: root.dp5 !== undefined && root.dp5 !== null
+        visible: root.mapped && root.dp5 !== undefined && root.dp5 !== null
         anchors {
             top: true
             right: true
@@ -36,11 +98,27 @@ ShellRoot {
         implicitHeight: Math.max(155, Math.min(640, fullBody.paintedHeight + 118))
 
         Rectangle {
+            id: card
             anchors.fill: parent
             color: "#ee171c28"
             radius: 14
             border.color: "#a77aa2d4"
             border.width: 1
+            opacity: root.expanded ? 1 : 0
+            scale: root.expanded ? 1 : 0.975
+
+            Behavior on opacity {
+                NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
+            }
+            Behavior on scale {
+                NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
+            }
+            transform: Translate {
+                y: root.expanded ? 0 : -12
+                Behavior on y {
+                    NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
+                }
+            }
 
             Column {
                 anchors.fill: parent
@@ -60,11 +138,10 @@ ShellRoot {
                         font.bold: true
                         color: "#cdd6f4"
                         elide: Text.ElideRight
-                        text: root.payload.title || "Notification"
+                        text: root.notificationTitle
                     }
 
                     Rectangle {
-                        id: closeBox
                         anchors.right: parent.right
                         width: 30
                         height: 30
@@ -77,11 +154,12 @@ ShellRoot {
                             color: "#d9e4f8"
                             font.pixelSize: 20
                         }
+
                         MouseArea {
                             id: closeMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            onClicked: Qt.quit()
+                            onClicked: root.closeDetails()
                         }
                     }
                 }
@@ -104,7 +182,7 @@ ShellRoot {
                     Text {
                         id: fullBody
                         width: scroll.width
-                        text: root.payload.body || ""
+                        text: root.notificationBody
                         textFormat: Text.PlainText
                         color: "#ced6e8"
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -119,7 +197,7 @@ ShellRoot {
         Item {
             anchors.fill: parent
             focus: true
-            Keys.onEscapePressed: Qt.quit()
+            Keys.onEscapePressed: root.closeDetails()
         }
     }
 }
