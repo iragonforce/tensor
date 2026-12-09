@@ -130,3 +130,26 @@ left-click opens the native menu; outside clicks and Escape both dismiss it;
 clicking inside empty menu space leaves it open; clock and active title still
 work; no QML warnings or errors. Poweroff/reboot/suspend actions were not
 exercised during acceptance testing. Waybar/Eww remain unchanged.
+
+## Fourth migrated component: Bluetooth indicator (pending live test)
+
+- Native `Quickshell.Bluetooth` singleton uses the default BlueZ adapter and
+  reactive device list, not a periodically spawned `bluetoothctl` process.
+- Render Nerd Font glyph ``, and append the number of connected devices when
+  greater than zero. At zero devices show the icon only.
+- Grey down to opacity 0.45 when the adapter is off or absent.
+- Hover: adapter state or connected device aliases, plus click hints.
+- Left click launches `blueman-manager` detached; right click invokes the
+  existing `~/.local/bin/bluetooth-toggle` script to preserve its semantics.
+- The Bluetooth bubble is immediately left of the existing clock bubble,
+  below Waybar on DP-5. Both are in one non-exclusive PanelWindow with 8px
+  spacing so connected-device count changes cannot overlap the clock.
+- Eww, Waybar, the clock, the combined left pill, and the native power popup
+  remain unchanged. No autostart, services, or backup files are involved.
+
+Install the updated `shell.qml` and new `components/BluetoothIndicator.qml`
+from a single pinned branch commit, then run `bar`. Verify QML loads without
+warnings; left click opens Blueman; hover shows the current state and aliases;
+right click toggles Bluetooth; indicator changes between disabled/on/connected;
+existing clock and power menu still function. When testing the right click,
+be aware it may disconnect active Bluetooth peripherals.
