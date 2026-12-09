@@ -111,3 +111,13 @@ The live AudioIndicator now imports `Icons.js` and references exported symbols f
 User's console output confirms a replacement `stillwater-source-review-v2.tar.gz` (~29 KB), SHA-256 `1bdee757cf72d19118df7ea0aebd33aab225372b1a9e7fcd0c2182c4f84a4f9a`, with 20 Quickshell and 3 Walker files. The new Quickshell inventory adds `tensor/components/Icons.js`; there are no compiled Python caches in the listing. Gitleaks reported no leaks in either live source directory (140,688 bytes and 7,308 bytes scanned).
 
 The new source bytes **have not been attached or inspected yet**, so the import script remains pinned to the prior reviewed archive and must not be run for v2. The `.gitignore` allowlist now includes the new `Icons.js` path. After the v2 archive is attached and reviewed, update the importer's archive name, SHA-256 and exact inventory, then import Quickshell and Walker in separate commits.
+
+### 2026-12-09 — v2 source review complete; visual-approval gate
+
+Reviewed the attached `stillwater-source-review-v2.tar.gz` bytes (28,977 bytes; SHA-256 `1bdee757cf72d19118df7ea0aebd33aab225372b1a9e7fcd0c2182c4f84a4f9a`). Contains **20 Quickshell source files and 3 Walker files**. No symlinks or other non-file/directory tar entries. Python AST, Walker XML, and TOML parsing passed. The user independently ran Gitleaks on both live source trees with no leaks detected.
+
+Delta against v1: 6 Quickshell indicators changed (Audio, Bluetooth, GPU, Network, SSD, System); all changes are icon glyph consolidation and sizing/selection in these six components. New `quickshell/tensor/components/Icons.js` centralizes Nerd Fonts 3.5 Material Design Icons glyphs. No Walker files changed in the source comparison. `quickshell/tensor/shell.qml` still declares an incremental preview beneath active Waybar, not a replacement shell.
+
+The source importer now pins v2's archive path, SHA-256 and **23-file** allowlist, and rejects live drift. Import into the test branch remains separate from actual desktop deployment.
+
+**VISUAL APPROVAL REQUIRED:** The user has not yet inspected the Stillwater redesign running on the actual OS. Importing baseline source to Git is not design acceptance. Do not enable or install a Stillwater QML, GTK, compositor, or lockscreen change on the live desktop before building a separate native test that the user can start and stop without interrupting Waybar, SwayNC, Walker, hypridle, or display standby logic. Capture screenshots from DP-5 and DP-3, include black/white/busy backgrounds, and distinguish genuine compositor effects from React-only optical demonstrations. Provide a single explicit per-component rollback procedure before deployment.
