@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Icons.js" as Icons
 
 Rectangle {
     id: root
@@ -299,10 +300,10 @@ Rectangle {
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
-            text: "󱂵"
+            text: Icons.disk
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 19
+            font.pixelSize: 18
 
             MouseArea {
                 anchors.fill: parent
