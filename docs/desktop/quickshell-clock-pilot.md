@@ -61,13 +61,15 @@ Rule: Git commits and pushed branches provide version history. Do not create
 ## Second migrated component (verified)
 
 - Arch logo glyph `󰣇` with original Nerd Font and color.
-- Right and middle click run `eww open --toggle powermenu`, preserving the existing menu.
-- Left click intentionally does nothing, matching Waybar `custom/arch`.
+- Left and middle click run `eww open --toggle powermenu` (user-requested behavior).
+- Right click does nothing. This intentionally differs from the current Waybar `custom/arch` binding.
 - Preview appears below Waybar at DP-5 top=69, left=8, independent of the clock.
 - Still no screen reservation, autostart change, or Waybar restart.
 
-The user confirmed both Arch logo actions work on December 8, 2026.
-No Waybar or Eww configuration changed.
+The user verified the previous right/middle-click interactions on December 8, 2026,
+and requested a switch from right to left click after the combined-pill test.
+The new left/middle-click binding awaits verification. No Waybar or Eww
+configuration changed.
 
 ## Third migrated component (verified: primary use)
 
@@ -94,7 +96,7 @@ Its Qt6ct isolation and Quickshell configuration path are unchanged.
 The older `quickshell-tensor` launcher is retired; the live rename should be a
 plain move, without creating backups or modifying system startup.
 
-## Left-pill integration (pending live test)
+## Left-pill integration (visually and functionally verified)
 
 The verified Arch logo and active-window title are now composed inside one
 `LeftPill.qml` surface, matching Waybar's `group/pill-left`. Each existing
@@ -102,8 +104,7 @@ component supports `embedded: true`, which removes its standalone background
 without changing the glyph, title formatting, or Eww click action. The merged
 surface is on DP-5, left=8, top=69, below Waybar. The clock remains separate.
 
-Install four updated files (`shell.qml`, `ArchLogo.qml`,
-`ActiveWindow.qml`, and the new `LeftPill.qml`) from one pinned commit before
-running `bar`. Verify a single translucent border encloses the icon and
-active title, right/middle-click still toggle Eww's power menu, focused title
-updates correctly, and the clock still toggles SwayNC. No autostart changes.
+The user verified one translucent pill, working Eww menu actions, and title
+updates. Only `ArchLogo.qml` needs updating for the subsequent click correction:
+left/middle-click toggles Eww's power menu; right-click does nothing. Relaunch
+`bar` to test the new binding. No autostart changes.
