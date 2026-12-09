@@ -23,22 +23,43 @@ Rectangle {
     border.width: 1
     border.color: "#29FFFFFF"
 
-    function appIconSource(app) {
-        // Resolve the actual .desktop icon, not a hard-coded imitation.
-        for (const candidate of WorkspaceApps.candidates(app)) {
-            const desktop = DesktopEntries.heuristicLookup(candidate);
-            if (desktop && desktop.icon) {
-                if (desktop.icon.charAt(0) === "/")
-                    return "file://" + desktop.icon;
-                const found = Quickshell.iconPath(desktop.icon, true);
-                if (found)
-                    return found;
-            }
-            const direct = Quickshell.iconPath(candidate, true);
-            if (direct)
-                return direct;
+    function appIconSources(app) {
+        // Prefer exact desktop-entry identities over fuzzy guesses.
+        // Keep fallback sources so unsupported SVGs/missing icons cannot
+        // strand an app at its initial even if a second icon exists.
+        const sources = [];
+        function add(url) {
+            if (url && sources.indexOf(url) === -1)
+                sources.push(url);
         }
-        return "";
+        function addIcon(icon) {
+            if (!icon) return;
+            if (icon.charAt(0) === "/")
+                add("file://" + icon);
+            else
+                add(Quickshell.iconPath(icon, true));
+        }
+        const game = WorkspaceApps.steamGameId(app);
+        for (const candidate of WorkspaceApps.candidates(app)) {
+            const desktop = DesktopEntries.byId(candidate)
+                || DesktopEntries.byId(candidate + ".desktop");
+            if (desktop)
+                addIcon(desktop.icon);
+            add(Quickshell.iconPath(candidate, true));
+            // Steam games must never be misidentified as the Steam client
+            // by a fuzzy desktop-entry match.
+            if (!game) {
+                const guessed = DesktopEntries.heuristicLookup(candidate);
+                if (guessed)
+                    addIcon(guessed.icon);
+            }
+        }
+        if (game) {
+            for (const localPath of WorkspaceApps.cachedGameIconPaths(
+                    app, Quickshell.env("HOME")))
+                add(localPath);
+        }
+        return sources;
     }
 
     function nextFreeId() {
@@ -157,9 +178,9 @@ Rectangle {
                 readonly property var apps: workspace.apps || []
                 readonly property int appCount: apps.length
                 readonly property int shownCount: Math.min(appCount, 3)
-                // App icons are 21px; empty workspaces stay compact.
+                // App icons are 25px; empty workspaces stay compact.
                 width: appCount === 0 ? 37
-                    : Math.max(37, 14 + shownCount * 21
+                    : Math.max(37, 14 + shownCount * 25
                         + Math.max(0, shownCount - 1) * 3
                         + (appCount > 3 ? 23 : 0))
                 height: 34
@@ -201,11 +222,11 @@ Rectangle {
                         model: workspaceButton.apps.slice(0, 3)
                         delegate: MonochromeAppIcon {
                             required property var modelData
-                            iconSource: root.appIconSource(modelData)
-                            appName: modelData.className
+                            iconSources: root.appIconSources(modelData)
+                            appName: WorkspaceApps.displayName(modelData)
                             tint: workspaceButton.selected ? "#FFFFFF" : "#CEDBE7"
-                            width: 21
-                            height: 21
+                            width: 25
+                            height: 25
                         }
                     }
 
@@ -216,7 +237,7 @@ Rectangle {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
                         font.bold: true
-                        height: 21
+                        height: 25
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
