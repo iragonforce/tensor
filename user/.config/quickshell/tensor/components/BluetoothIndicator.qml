@@ -5,6 +5,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io
+import "Icons.js" as Icons
 
 Rectangle {
     id: root
@@ -60,12 +61,12 @@ Rectangle {
     Text {
         id: statusText
         anchors.centerIn: parent
-        text: "" + (root.connectedNames.length > 0
+        text: (root.adapter && root.adapter.enabled ? Icons.bluetooth : Icons.bluetoothOff) + (root.connectedNames.length > 0
                       ? " " + root.connectedNames.length : "")
         color: "#EAF4FF"
         opacity: root.adapter && root.adapter.enabled ? 1.0 : 0.45
         font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 19
+        font.pixelSize: 18
     }
 
     MouseArea {
