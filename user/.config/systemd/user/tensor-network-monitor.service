@@ -1,0 +1,14 @@
+[Unit]
+Description=Tensor network throughput collector for Quickshell preview
+Documentation=https://github.com/iragonforce/tensor
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u %h/.config/quickshell/tensor/scripts/network-status.py --state-file %t/tensor-network-status.json
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
