@@ -38,7 +38,9 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        visible: root.iconSource === "" || sourceIcon.status === Image.Error
+        // Show a readable initial while the themed image is loading or
+        // when no icon is installed; never leave an invisible blank slot.
+        visible: root.iconSource === "" || sourceIcon.status !== Image.Ready
         text: root.appName ? root.appName.charAt(0).toUpperCase() : "?"
         color: root.tint
         font.family: "JetBrainsMono Nerd Font"
