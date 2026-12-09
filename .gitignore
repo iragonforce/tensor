@@ -333,5 +333,6 @@
 !user/.config/quickshell/tensor/components/PowerMenu.qml
 !user/.config/quickshell/tensor/components/BluetoothIndicator.qml
 !user/.config/quickshell/tensor/components/AudioIndicator.qml
+!user/.config/quickshell/tensor/components/SsdIndicator.qml
 !user/.local/bin/bar
 !docs/desktop/quickshell-clock-pilot.md
