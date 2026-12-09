@@ -840,3 +840,40 @@ Updated both workspace regression suites to reject old static app
 fallbacks and verify enlarged monochrome icons. Still pending live
 rendering and runtime QML validation; this phase does not touch
 window routing, the GTK strip, Waybar, or autostart.
+
+## Exact app icon mapping based on Tensor's live Hyprland dump (Dec 9)
+
+The user provided `hyprctl -j clients` plus desktop-entry metadata.
+Actual DP-5 windows were Ghostty + ChatGPT on workspace 1, Proton Mail
+on 3, `steam_app_431960` on 4, and `steam` on 5. Workspace 10
+SonoBus belongs to DP-3. Thus Steam's two indicators correspond to
+**different programs**: `431960` is Wallpaper Engine on Steam, while
+`steam` is the Steam client. The earlier assumption that workspace
+4 showed a phantom app was incorrect after live diagnostics.
+
+New mapping in `WorkspaceApps.js`: prefer exact desktop IDs
+`com.mitchellh.ghostty`, `chatgpt`,
+`proton-mail_proton-mail`; keep a separate Steam game path
+`steam_icon_<id>` and NEVER silently alias `steam_app_<id>` to
+the Steam client. The game tries its own icon through the desktop
+theme and fallback local Steam librarycache files, including
+`~/.local/share/Steam/appcache/librarycache/<id>_icon.jpg`.
+`DesktopEntries.byId()` now precedes fuzzy heuristic lookup, and
+`MonochromeAppIcon` retries multiple candidate URLs on a failed
+image decode. For Wallpaper Engine an unavailable icon falls back
+to initial W rather than a misleading Steam logo. Proton Mail's
+exact Snap desktop entry points to an SVG under
+`/var/lib/snapd/snap/proton-mail/current/meta/gui/icon.svg`.
+
+The app icons have grown from 21 to 25 px and source image requests
+from 48 to 64 px; the effect zoom is 1.07. Keep neutral monochrome
+(`saturation: -1.0`, `contrast: 0.65`) so opaque logos retain
+readable internal contrast. One icon per distinct window class.
+The GTK workspace strip and Quickshell workspace activation, saved
+order, and startup remain untouched.
+
+Tests include the exact observed classes, launcher alias candidates,
+separate Steam game/client identity, Steam cache candidate path,
+workspace membership, deduplication, window moves, and the icon
+renderer size/source retry. Pending on-host runtime/QML tests and
+visual confirmation.
