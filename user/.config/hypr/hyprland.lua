@@ -249,7 +249,15 @@ hl.bind("CTRL + L", hl.dsp.exec_cmd("~/.local/bin/tensor-standby-key ctrl"), { l
 --#########################
 
 -- Command+Q = Kill focused app
-hl.bind("SUPER + Q", hl.dsp.window.close())
+hl.bind("SUPER + Q", function()
+    local w = hl.get_active_window()
+    local cls = w and w.class
+    if type(cls) == "string" and cls:lower():find("dolphin", 1, true) then
+        hl.dispatch(hl.dsp.exec_cmd("/home/iragonforce/.local/bin/dolphin-warm --preload"))
+    else
+        hl.dispatch(hl.dsp.window.close())
+    end
+end)
 
 -- Command+Shift+Q = Quit Hyprland (dangerous, like Command+Q quits apps in macOS)
 
@@ -370,8 +378,8 @@ end)
 --## SCREENSHOT & PASTE ###
 --#########################
 
--- Print = Omasnap region capture (saves PNG and copies image to clipboard).
--- Omasnap output: ~/.config/omasnap/omasnap.conf (autosave into ~/screenshots).
+-- Print = region screenshot with grim + slurp.
+-- Screenshots are saved to ~/screenshots as "Screenshot YYYY-MM-DD at H.MM.SS AM.png".
 hl.bind("Print", hl.dsp.exec_cmd("bash -lc '$HOME/.local/bin/omasnap --capture-region'"))
 
 -- BEGIN desktop-config modifier chords
@@ -412,6 +420,8 @@ do
         return false
     end
 
+
+    -- Toggle an existing window without terminating its process.
     -- Minimize into a hidden scratchpad; restore into normal tiling.
     local function toggle_desktop_app(class_part, name, command)
         local target
@@ -502,8 +512,7 @@ do
             then
                 if held("ctrl") and held("alt") and held("super") then
                     launched = true
-                    toggle_desktop_app("hermes", "hermes",
-                        "/home/iragonforce/.local/bin/hermes desktop --skip-build")
+                    toggle_desktop_app("hermes", "hermes", "/home/iragonforce/.local/bin/hermes desktop --skip-build")
                 elseif not held("ctrl") and held("alt") and held("super") then
                     launched = true
                     toggle_desktop_app("chatgpt", "chatgpt", "chatgpt")
@@ -552,7 +561,7 @@ hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("swayosd-client --input-volume mute-
 hl.bind("F11", hl.dsp.exec_cmd("swayosd-client --output-volume lower --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
 hl.bind("F12", hl.dsp.exec_cmd("swayosd-client --output-volume raise --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
 
--- Playback control: qubit via SonoBus/SSH when present, otherwise tensor.
+-- Playback control
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("~/.local/bin/qubit-media next plain"), { ["locked"] = true })
 hl.bind("XF86AudioPause", hl.dsp.exec_cmd("~/.local/bin/qubit-media toggle plain"), { ["locked"] = true })
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("~/.local/bin/qubit-media toggle plain"), { ["locked"] = true })
@@ -759,3 +768,35 @@ hl.config({ render = { cm_auto_hdr = 0 } })
 
 -- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
 do local path = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end
+
+
+-- Recreate a warm window after Dolphin is closed.
+hl.on("window.destroy", function(w)
+    local cls = w and w.class
+    if type(cls) == "string" and cls:lower():find("dolphin", 1, true) then
+        hl.dispatch(hl.dsp.exec_cmd(
+            "/usr/bin/bash -c 'sleep 0.5; /home/iragonforce/.local/bin/dolphin-warm --ensure'"
+        ))
+    end
+end)
+
+-- BEGIN Keycue Super-key integration
+-- Keycue owns its listener in the independent ~/src/keycue repository.
+-- No HID access or changes to existing keybindings.
+do
+    local path = os.getenv("HOME") .. "/src/keycue/keycue/lua/keycue-events.lua"
+    local file = io.open(path, "r")
+
+    if file then
+        file:close()
+        if _G.__keycue_hook == nil then
+            dofile(path)
+        end
+    end
+end
+-- END Keycue Super-key integration
+
+-- Proton Mail autostart
+hl.on("hyprland.start", function()
+    hl.exec_cmd("/usr/bin/env GBM_BACKENDS_PATH=/var/lib/snapd/lib/gl/gbm /usr/bin/snap run proton-mail")
+end)

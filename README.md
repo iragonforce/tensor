@@ -3,8 +3,11 @@
 This repository contains reviewed public configuration snapshots
 from the Tensor workstation.
 
-The private `iragonforce/ops` repository remains the authoritative
-source for infrastructure management and deployment.
+`iragonforce/ops` remains authoritative for shared infrastructure
+management and deployment. The Tensor desktop files
+`user/.config/hypr/hyprland.lua` and
+`user/.config/hypr/scripts/session-start.sh` are maintained here,
+including the Keycue startup integration. Their deployment is manual.
 
 **Do not automatically deploy this repository to a live host.**
 

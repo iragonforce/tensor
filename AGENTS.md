@@ -5,10 +5,13 @@ snapshots for the Tensor Arch Linux workstation.
 
 ## Ownership
 
-- The private `iragonforce/ops` repository is the
-  authoritative infrastructure and deployment source.
-- This repository is a public configuration snapshot.
-- Do not deploy files from this repository automatically.
+- `iragonforce/ops` remains authoritative for shared infrastructure
+  and deployment assets, except the two Tensor desktop files below.
+- `user/.config/hypr/hyprland.lua` and
+  `user/.config/hypr/scripts/session-start.sh` are authoritative
+  Tensor desktop configuration sources, including Keycue startup.
+- Other files in this repository are reviewed public snapshots.
+- Do not automatically deploy files from this repository.
 - Preserve working live configurations and existing
   uncommitted changes in `ops`.
 
