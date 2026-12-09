@@ -1,4 +1,4 @@
-// Two physical SSDs with live 500ms I/O and top app scopes per drive.
+// Two physical SSDs with background 500ms I/O and ranked observed app scopes.
 // Popup uses implicit sizing as required by Quickshell 0.3.2.
 import QtQuick
 import Quickshell
@@ -8,7 +8,7 @@ Rectangle {
     id: root
 
     property var drives: []
-    property string attribution: "Collecting app activity…"
+    property string attribution: "Background SSD monitor not started"
 
     implicitWidth: contents.implicitWidth + 26
     implicitHeight: 42
@@ -263,32 +263,30 @@ Rectangle {
         }
     }
 
-    Process {
-        id: diskStatus
-        command: [
-            "python3", "-u",
-            Quickshell.env("HOME") + "/.config/quickshell/tensor/scripts/ssd-status.py"
-        ]
-        running: true
-        stdout: SplitParser {
-            onRead: function(line) {
-                try {
-                    const sample = JSON.parse(line);
-                    root.drives = sample.drives || [];
-                    root.attribution = sample.attribution || "Application I/O unavailable";
-                } catch (error) {
-                    console.warn("SSD status: invalid JSON:", error);
-                }
-            }
+    // User systemd service owns the 500 ms collector, even when bar is closed.
+    // FileView reads atomic snapshots from tmpfs without spawning a process.
+    function acceptSnapshot() {
+        const data = statusFile.text();
+        if (!data)
+            return;
+        try {
+            const snapshot = JSON.parse(data);
+            root.drives = snapshot.drives || [];
+            root.attribution = snapshot.attribution || "Application I/O unavailable";
+        } catch (error) {
+            // A transient unreadable snapshot should not blank the last
+            // valid display. The collector writes JSON atomically.
         }
-        onExited: restartTimer.start()
     }
 
-    Timer {
-        id: restartTimer
-        interval: 5000
-        repeat: false
-        onTriggered: if (!diskStatus.running) diskStatus.running = true
+    FileView {
+        id: statusFile
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/tensor-ssd-status.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.acceptSnapshot()
+        onTextChanged: root.acceptSnapshot()
     }
 
     Row {
