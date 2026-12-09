@@ -78,3 +78,17 @@ SwayNC changes safely reconciled **on this test branch only**, in separate commi
 - `5b58df4` — `user/.config/swaync/style.css`: preserve existing compact notification spacing, timing, sizing and hover effects. Verified live blob SHA prefix: `a4449ba`.
 
 **No new glass design is deployed.** Live configuration was not changed. Quickshell and Walker remain pending file-content review; source inventory alone does not authorize copying private code into a public GitHub repository. The branch must not be used for unattended deployment.
+
+### 2026-12-09 — Quickshell and Walker archive review
+
+User supplied the live source archive `stillwater-source-review.tar.gz` (28,635 bytes; SHA-256 `2f1e070b55cd8d5eb05e71582829e67ed96aac0fcd4d5c0a641db427f0fdfb2b`).
+
+- 19 Quickshell files, including main shell, components, metrics scripts, and separate notification-details shell.
+- 3 Walker files: `config.toml`, expanded GTK XML layout, and stylesheet.
+- Python modules parsed with AST; XML and TOML parsed successfully; no obvious credential, token, key, email, or remote URL patterns appeared in the source scan.
+- Quickshell main shell is *preview-only*, deliberately positioned below Waybar on DP-5; it must **not** replace Waybar or the existing GTK workspace strip until feature parity is established.
+- Preserve Quickshell's same-user Unix socket for notification details and its monitoring scripts, event handlers, and GPU/standby interactions.
+- Branch allowlist updated to permit the 22 reviewed source paths while keeping generated caches ignored.
+- `scripts/stillwater-import-reviewed.sh` is a one-time local importer. It requires the private review archive, verifies its SHA-256 and exact contents against live files, enables Gitleaks hooks, and creates independent Quickshell and Walker commits on the test branch.
+- **Import pending:** do not describe the 22 source files as committed until the local importer completes and its push is verified.
+- No live configurations or services have been modified.
