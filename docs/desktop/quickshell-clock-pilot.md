@@ -25,7 +25,7 @@ Install the two tracked QML files and the launcher from the *specific revision*
 you intend to test. Make the launcher executable, then run:
 
 ```sh
-~/.local/bin/quickshell-tensor
+~/.local/bin/bar
 ```
 
 The launcher runs `qs --no-duplicate --path ~/.config/quickshell/tensor`
@@ -69,7 +69,7 @@ Rule: Git commits and pushed branches provide version history. Do not create
 The user confirmed both Arch logo actions work on December 8, 2026.
 No Waybar or Eww configuration changed.
 
-## Third migrated component (pending live test)
+## Third migrated component (verified: primary use)
 
 - Active window title from `Quickshell.Hyprland.Hyprland.activeToplevel`, no polling process.
 - Fallback `Arch Linux` when no active window exists.
@@ -80,9 +80,16 @@ No Waybar or Eww configuration changed.
   left=82 on DP-5, adjacent to the Arch logo. The two surfaces will be
   unified after the title's behavior is verified.
 
-Check focus changes among two windows, an empty workspace, title changes
-within a browser tab, and focus transitions to DP-3. Waybar's
-`separate-outputs` behavior may require further adjustment for the
-secondary-monitor case; preserve the original behavior at final cutover.
+User confirmed that the active-window title works. Primary functionality is verified;
+DP-3 focus transitions and complete `separate-outputs` parity remain final-cutover
+acceptance criteria.
 
 No startup changes and no configuration backups.
+
+## Launcher naming
+
+The user requested dropping the redundant host suffix. The tracked launcher is
+now `user/.local/bin/bar` (invoked as `bar` when `~/.local/bin` is on PATH).
+Its Qt6ct isolation and Quickshell configuration path are unchanged.
+The older `quickshell-tensor` launcher is retired; the live rename should be a
+plain move, without creating backups or modifying system startup.
