@@ -1,17 +1,39 @@
-// Native Quickshell replacement for the Eww power menu (preview only).
-// Quickshell PopupWindow handles outside-click dismissal natively.
-// Shortcut handles Escape only while this popup owns keyboard focus.
+// Native Quickshell power menu (preview only), preserving Eww's center position.
+// HyprlandFocusGrab dismisses clicks outside the 430x150 hitbox without
+// overlaying or intercepting the rest of the desktop.
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
-PopupWindow {
+PanelWindow {
     id: popup
-    visible: false
-    width: 430
-    height: 150
+    required property var modelData
+    signal dismissed()
+
+    screen: modelData
+
+    anchors {
+        top: true
+        left: true
+    }
+
+    margins {
+        top: Math.round((popup.screen.height - popup.implicitHeight) / 2)
+        left: Math.round((popup.screen.width - popup.implicitWidth) / 2)
+    }
+
+    implicitWidth: 430
+    implicitHeight: 150
     color: "transparent"
-    grabFocus: true
+    exclusionMode: ExclusionMode.Ignore
+    focusable: true
+
+    HyprlandFocusGrab {
+        windows: [popup]
+        active: popup.visible
+        onCleared: popup.dismissed()
+    }
 
     Rectangle {
         id: menu
@@ -26,7 +48,7 @@ PopupWindow {
             sequence: "Escape"
             context: Qt.WindowShortcut
             enabled: popup.visible
-            onActivated: popup.visible = false
+            onActivated: popup.dismissed()
         }
 
         Column {
@@ -97,7 +119,7 @@ PopupWindow {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                popup.visible = false;
+                                popup.dismissed();
                                 if (!invokeAction.running)
                                     invokeAction.running = true;
                             }
