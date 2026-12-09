@@ -335,6 +335,8 @@
 !user/.config/quickshell/tensor/components/AudioIndicator.qml
 !user/.config/quickshell/tensor/components/SsdIndicator.qml
 !user/.config/quickshell/tensor/components/NetworkIndicator.qml
+!user/.config/quickshell/tensor/components/GpuIndicator.qml
+!user/.config/quickshell/tensor/components/TrayIndicator.qml
 !user/.config/quickshell/tensor/components/SystemIndicator.qml
 !user/.config/quickshell/tensor/components/WorkspaceStrip.qml
 !user/.config/quickshell/tensor/components/Motion.js
