@@ -354,3 +354,9 @@
 !user/.config/walker/config.toml
 !user/.config/walker/themes/expanded/layout.xml
 !user/.config/walker/themes/expanded/style.css
+
+# Standalone Stillwater Qt Quick optical prototype (never autostart).
+!user/.config/quickshell/stillwater-preview/
+!user/.config/quickshell/stillwater-preview/GlassSurface.qml
+!user/.config/quickshell/stillwater-preview/shell.qml
+!scripts/stillwater-visual-test.sh
