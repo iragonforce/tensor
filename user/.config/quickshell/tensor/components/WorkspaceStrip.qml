@@ -23,8 +23,6 @@ Rectangle {
     border.width: 1
     border.color: "#29FFFFFF"
 
-    function iconFor(id) { return WorkspaceIcons.glyph(id); }
-
     function appIconSource(app) {
         // Resolve the actual .desktop icon, not a hard-coded imitation.
         for (const candidate of WorkspaceApps.candidates(app)) {
@@ -159,8 +157,9 @@ Rectangle {
                 readonly property var apps: workspace.apps || []
                 readonly property int appCount: apps.length
                 readonly property int shownCount: Math.min(appCount, 3)
+                // App icons are 21px; empty workspaces stay compact.
                 width: appCount === 0 ? 37
-                    : Math.max(37, 14 + shownCount * 18
+                    : Math.max(37, 14 + shownCount * 21
                         + Math.max(0, shownCount - 1) * 3
                         + (appCount > 3 ? 23 : 0))
                 height: 34
@@ -190,8 +189,8 @@ Rectangle {
                 }
 
                 // Every workspace shows its live, distinct app identities.
-                // Hover still reveals the numeric workspace ID. Empty
-                // workspaces keep their stable role icon.
+                // Hover reveals its numeric ID. An empty workspace shows
+                // only the ID: never imply Steam/Firefox/etc is still open.
                 Row {
                     id: appRow
                     anchors.centerIn: parent
@@ -205,8 +204,8 @@ Rectangle {
                             iconSource: root.appIconSource(modelData)
                             appName: modelData.className
                             tint: workspaceButton.selected ? "#FFFFFF" : "#CEDBE7"
-                            width: 18
-                            height: 18
+                            width: 21
+                            height: 21
                         }
                     }
 
@@ -217,7 +216,7 @@ Rectangle {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
                         font.bold: true
-                        height: 18
+                        height: 21
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
@@ -225,13 +224,12 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     visible: workspaceHover.hovered || workspaceButton.appCount === 0
-                    text: workspaceHover.hovered
-                        ? String(workspaceButton.workspace.id)
-                        : root.iconFor(workspaceButton.workspace.id)
+                    text: String(workspaceButton.workspace.id)
                     color: workspaceButton.selected ? "#FFFFFF" : "#DBE8F3"
+                    opacity: workspaceHover.hovered || workspaceButton.selected ? 1.0 : 0.60
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: workspaceHover.hovered ? 13 : 18
-                    font.bold: workspaceHover.hovered && workspaceButton.selected
+                    font.pixelSize: 13
+                    font.bold: workspaceButton.selected
                     Behavior on color { ColorAnimation { duration: Motion.quick } }
                 }
 
