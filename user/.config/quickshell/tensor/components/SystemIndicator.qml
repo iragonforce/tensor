@@ -56,6 +56,16 @@ Rectangle {
             font.pixelSize: 12
             font.bold: true
         }
+        Text {
+            visible: root.cpuMode
+            height: 26
+            verticalAlignment: Text.AlignVCenter
+            text: root.section.temperatureC == null ? "—°" :
+                  Math.round(root.section.temperatureC) + "°"
+            color: "#A8C8DC"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 11
+        }
     }
 
     PopupWindow {
