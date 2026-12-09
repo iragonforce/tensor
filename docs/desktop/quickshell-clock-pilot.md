@@ -518,3 +518,80 @@ background service emits valid snapshots when `bar` is closed; the
 existing SSD monitors remain active; the optional `bar` preview loads
 without QML errors, shows a distinct network pill under Waybar on DP-5,
 and its popup reports active interface and changing counters.
+
+## Accelerated Quickshell migration: CPU/RAM + native workspaces (pending live test)
+
+This preview adds two missing performance indicators and stages the center
+workspace switcher without waiting for another HTML mockup. The foreground
+`bar` preview was previously stopped; **do not start it automatically**.
+Waybar and its separate GTK workspace-strip service remain unchanged and
+available until parity is confirmed.
+
+### System process watcher
+
+- `scripts/system-status.py`: read `/proc/stat` and all readable
+  `/proc/<pid>/stat` every 500 ms. Calculate percentage over deltas:
+  100% process CPU = one busy logical CPU (processes may exceed 100%).
+  Rank top ten processes by CPU ticks over a rolling five-second window.
+  Identify each process by (PID, starttime), so reused PIDs do not inherit
+  an older process's CPU history.
+- Read `/proc/meminfo` every five seconds for memory used/available,
+  cached/buffered and swap; scan readable `smaps_rollup` for PSS to
+  rank the top ten RAM consumers. If inaccessible, use RSS **explicitly
+  labelled RSS** for that process. PSS work is expensive; measure its
+  runtime before making this a permanent session service.
+- Keep 120 samples = 60 seconds of user/system CPU and total RAM
+  percentage; atomic snapshots in `%t/tensor-system-status.json`.
+  `tensor-system-monitor.service` is **manual start only** during
+  validation. The bar reads those snapshots and never spawns the
+  /proc scan itself. No root permission or persistent data files.
+- `SystemIndicator.qml` is reused twice with `kind: "memory"` and
+  `kind: "cpu"`; each gets an independent 42px glass pill, compact
+  numeric status, a detail popover, a 60-second Canvas history chart,
+  and ten PSS/RSS or CPU process rows. A click pins the popup for
+  inspection, while hover previews it. The chart draws actual raw
+  samples without smoothing CPU spikes into a fictional trend.
+- `components/Motion.js` centralizes quick, standard, and deliberate
+  durations; animations are limited to interactive state and hover
+  transitions, not continuously pulsing sampled data.
+- `shared/tests/test_tensor_quickshell_system.py` checks /proc stat
+  parsing, PID reuse, CPU calculation, PSS vs RSS labels, meminfo and
+  atomic publication. Nothing touches the existing SSD, network,
+  GPU controls or Hyprland idle/hibernate behavior.
+
+### Reactive workspace preview
+
+- `WorkspaceStrip.qml` is a native Quickshell.Hyprland switcher for
+  DP-5, anchored as a separate center **preview surface** below the
+  existing GTK strip. Uses Hyprland's event-driven workspaces and
+  their window counts; no `hyprctl` polling loop.
+- Preserve Waybar's workspace glyph mapping (1 terminal, 2 window,
+  3 browser, 4 Steam, 9 Apple, generic dot) and saved order from
+  `~/.local/state/waybar-workspaces/order.json`, with workspace 10
+  first when the saved list is empty. On hover, show workspace number
+  instead of icon. The active workspace has a restrained animated
+  highlight; urgent workspaces use a warning tint.
+- Click an existing workspace or `+` to focus a workspace via the
+  Hyprland 0.57 **Lua dispatcher**, first focusing DP-5. `+`
+  chooses the lowest unused positive ID except 10, matching the
+  existing GTK strip's workspace creation strategy.
+- Important gaps before replacing the GTK strip: reorder via drag
+  and drop, explicit workspace-close confirmation, close-event empty
+  workspace recovery, and final multi-monitor/focus regression testing.
+  These are **not** claimed implemented. No GTK strip disabling or
+  Waybar removal until those behaviors pass.
+
+### Pilot installation and acceptance
+
+Install the new Python collector, shared QML/JS components, user service,
+and revised `shell.qml` from one pinned Git revision after verifying
+Git blob SHAs. Run unit tests first. Start
+`systemctl --user start tensor-system-monitor.service` manually,
+verify a fresh snapshot and 500 ms sampling while `bar` is stopped,
+then explicitly launch `capture bar` for visual testing.
+
+Check CPU and RAM values, ten process rows, chart rendering, click
+pinning, native workspace selections, primary-monitor targeting,
+and QML/runtime warnings. The old Waybar and workspace-strip services
+must remain operational throughout testing. No backups; Git is the
+version history. Make permanent startup changes only at cutover.
