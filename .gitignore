@@ -327,5 +327,6 @@
 !user/.config/quickshell/tensor/shell.qml
 !user/.config/quickshell/tensor/components/
 !user/.config/quickshell/tensor/components/Clock.qml
+!user/.config/quickshell/tensor/components/ArchLogo.qml
 !user/.local/bin/quickshell-tensor
 !docs/desktop/quickshell-clock-pilot.md
