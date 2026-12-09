@@ -12,15 +12,15 @@ Item {
     property string appName: ""
     property color tint: "#EAF4FF"
 
-    width: 18
-    height: 18
+    width: 21
+    height: 21
 
     Image {
         id: sourceIcon
         anchors.fill: parent
         source: root.iconSource
-        sourceSize.width: 36
-        sourceSize.height: 36
+        sourceSize.width: 48
+        sourceSize.height: 48
         fillMode: Image.PreserveAspectFit
         smooth: true
         asynchronous: true
@@ -32,9 +32,11 @@ Item {
         source: sourceIcon
         visible: root.iconSource !== "" && sourceIcon.status === Image.Ready
         autoPaddingEnabled: false
-        // Qt's grayscale effect preserves dark strokes on light icon
-        // backgrounds, unlike full brightness and full colorization.
+        // True neutral black/white family: remove chroma and increase
+        // luminance contrast, while retaining internal logo details.
+        // Avoid full brightness/tint, which makes opaque icons solid white.
         saturation: -1.0
+        contrast: 0.65
     }
 
     Text {
