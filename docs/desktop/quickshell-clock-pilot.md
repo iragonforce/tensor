@@ -107,7 +107,7 @@ The user verified one translucent pill, previous menu actions, and title
 updates. Later changes reroute left/middle click to a native popup while
 leaving Waybar's Eww actions untouched. No autostart changes.
 
-## Native power menu: outside-click and Escape (pending live test)
+## Native power menu: outside-click and Escape (verified)
 
 The installed Eww 0.5.0 predates Eww's `unfocus-close` property.
 Instead of adding a permanent global Escape bind or a fullscreen invisible
@@ -125,9 +125,8 @@ only while its window has keyboard focus.
   an unchanged fallback during acceptance testing.
 - No modifications to `~/.config/eww/`, Hyprland, autostart, or system services.
 
-Download the updated `shell.qml`, `components/ArchLogo.qml`,
-`components/LeftPill.qml`, and new `components/PowerMenu.qml` from one pinned
-revision, then run `bar`. Acceptance: menu appears at screen center; clicking
-outside closes it without blocking unrelated desktop input; Escape closes it;
-the logo toggles it; clock and active title still work. Do not click Off,
-Reboot, or Sleep during these dismissal tests.
+Installed from the pinned branch on December 8, 2026. User confirmed:
+left-click opens the native menu; outside clicks and Escape both dismiss it;
+clicking inside empty menu space leaves it open; clock and active title still
+work; no QML warnings or errors. Poweroff/reboot/suspend actions were not
+exercised during acceptance testing. Waybar/Eww remain unchanged.
