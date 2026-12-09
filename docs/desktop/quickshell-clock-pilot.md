@@ -466,3 +466,55 @@ This patch improves long-running correctness:
 Acceptance pending a live service restart and confirmation that the trace
 snapshot contains only physical SSD VFS IDs and that new PID identities
 continue to be counted when older records are evicted.
+
+## Network activity pill and 500 ms background collection (pending live test)
+
+The user requested migrating the Waybar network-speed module to Quickshell,
+using the SSD module's background-snapshot architecture, and stopping the
+`bar` foreground preview. The separate `bar` launcher still remains
+available for manual verification; do not start it automatically and do not
+alter Waybar. The preview is only stopped by an explicit command on tensor
+which targets the exact `qs --path ~/.config/quickshell/tensor` process.
+
+- `scripts/network-status.py` runs an **unprivileged 500 ms** monitor
+  independent of `bar`. It reads
+  `/sys/class/net/<interface>/statistics/{rx_bytes,tx_bytes,...}`,
+  converts counter deltas into SI **bits/sec**, and tracks the selected
+  default-route interface. Every 3 seconds it inspects `ip -j -4 route
+  show default` (falling back to IPv6) and chooses the smallest route
+  metric. A route/interface change or counter reset discards previous
+  rate baselines to avoid displaying incorrect spikes.
+- The collector publishes atomic JSON snapshots to
+  `%t/tensor-network-status.json` in RAM. No root permission, eBPF,
+  disk history, or network request is required. It keeps a rolling
+  30-second interval of time-weighted average speeds and sampled peaks,
+  current up/down speed, link status, interface name, lifetime
+  rx/tx packet/error/drop counters, and data totals for the currently
+  selected interface since selection.
+- A new opt-in `tensor-network-monitor.service` runs the collector as
+  `systemd --user`. Start it manually with
+  `systemctl --user start tensor-network-monitor.service`, but do **not**
+  enable login startup in this preview. It continues to run after `bar`
+  is closed, analogous to `tensor-ssd-monitor.service`.
+- `components/NetworkIndicator.qml` reads the snapshot through a
+  Quickshell.Io `FileView` and uses the existing translucent 42px pill
+  theme. The glyph `󰀂` is from Waybar's `icon.sh net`; a two-line
+  `↑` upload / `↓` download value preserves the Waybar units and
+  arrow directions. A matching dark hover popup displays default
+  interface, link state, live speeds, 30-second averages/peaks, totals,
+  packets, errors, and drops. Values represent **interface traffic**,
+  not attributed per-process network traffic.
+- `shell.qml` adds **one separate network pill between SSD and clock**,
+  preserving the existing left pill, audio, Bluetooth, SSD, clock, and
+  native power menu. No Quickshell autostart, Waybar, Hyprland, Eww,
+  production service, or backups are created/changed.
+- `shared/tests/test_tensor_quickshell_network.py` covers SI bit-rate
+  formatting, route priority and IPv6 fallback, network absence,
+  500ms counter deltas, interface/counter resets, rolling averages/peaks,
+  reading sysfs counters and atomic snapshot publication.
+
+Acceptance: a pinned installation passes Python regression tests; the
+background service emits valid snapshots when `bar` is closed; the
+existing SSD monitors remain active; the optional `bar` preview loads
+without QML errors, shows a distinct network pill under Waybar on DP-5,
+and its popup reports active interface and changing counters.
