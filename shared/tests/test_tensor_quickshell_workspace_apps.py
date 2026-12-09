@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static and optional Node regressions for dynamic monochrome app workspaces."""
+"""Static/Node regressions for workspace app identity and monochrome icons."""
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,42 +13,47 @@ ICON = ROOT / "MonochromeAppIcon.qml"
 
 
 class WorkspaceAppsTests(unittest.TestCase):
-    def test_live_sources_are_connected(self):
+    def test_live_sources_and_exact_icon_lookup(self):
         source = STRIP.read_text()
         self.assertIn('import "WorkspaceApps.js" as WorkspaceApps', source)
         self.assertIn("Hyprland.toplevels.values", source)
         self.assertIn("WorkspaceApps.visibleApps(windows, ws.id, root.outputName)", source)
         self.assertIn("Hyprland.refreshToplevels()", source)
+        self.assertIn("DesktopEntries.byId(candidate)", source)
         self.assertIn("DesktopEntries.heuristicLookup(candidate)", source)
-        self.assertIn("Quickshell.iconPath", source)
+        self.assertIn("Quickshell.iconPath(candidate, true)", source)
+        self.assertIn("WorkspaceApps.cachedGameIconPaths(", source)
+        self.assertIn("if (!game)", source)
+        self.assertIn("iconSources: root.appIconSources(modelData)", source)
 
-    def test_app_icons_are_monochrome_without_flattening_opaque_backgrounds(self):
+    def test_icons_are_monochrome_and_retry_sources(self):
         source = ICON.read_text()
         self.assertIn("import QtQuick.Effects", source)
         self.assertIn("MultiEffect {", source)
         self.assertIn("saturation: -1.0", source)
         self.assertIn("contrast: 0.65", source)
-        self.assertIn("width: 21", source)
-        self.assertIn("height: 21", source)
         self.assertNotIn("brightness: 1.0", source)
         self.assertNotIn("colorization: 1.0", source)
-        self.assertIn("visible: false", source)
+        self.assertIn("sourceIndex++;", source)
+        self.assertIn("onIconSourcesChanged: sourceIndex = 0", source)
         self.assertIn("sourceIcon.status !== Image.Ready", source)
+        self.assertIn("width: 25", source)
+        self.assertIn("height: 25", source)
+        self.assertIn("scale: 1.07", source)
 
-    def test_workspace_interactions_and_fallback_remain(self):
+    def test_workspace_interactions_and_honest_empty_state(self):
         source = STRIP.read_text()
         self.assertIn("root.activate(workspaceButton.workspace.id)", source)
         self.assertNotIn("root.iconFor(workspaceButton.workspace.id)", source)
-        self.assertIn("text: String(workspaceButton.workspace.id)", source)
-        self.assertIn("shownCount * 21", source)
         self.assertIn("workspaceButton.appCount === 0", source)
-        self.assertIn("String(workspaceButton.workspace.id)", source)
+        self.assertIn("text: String(workspaceButton.workspace.id)", source)
         self.assertIn("WorkspaceIcons.add", source)
-        self.assertIn("Math.min(appCount, 3)", source)
+        self.assertIn("shownCount * 25", source)
+        self.assertIn("workspaceButton.apps.slice(0, 3)", source)
         self.assertIn("workspaceButton.appCount - 3", source)
 
-    @unittest.skipUnless(shutil.which("node"), "Node.js not installed; static tests still run")
-    def test_live_window_class_dedup_moves_and_icon_candidates(self):
+    @unittest.skipUnless(shutil.which("node"), "Node.js unavailable; static tests run")
+    def test_live_dedup_exact_aliases_and_steam_game_identity(self):
         js = textwrap.dedent(r"""
             const fs = require("fs");
             const vm = require("vm");
@@ -57,7 +62,6 @@ class WorkspaceAppsTests(unittest.TestCase):
                 .replace(/^\s*\.pragma library\s*$/gm, "");
             const sandbox = {};
             vm.runInNewContext(source, sandbox);
-
             function win(id, className, monitor="DP-5") {
                 return {workspace:{id}, monitor:{name:monitor},
                     lastIpcObject:{class:className}, title:className};
@@ -65,25 +69,37 @@ class WorkspaceAppsTests(unittest.TestCase):
             const windows = [
                 win(1, "com.mitchellh.ghostty"),
                 win(1, "com.mitchellh.ghostty"),
-                win(1, "ChatGPT"),
-                win(1, "Steam", "DP-3"),
-                win(2, "Firefox"),
+                win(1, "Chatgpt"),
+                win(3, "proton-mail"),
+                win(4, "steam_app_431960"),
+                win(5, "steam"),
+                win(10, "SonoBus", "DP-3"),
             ];
-            let apps = sandbox.visibleApps(windows, 1, "DP-5");
-            assert.equal(apps.length, 2);
-            assert.equal(apps[0].className, "com.mitchellh.ghostty");
-            assert.equal(apps[1].className, "ChatGPT");
-            assert.ok(sandbox.candidates(apps[0]).includes("ghostty"));
-            assert.ok(sandbox.candidates(apps[1]).includes("com.openai.ChatGPT"));
+            const w1 = sandbox.visibleApps(windows, 1, "DP-5");
+            assert.equal(w1.length, 2);
+            assert.ok(sandbox.candidates(w1[0]).includes("com.mitchellh.ghostty"));
+            assert.ok(sandbox.candidates(w1[1]).includes("chatgpt"));
+            assert.ok(sandbox.candidates(
+                sandbox.visibleApps(windows, 3, "DP-5")[0]
+            ).includes("proton-mail_proton-mail"));
 
+            const game = sandbox.visibleApps(windows, 4, "DP-5")[0];
+            const steam = sandbox.visibleApps(windows, 5, "DP-5")[0];
+            assert.equal(sandbox.steamGameId(game), "431960");
+            assert.ok(sandbox.candidates(game).includes("steam_icon_431960"));
+            assert.ok(!sandbox.candidates(game).includes("steam"));
+            assert.ok(sandbox.candidates(steam).includes("steam"));
+            assert.equal(sandbox.displayName(game), "Wallpaper Engine");
+            assert.ok(sandbox.cachedGameIconPaths(game, "/home/test")
+                .includes("file:///home/test/.local/share/Steam/appcache/librarycache/431960_icon.jpg"));
+
+            assert.equal(sandbox.visibleApps(windows, 10, "DP-5").length, 0);
             windows[2].workspace.id = 2;
-            apps = sandbox.visibleApps(windows, 1, "DP-5");
-            assert.equal(apps.length, 1);
-            assert.equal(sandbox.visibleApps(windows, 2, "DP-5").length, 2);
-
+            assert.equal(sandbox.visibleApps(windows, 1, "DP-5").length, 1);
+            assert.equal(sandbox.visibleApps(windows, 2, "DP-5").length, 1);
             windows.splice(0, 2);
             assert.equal(sandbox.visibleApps(windows, 1, "DP-5").length, 0);
-            console.log("PASS: dynamic workspace app membership and deduplication");
+            console.log("PASS: exact app aliases, Steam game identity, dedup and moves");
         """)
         run = subprocess.run(["node", "-e", js, str(SCRIPT)],
                              capture_output=True, text=True)
