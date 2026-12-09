@@ -1,5 +1,5 @@
 // Arch logo: user-preferred left/middle click toggles the power menu.
-// The menu is provided by a native Quickshell PopupWindow.
+// The menu is provided by a centered Quickshell PanelWindow.
 import QtQuick
 
 Rectangle {
