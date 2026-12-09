@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "Motion.js" as Motion
+import "Icons.js" as Icons
 
 Rectangle {
     id: root
@@ -42,7 +43,7 @@ Rectangle {
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
-            text: root.cpuMode ? "󰍛" : ""
+            text: root.cpuMode ? Icons.cpu : Icons.memory
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 18
