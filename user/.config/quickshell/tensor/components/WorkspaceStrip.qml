@@ -43,7 +43,9 @@ Rectangle {
 
     function activate(id) {
         if (id <= 0) return;
-        // Hyprland 0.57 Lua dispatcher, matching the existing GTK strip.
+        // Always target the primary preview output, even if the focused
+        // monitor was previously DP-3. Lua API matches the old GTK strip.
+        Hyprland.dispatch('hl.dsp.focus({monitor="' + root.outputName + '"})');
         Hyprland.dispatch('hl.dsp.focus({workspace="' + id + '"})');
     }
 
@@ -126,7 +128,6 @@ Rectangle {
                 border.width: selected ? 1 : 0
                 border.color: "#55A6D2E8"
                 Behavior on color { ColorAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
-                Behavior on border.color { ColorAnimation { duration: Motion.quick } }
 
                 HoverHandler { id: workspaceHover }
 
