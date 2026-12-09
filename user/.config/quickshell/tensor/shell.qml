@@ -1,4 +1,4 @@
-// Incremental Waybar migration pilots: clock, Arch logo, and active title on DP-5.
+// Incremental Waybar preview: clock and combined left-hand pill on DP-5.
 // Intentionally does not replace Waybar or participate in session autostart.
 import Quickshell
 import QtQuick
@@ -37,7 +37,7 @@ Scope {
             }
         }
     }
-    // Separate left-hand Arch logo preview; the active title uses its own surface.
+    // The verified Arch icon and active title now share a single pill.
     Variants {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
@@ -50,7 +50,7 @@ Scope {
                 left: true
             }
 
-            // Remain below Waybar until the bar cutover.
+            // Stay beneath Waybar until migration is complete.
             margins {
                 top: 69
                 left: 8
@@ -60,44 +60,11 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             focusable: false
 
-            implicitWidth: archPreview.implicitWidth
-            implicitHeight: archPreview.implicitHeight
+            implicitWidth: leftPreview.implicitWidth
+            implicitHeight: leftPreview.implicitHeight
 
-            ArchLogo {
-                id: archPreview
-                anchors.fill: parent
-            }
-        }
-    }
-
-    // Active window title is a distinct test surface next to the Arch logo.
-    // We will merge both into one pill after their independent tests pass.
-    Variants {
-        model: Quickshell.screens.filter(screen => screen.name === "DP-5")
-
-        PanelWindow {
-            required property var modelData
-            screen: modelData
-
-            anchors {
-                top: true
-                left: true
-            }
-
-            margins {
-                top: 69
-                left: 82
-            }
-
-            color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
-            focusable: false
-
-            implicitWidth: titlePreview.implicitWidth
-            implicitHeight: titlePreview.implicitHeight
-
-            ActiveWindow {
-                id: titlePreview
+            LeftPill {
+                id: leftPreview
                 anchors.fill: parent
             }
         }
