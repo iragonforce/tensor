@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import "Motion.js" as Motion
+import "WorkspaceIcons.js" as WorkspaceIcons
 
 Rectangle {
     id: root
@@ -21,16 +22,7 @@ Rectangle {
     border.width: 1
     border.color: "#29FFFFFF"
 
-    function iconFor(id) {
-        switch (id) {
-        case 1: return "";
-        case 2: return "󱞁";
-        case 3: return "";
-        case 4: return "";
-        case 9: return "";
-        default: return "•";
-        }
-    }
+    function iconFor(id) { return WorkspaceIcons.glyph(id); }
 
     function nextFreeId() {
         const all = Hyprland.workspaces.values || [];
@@ -171,8 +163,10 @@ Rectangle {
                         : root.iconFor(workspaceButton.workspace.id)
                     color: workspaceButton.selected ? "#FFFFFF" : "#DBE8F3"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: workspaceHover.hovered ? 13 : 20
-                    font.bold: workspaceButton.selected
+                    // Icons have fixed-size geometry across workspaces. On
+                    // hover only the glyph changes to the workspace number.
+                    font.pixelSize: workspaceHover.hovered ? 13 : 18
+                    font.bold: workspaceHover.hovered && workspaceButton.selected
                     Behavior on color { ColorAnimation { duration: Motion.quick } }
                 }
 
@@ -197,10 +191,11 @@ Rectangle {
             HoverHandler { id: addHover }
             Text {
                 anchors.centerIn: parent
-                text: "+"
+                text: WorkspaceIcons.add
                 color: "#EAF4FF"
                 opacity: addHover.hovered ? 1 : 0.55
-                font.pixelSize: 20
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 18
                 Behavior on opacity { NumberAnimation { duration: Motion.quick } }
             }
             MouseArea {
