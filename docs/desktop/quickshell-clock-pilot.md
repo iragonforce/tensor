@@ -1,4 +1,4 @@
-# Waybar → Quickshell: clock pilot
+# Waybar → Quickshell: incremental preview
 
 Status: **preview only**. Never treat this branch as an automatic deployment.
 
@@ -50,10 +50,23 @@ Use Ctrl+C in the foreground terminal to stop this preview.
    unchanged.
 5. No QML errors in the terminal when opening or closing the preview.
 
-Visual clock rendering and clean startup are verified; the click action still
-needs an explicit acceptance check. Nothing is autostarted yet.
+Clock rendering, clean startup, and its SwayNC click action were verified by the
+user on December 8, 2026. Nothing is autostarted yet.
 Migrate each additional module independently,
 then unify the shell and retire Waybar only after complete parity testing.
 
 Rule: Git commits and pushed branches provide version history. Do not create
 `.bak`, `.old`, timestamped, or before-change configuration copies.
+
+## Second migrated component (pending live test)
+
+- Arch logo glyph `󰣇` with original Nerd Font and color.
+- Right and middle click run `eww open --toggle powermenu`, preserving the existing menu.
+- Left click intentionally does nothing, matching Waybar `custom/arch`.
+- Preview appears below Waybar at DP-5 top=69, left=8, independent of the clock.
+- Still no screen reservation, autostart change, or Waybar restart.
+
+To test, install the updated `shell.qml` and new `components/ArchLogo.qml`,
+then launch `~/.local/bin/quickshell-tensor`. Right-click and middle-click
+the glyph independently to verify Eww's power menu opens and closes. Make no
+changes to Waybar or the Eww power menu until this is verified.
