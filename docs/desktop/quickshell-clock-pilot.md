@@ -746,3 +746,48 @@ Acceptance: install pinned sources and run tests; manually `capture bar`,
 visually assess rendering of the notes glyph, Steam/Firefox/Apple brands,
 generic workspace icon, and plus button at 18px, with clicks and hover
 numbers unchanged.
+
+## Dynamic monochrome app icons per workspace (pending live verification)
+
+The user requested an app-aware center workspace switcher: if Ghostty and
+ChatGPT have windows on one workspace, show both application icons there,
+in black/white, and update them as apps move, open, or close.
+
+- `WorkspaceApps.js` gathers the `Hyprland.toplevels.values` for each
+  visible DP-5 workspace by its `workspace.id`. It uses Hyprland's
+  `lastIpcObject.class` (and Wayland appId as fallback) as the app
+  identity, deduplicating multiple windows of the same class into one
+  icon. It exposes desktop-entry candidate IDs, including Ghostty and
+  ChatGPT aliases.
+- `WorkspaceStrip.qml` snapshots each workspace's app list whenever
+  the existing 170ms-debounced Hyprland raw event handler refreshes
+  workspaces, monitors and toplevels. Resolve each app's real desktop
+  entry icon with `DesktopEntries.heuristicLookup`, then
+  `Quickshell.iconPath`; absolute desktop icon paths use `file://`.
+  No custom app logo reimplementation, disk scanning loop, or polling
+  daemon is added.
+- `MonochromeAppIcon.qml` uses Qt 6 `QtQuick.Effects.MultiEffect`
+  with full brightness and full colorization to render actual icons as
+  neutral white/grey alpha silhouettes, with the original multicolor
+  textures hidden. Missing or loading icons show a readable initial.
+- Show up to three distinct app icons per desktop, followed by
+  `+N` for additional apps. Width increases to accommodate multiple
+  icons and decreases when apps leave. Empty desktops retain
+  the stable `WorkspaceIcons.js` glyph; hover always shows workspace
+  number, and active underline / Lua dispatch / saved order remain.
+- The existing Waybar/GTK strip remains untouched for comparison.
+  Drag reorder and workspace close are still not ported; no changes to
+  its systemd unit, Quickshell autostart, or session services.
+- `shared/tests/test_tensor_quickshell_workspace_apps.py` validates
+  the source wiring, monochrome effect, hover and click invariants,
+  and, when Node.js is available, actual helper behavior for two
+  Ghostty windows + ChatGPT, app movement, duplicate suppression,
+  cross-monitor filtering and icon alias candidates.
+
+Acceptance: install pinned files, run tests, then run `capture bar`.
+On DP-5, open Ghostty and ChatGPT in the same workspace; both
+monochrome app icons should appear. Move ChatGPT to another workspace
+and verify it moves; close Ghostty and verify it disappears. Inspect
+console for QtQuick.Effects module or icon resolution warnings. If
+some apps show initials instead of icons, inspect their Hyprland
+window classes and .desktop IDs and add a targeted lookup alias.
