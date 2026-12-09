@@ -7,6 +7,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import "Motion.js" as Motion
 import "WorkspaceIcons.js" as WorkspaceIcons
+import "WorkspaceApps.js" as WorkspaceApps
 
 Rectangle {
     id: root
@@ -23,6 +24,24 @@ Rectangle {
     border.color: "#29FFFFFF"
 
     function iconFor(id) { return WorkspaceIcons.glyph(id); }
+
+    function appIconSource(app) {
+        // Resolve the actual .desktop icon, not a hard-coded imitation.
+        for (const candidate of WorkspaceApps.candidates(app)) {
+            const desktop = DesktopEntries.heuristicLookup(candidate);
+            if (desktop && desktop.icon) {
+                if (desktop.icon.charAt(0) === "/")
+                    return "file://" + desktop.icon;
+                const found = Quickshell.iconPath(desktop.icon, true);
+                if (found)
+                    return found;
+            }
+            const direct = Quickshell.iconPath(candidate, true);
+            if (direct)
+                return direct;
+        }
+        return "";
+    }
 
     function nextFreeId() {
         const all = Hyprland.workspaces.values || [];
@@ -62,7 +81,15 @@ Rectangle {
         if (savedOrder.length === 0 && visible.some(ws => ws.id === 10)) {
             visible.sort((a, b) => a.id === 10 ? -1 : b.id === 10 ? 1 : a.id - b.id);
         }
-        root.entries = visible;
+        // Snapshot app membership on each refresh, so moving/opening/closing
+        // windows updates the row even without a visible workspace change.
+        const windows = Hyprland.toplevels.values || [];
+        root.entries = visible.map(ws => ({
+            id: ws.id,
+            active: ws.active,
+            urgent: ws.urgent,
+            apps: WorkspaceApps.visibleApps(windows, ws.id, root.outputName)
+        }));
         root.ready = true;
     }
 
@@ -129,7 +156,13 @@ Rectangle {
                 )
                 readonly property bool urgent: workspace && workspace.urgent
 
-                width: 37
+                readonly property var apps: workspace.apps || []
+                readonly property int appCount: apps.length
+                readonly property int shownCount: Math.min(appCount, 3)
+                width: appCount === 0 ? 37
+                    : Math.max(37, 14 + shownCount * 18
+                        + Math.max(0, shownCount - 1) * 3
+                        + (appCount > 3 ? 23 : 0))
                 height: 34
                 Behavior on width { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
                 radius: 10
@@ -156,15 +189,47 @@ Rectangle {
                     Behavior on width { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
                 }
 
+                // Every workspace shows its live, distinct app identities.
+                // Hover still reveals the numeric workspace ID. Empty
+                // workspaces keep their stable role icon.
+                Row {
+                    id: appRow
+                    anchors.centerIn: parent
+                    spacing: 3
+                    visible: !workspaceHover.hovered && workspaceButton.appCount > 0
+
+                    Repeater {
+                        model: workspaceButton.apps.slice(0, 3)
+                        delegate: MonochromeAppIcon {
+                            required property var modelData
+                            iconSource: root.appIconSource(modelData)
+                            appName: modelData.className
+                            tint: workspaceButton.selected ? "#FFFFFF" : "#CEDBE7"
+                            width: 18
+                            height: 18
+                        }
+                    }
+
+                    Text {
+                        visible: workspaceButton.appCount > 3
+                        text: "+" + (workspaceButton.appCount - 3)
+                        color: workspaceButton.selected ? "#FFFFFF" : "#C5D5E2"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                        font.bold: true
+                        height: 18
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
                 Text {
                     anchors.centerIn: parent
+                    visible: workspaceHover.hovered || workspaceButton.appCount === 0
                     text: workspaceHover.hovered
                         ? String(workspaceButton.workspace.id)
                         : root.iconFor(workspaceButton.workspace.id)
                     color: workspaceButton.selected ? "#FFFFFF" : "#DBE8F3"
                     font.family: "JetBrainsMono Nerd Font"
-                    // Icons have fixed-size geometry across workspaces. On
-                    // hover only the glyph changes to the workspace number.
                     font.pixelSize: workspaceHover.hovered ? 13 : 18
                     font.bold: workspaceHover.hovered && workspaceButton.selected
                     Behavior on color { ColorAnimation { duration: Motion.quick } }
