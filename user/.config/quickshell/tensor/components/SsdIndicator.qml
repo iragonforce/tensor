@@ -148,7 +148,7 @@ Rectangle {
                                 spacing: 4
 
                                 Text {
-                                    text: "TOP 5 READ SOURCES"
+                                    text: "TOP 5 SESSION READERS"
                                     color: "#B3DDFF"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
@@ -194,7 +194,7 @@ Rectangle {
                                 spacing: 4
 
                                 Text {
-                                    text: "TOP 5 WRITE SOURCES"
+                                    text: "TOP 5 SESSION WRITERS"
                                     color: "#D4E5FF"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
