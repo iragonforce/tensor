@@ -1,0 +1,70 @@
+// Recreates Waybar's date and time formatting and SwayNC time-click action.
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Io
+
+Rectangle {
+    id: root
+
+    implicitWidth: labels.implicitWidth + 28
+    implicitHeight: 42
+    radius: 16
+    color: "#33BEBEBE"           // rgba(190,190,190,0.20)
+    border.width: 1
+    border.color: "#29FFFFFF"    // rgba(255,255,255,0.16)
+
+    SystemClock {
+        id: systemClock
+        precision: SystemClock.Minutes
+    }
+
+    Process {
+        id: toggleNotifications
+        command: ["swaync-client", "-t", "-sw"]
+    }
+
+    Row {
+        id: labels
+        anchors.centerIn: parent
+        spacing: 12
+
+        Text {
+            id: dateLabel
+            text: Qt.formatDateTime(systemClock.date, "ddd MMM dd")
+            color: "#EAF4FF"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 12
+            font.bold: true
+
+            ToolTip.visible: dateHover.containsMouse
+            ToolTip.delay: 600
+            ToolTip.text: Qt.formatDateTime(systemClock.date, "dddd, MMMM d, yyyy")
+
+            MouseArea {
+                id: dateHover
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.NoButton
+            }
+        }
+
+        Text {
+            id: timeLabel
+            text: Qt.formatDateTime(systemClock.date, "hh:mm AP")
+            color: "#EAF4FF"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 12
+            font.bold: true
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (!toggleNotifications.running)
+                        toggleNotifications.running = true;
+                }
+            }
+        }
+    }
+}
