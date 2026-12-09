@@ -1,0 +1,28 @@
+.box-wrapper {
+    background: #1e1e2e;
+    border-radius: 18px;
+    border: 1px solid #45475a;
+    padding: 16px;
+}
+
+.input {
+    background: #313244;
+    color: #cdd6f4;
+    font-size: 18px;
+    padding: 14px;
+    border-radius: 12px;
+}
+
+.item-box {
+    padding: 8px 12px;
+    border-radius: 9px;
+}
+
+.item-text {
+    font-size: 15px;
+    color: #cdd6f4;
+}
+
+child:selected .item-box {
+    background: #45475a;
+}
