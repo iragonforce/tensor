@@ -320,3 +320,36 @@
 
 # Reviewed media routing setup and restoration notes
 !docs/desktop/2026-12-08-qubit-media-routing.md
+
+# Stillwater v1.1: reviewed Tensor Quickshell and Walker source only.
+# Explicit file allowlist; generated caches and unrelated files remain ignored.
+!user/.config/quickshell/
+!user/.config/quickshell/tensor/
+!user/.config/quickshell/tensor/components/
+!user/.config/quickshell/tensor/scripts/
+!user/.config/quickshell/tensor-notification-details/
+!user/.config/walker/
+!user/.config/walker/themes/
+!user/.config/walker/themes/expanded/
+!user/.config/quickshell/tensor/shell.qml
+!user/.config/quickshell/tensor/components/ActiveWindow.qml
+!user/.config/quickshell/tensor/components/ArchLogo.qml
+!user/.config/quickshell/tensor/components/AudioIndicator.qml
+!user/.config/quickshell/tensor/components/BluetoothIndicator.qml
+!user/.config/quickshell/tensor/components/Clock.qml
+!user/.config/quickshell/tensor/components/GpuIndicator.qml
+!user/.config/quickshell/tensor/components/LeftPill.qml
+!user/.config/quickshell/tensor/components/Motion.js
+!user/.config/quickshell/tensor/components/NetworkIndicator.qml
+!user/.config/quickshell/tensor/components/PowerMenu.qml
+!user/.config/quickshell/tensor/components/SsdIndicator.qml
+!user/.config/quickshell/tensor/components/SystemIndicator.qml
+!user/.config/quickshell/tensor/components/TrayIndicator.qml
+!user/.config/quickshell/tensor/components/WorkspaceStrip.qml
+!user/.config/quickshell/tensor/scripts/network-status.py
+!user/.config/quickshell/tensor/scripts/ssd-status.py
+!user/.config/quickshell/tensor/scripts/system-status.py
+!user/.config/quickshell/tensor-notification-details/shell.qml
+!user/.config/walker/config.toml
+!user/.config/walker/themes/expanded/layout.xml
+!user/.config/walker/themes/expanded/style.css
