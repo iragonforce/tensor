@@ -1,4 +1,4 @@
-// Incremental Waybar preview: clock, combined left pill, and native power menu.
+// Incremental Waybar preview: Bluetooth, clock, left pill, and power menu.
 // Intentionally does not replace Waybar or participate in session autostart.
 import Quickshell
 import QtQuick
@@ -31,12 +31,19 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             focusable: false
 
-            implicitWidth: clockPreview.implicitWidth
-            implicitHeight: clockPreview.implicitHeight
+            implicitWidth: rightPreview.implicitWidth
+            implicitHeight: rightPreview.implicitHeight
 
-            Clock {
-                id: clockPreview
+            // Bluetooth and clock are still separate pills inside one preview
+            // window, so their spacing stays correct as device count changes.
+            Row {
+                id: rightPreview
                 anchors.fill: parent
+                spacing: 8
+
+                BluetoothIndicator {}
+
+                Clock {}
             }
         }
     }
