@@ -65,3 +65,16 @@ Per repository `AGENTS.md`, `iragonforce/ops` owns shared infrastructure and dep
 - All changes are reversible: private archive + per-component branch commits + clear deploy/rollback procedure.
 
 See `material-tokens.json` for the initial cross-tool design contract. It is a specification, not a deployable configuration.
+
+## Progress log
+
+### 2026-12-09 — Live baseline reconciliation
+
+Read-only audit from Tensor reported: Hyprland, hypridle, hyprlock, Waybar, and Rofi identical; SwayNC differed; Quickshell (20 files) and Walker (3 files) were live-only.
+
+SwayNC changes safely reconciled **on this test branch only**, in separate commits:
+
+- `f3f845f` — `user/.config/swaync/config.json`: disable notification 2FA action, compact popup width to 320px, and pin notifications/control center to DP-5. The change also reproduces live two-space JSON formatting. Verified live blob SHA prefix: `326d5f2`.
+- `5b58df4` — `user/.config/swaync/style.css`: preserve existing compact notification spacing, timing, sizing and hover effects. Verified live blob SHA prefix: `a4449ba`.
+
+**No new glass design is deployed.** Live configuration was not changed. Quickshell and Walker remain pending file-content review; source inventory alone does not authorize copying private code into a public GitHub repository. The branch must not be used for unattended deployment.
