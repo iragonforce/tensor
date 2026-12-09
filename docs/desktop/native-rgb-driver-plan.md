@@ -89,3 +89,17 @@ Next engineering action: implement a **simulated** native C RGB engine (no devic
 - Physical bus performance, safely obtaining exclusive SMBus control and
   persistence/standby integration are not yet tested. Do **not** stop OpenRGB
   or send raw packets merely to try the encoder.
+
+## SMBus transport stage (post-encoder)
+
+- Exact-target callback transport is implemented with an in-memory mock:
+  one 32-byte block sent to `0x31` for either DDR5 lighting address.
+- Linux `I2C_SMBUS_BLOCK_DATA` backend is implemented **disabled by default**;
+  it requires a pre-opened bus-8 FD, validates character-device identity,
+  checks bus capabilities, and never invokes `I2C_SLAVE_FORCE`.
+- The explicit compile-time enable path is built as a **non-executable object
+  file** in CI. No live hardware CLI, running daemon or service configuration
+  is changed.
+- **Live test remains blocked** until an exclusive-openRGB handoff procedure
+  is designed, with state recovery for GPU/motherboard/standby and a verified
+  rollback. Running OpenRGB and this backend simultaneously is prohibited.

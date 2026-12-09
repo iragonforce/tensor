@@ -21,7 +21,16 @@ $(BIN_DIR)/test-ddr5-packet: test_corsair_ddr5_packet.c corsair_ddr5_packet.c co
 $(BIN_DIR)/rgb-ddr5-dryrun: rgb_ddr5_dryrun.c corsair_ddr5_packet.c corsair_ddr5_packet.h rgb_engine.c rgb_engine.h | $(BIN_DIR)
 	$(CC) $(CFLAGS) -o $@ rgb_ddr5_dryrun.c corsair_ddr5_packet.c rgb_engine.c $(LDLIBS)
 
-check: $(BIN_DIR)/test-rgb-engine $(BIN_DIR)/rgb-sim $(BIN_DIR)/test-ddr5-packet $(BIN_DIR)/rgb-ddr5-dryrun
+$(BIN_DIR)/test-ddr5-transport: test_rgb_ddr5_transport.c rgb_ddr5_transport.c rgb_ddr5_linux.c rgb_ddr5_transport.h corsair_ddr5_packet.c corsair_ddr5_packet.h rgb_engine.h | $(BIN_DIR)
+	$(CC) $(CFLAGS) -o $@ test_rgb_ddr5_transport.c rgb_ddr5_transport.c rgb_ddr5_linux.c corsair_ddr5_packet.c $(LDLIBS)
+
+# Compile the disabled and gated Linux backends but never link an enabled
+# backend into a runnable test executable. No test accesses a real adapter.
+$(BIN_DIR)/rgb_ddr5_linux_enabled.o: rgb_ddr5_linux.c rgb_ddr5_transport.h | $(BIN_DIR)
+	$(CC) $(CFLAGS) -DTENSOR_NATIVE_ENABLE_HARDWARE_WRITES -c -o $@ rgb_ddr5_linux.c
+
+check: $(BIN_DIR)/test-rgb-engine $(BIN_DIR)/rgb-sim $(BIN_DIR)/test-ddr5-packet $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/test-ddr5-transport $(BIN_DIR)/rgb_ddr5_linux_enabled.o
+	./$(BIN_DIR)/test-ddr5-transport
 	./$(BIN_DIR)/test-ddr5-packet
 	./$(BIN_DIR)/rgb-ddr5-dryrun
 	./$(BIN_DIR)/test-rgb-engine

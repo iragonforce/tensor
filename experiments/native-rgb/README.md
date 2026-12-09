@@ -43,8 +43,11 @@ never be touched by this driver.
 one LED-count byte (10), 30 bytes of RGB colours, and CRC-8 (poly `0x07`).
 It enforces the exact verified Tensor target allowlist as a separate function.
 The encoder does not use `i2c-dev`, `ioctl`, `open`, `write`, or
-hardware-specific I/O. A transport capable of sending this packet is **not yet
-implemented**.
+hardware-specific I/O. The generic SMBus transport accepts an injected
+callback, tested entirely with a fake device. A Linux `i2c-dev` backend is
+also implemented, but **compiled deny-by-default** and not linked to any
+live command; an enabled build is compiled into an unexecuted object file
+only to catch compiler errors.
 
 For a safe packet demonstration:
 
@@ -61,6 +64,28 @@ Protocol references: [OpenRGB CorsairDRAMController](https://github.com/CalcProg
 (GPL-2.0-or-later), [Sanshoku protocol notes](https://github.com/ushineko/sanshoku/blob/main/docs/corsair-dram.md).
 The separately identified C protocol implementation is GPL-3.0-or-later;
 upstream source was studied for protocol facts, not imported wholesale.
+
+## Native SMBus transport: safety-gated, no live executable
+
+`rgb_ddr5_transport.c` accepts a 10-LED frame, enforces the exact target
+allowlist, encodes it and passes one block to a callback. Unit tests simulate
+the kernel's behaviour and verify address, command `0x31`, length, payload,
+error propagation and *no retry* on failure.
+
+`rgb_ddr5_linux.c` contains a real Linux `I2C_SMBUS` backend using
+`I2C_SMBUS_BLOCK_DATA`, `I2C_SLAVE` (never `I2C_SLAVE_FORCE`), and checks
+that the supplied FD is the character device for **bus 8**. Even this
+backend does not open a device: it only accepts an already-opened FD. By
+default it returns `-EPERM` before any ioctl. CI compiles an explicitly
+enabled *object file* to check Linux headers, but does not link or execute
+a hardware-capable program.
+
+No existing command exposes an enable flag. Do not add a live CLI or
+perform a test write until an exclusive-owner session protocol, preserved
+lighting snapshot, restart/rollback behaviour and device identity are
+reviewed. OpenRGB is currently active and cannot safely share control of
+the same RAM RGB addresses; stopping it could affect the other OpenRGB
+devices and the checkpoint service. Cooling remains owned by OpenLinkHub.
 
 ## Next steps
 
