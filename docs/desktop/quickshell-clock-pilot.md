@@ -61,15 +61,14 @@ Rule: Git commits and pushed branches provide version history. Do not create
 ## Second migrated component (verified)
 
 - Arch logo glyph `󰣇` with original Nerd Font and color.
-- Left and middle click run `eww open --toggle powermenu` (user-requested behavior).
+- Left and middle click emit a request for the native Quickshell power menu.
 - Right click does nothing. This intentionally differs from the current Waybar `custom/arch` binding.
 - Preview appears below Waybar at DP-5 top=69, left=8, independent of the clock.
 - Still no screen reservation, autostart change, or Waybar restart.
 
-The user verified the previous right/middle-click interactions on December 8, 2026,
-and requested a switch from right to left click after the combined-pill test.
-The new left/middle-click binding awaits verification. No Waybar or Eww
-configuration changed.
+The user verified the original Eww menu invocation, then requested left click
+and click-outside/Escape dismissal. The click binding now opens a native
+Quickshell power menu; the existing Eww configuration stays untouched.
 
 ## Third migrated component (verified: primary use)
 
@@ -104,7 +103,31 @@ component supports `embedded: true`, which removes its standalone background
 without changing the glyph, title formatting, or Eww click action. The merged
 surface is on DP-5, left=8, top=69, below Waybar. The clock remains separate.
 
-The user verified one translucent pill, working Eww menu actions, and title
-updates. Only `ArchLogo.qml` needs updating for the subsequent click correction:
-left/middle-click toggles Eww's power menu; right-click does nothing. Relaunch
-`bar` to test the new binding. No autostart changes.
+The user verified one translucent pill, previous menu actions, and title
+updates. Later changes reroute left/middle click to a native popup while
+leaving Waybar's Eww actions untouched. No autostart changes.
+
+## Native power menu: outside-click and Escape (pending live test)
+
+The installed Eww 0.5.0 predates Eww's `unfocus-close` property.
+Instead of adding a permanent global Escape bind or a fullscreen invisible
+click-catcher, use a separate `PowerMenu.qml` PanelWindow with
+`HyprlandFocusGrab`. It is visible only on request; clicking outside its
+430x150 hitbox emits `dismissed`. `Shortcut { sequence: "Escape" }` dismisses
+only while its window has keyboard focus.
+
+- Keep original menu placement centered on DP-5 and preserve four actions:
+  Off (`systemctl poweroff`), Reboot (`systemctl reboot`), Lock
+  (`hyprlock`), Sleep (`systemctl suspend`).
+- The Quickshell preview's Arch logo opens/closes the native menu on left or
+  middle click. Right-click does nothing.
+- Waybar still invokes the original Eww menu (right/middle-click), providing
+  an unchanged fallback during acceptance testing.
+- No modifications to `~/.config/eww/`, Hyprland, autostart, or system services.
+
+Download the updated `shell.qml`, `components/ArchLogo.qml`,
+`components/LeftPill.qml`, and new `components/PowerMenu.qml` from one pinned
+revision, then run `bar`. Acceptance: menu appears at screen center; clicking
+outside closes it without blocking unrelated desktop input; Escape closes it;
+the logo toggles it; clock and active title still work. Do not click Off,
+Reboot, or Sleep during these dismissal tests.
