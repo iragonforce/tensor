@@ -337,3 +337,59 @@ FileView without warnings, and `systemctl --user stop tensor-ssd-monitor`
 can stop background monitoring without stopping the bar. Leave it running
 after testing to build a history; the rankings survive closing/restarting
 `bar` but reset if the monitor service itself restarts.
+
+## Opt-in eBPF VFS process attribution (pending live test)
+
+The user confirmed two independent Btrfs mounts: root filesystem
+`/dev/nvme0n1p3[/@]` has superblock `s_dev=33`, and the second SSD
+`/dev/nvme1n1p1` has `s_dev=57`. bpftrace 0.27.1, Clang, kernel BTF,
+and `kprobe:vfs_read`/`kretprobe:vfs_write` tracing are available.
+Block request tracing works but many writes are attributed to kernel
+workers rather than the originating application. The first VFS probe
+also showed spurious huge unsigned values when failed reads were included.
+
+- `scripts/ssd-vfs-trace.bt` attaches to `vfs_read`/`vfs_write`
+  entry and return probes, attributes **positive signed** returned
+  byte counts to `s_dev` + PID + `comm`, and aggregates in kernel
+  over 500 ms windows. Failed/negative returns are excluded.
+- `scripts/ssd-vfs-collector.py` supervises the tracer and keeps all
+  observed sources in memory, listing top-five **cumulative** logical
+  VFS readers and writers for each filesystem. The current 500 ms
+  throughput appears alongside persistent historical names.
+- These are **logical filesystem bytes**, not physical disk requests.
+  Cached reads can count and asynchronous writeback may be performed
+  later. Direct I/O, mmap, vectored I/O, and filesystems spanning
+  multiple disks may require additional probes or mapping logic.
+  This pilot uses a representative mounted filesystem per physical SSD
+  and is appropriate for the observed two independent Btrfs mounts.
+- The tracer requires root. To avoid running user-editable source with
+  elevated privileges, verified pinned source must be copied to
+  `/usr/local/libexec/tensor-ssd-vfs-collector.py` and
+  `/usr/local/libexec/tensor-ssd-vfs-trace.bt` under root ownership.
+  Launch a **runtime-only** root systemd transient service:
+  `sudo systemd-run --unit=tensor-ssd-vfs ...`. The tracer publishes
+  a root-owned snapshot under `/run/tensor-ssd-vfs/`, restricted to
+  the desktop user's primary group. No permanent root unit or login
+  autostart is installed in this pilot.
+- The existing unprivileged `tensor-ssd-monitor.service` continues
+  collecting physical SSD rates and disk usage; it reads the root
+  tracer's summarized snapshot when fresh and merges matching
+  `os.stat(mount).st_dev` logical filesystem rankings into its own
+  `%t/tensor-ssd-status.json` snapshot. When tracing is absent or
+  stale, the old cgroup-based rankings remain as fallback.
+- `SsdIndicator.qml` labels the traced rankings `TOP 5 VFS READERS`
+  and `TOP 5 VFS WRITERS`, retains the existing dark popup and
+  physical SSD read/write rates, and clearly distinguishes logical
+  per-process attribution from physical I/O.
+- No BCC Python bindings are required. The previous runtime-only
+  `IOAccounting=yes` configuration is not needed for the eBPF path.
+  The preview does not change Waybar, Hyprland autostart, other pills,
+  permanent systemd settings, or configuration backups.
+
+Acceptance: installation verifies blobs and Python syntax, the root
+transient service starts and emits fresh per-PID samples on both known
+filesystems under ordinary workload, the user collector merges the data,
+Quickshell loads without QML warnings, and the popup labels and ranks
+individual processes rather than `user@1000 [scope]`. A failure to
+attach must leave the existing unprivileged SSD monitor working; stop
+the opt-in tracer with `sudo systemctl stop tensor-ssd-vfs.service`.
