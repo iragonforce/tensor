@@ -186,24 +186,34 @@ line box with vertical centering, without changing spacing, pill dimensions,
 click actions, or any other module. The user confirmed the alignment is now
 correct. Audio click and scroll actions are retained as before.
 
-## Sixth migrated component: Root SSD usage (pending live test)
+## Sixth migrated component: All SSDs and per-device I/O (pending live test)
 
-- Reuse the existing `~/.config/hypr/scripts/waybar/ssd-io.sh` unchanged:
-  it emits one JSON record every 15 seconds with the root filesystem's
-  used percentage and a used/total/free tooltip.
-- Consume that long-running newline-delimited output with
-  `Quickshell.Io.Process` and `SplitParser`, one script process per preview.
-  Restart after 5 seconds if the script exits (Waybar parity).
-- Show the original glyph `󱂵` and used percentage with matching
-  26px vertical alignment; keep both **in one separate SSD pill**.
-- Left-click the icon to launch `ghostty --class btop-widget -e btop`;
-  the percentage remains nonclickable. Hover either for disk details.
-- Insert SSD between the audio and clock pills on DP-5, below Waybar.
-  Leave Bluetooth/audio/clock as separate pills.
-- Waybar, the existing SSD script, Hyprland, Eww, autostart and desktop
-  service configuration remain unchanged. No backup files.
+- Initial preview reused the existing `ssd-io.sh`, which monitors
+  only the root filesystem. The user reported that Tensor has **two SSDs**
+  and requested an individual read/write breakdown for each on hover.
+- New `scripts/ssd-status.py` discovers physical nonrotating disks via
+  `lsblk --json` and reads each disk's `/sys/block/<name>/stat` counters.
+  It computes real read/write throughput from 512-byte sector deltas over
+  approximately 2 seconds, as **MiB/s** (not cumulative bytes).
+- Every 30 seconds it refreshes the drive list and a representative mounted
+  filesystem's used percentage per drive. An unmounted SSD still appears
+  with `—` usage and with its physical I/O statistics in the tooltip.
+  Mounted filesystem percentage is not identical to whole-drive capacity
+  usage, particularly on multi-partition disks.
+- The bar shows `󱂵 1:xx% 2:yy%` in one SSD pill, and the tooltip maps
+  the indices to actual kernel disk names and models, mount, usage,
+  instantaneous read rate, and instantaneous write rate.
+- Python streams one JSON record every 2 seconds to Quickshell's
+  `SplitParser`. Its one long-running process replaces the old SSD status
+  process in this preview. The old Waybar script remains unchanged.
+- Left-click only the icon to launch the existing btop window. No other
+  SSD input actions change.
+- SSD remains a distinct pill between audio and clock on DP-5.
+  Bluetooth/audio/clock also remain separate pills.
+- No Waybar, Hyprland, Eww, autostart, service, or backup changes.
 
-Install only the new `components/SsdIndicator.qml` and updated
-`shell.qml` from one pinned revision. Run `bar`; confirm no QML warnings,
-the usage matches Waybar or `df -hP /`, hover shows the correct root mount
-and capacity, and clicking its icon launches the current btop window.
+Install the revised `components/SsdIndicator.qml` and new
+`scripts/ssd-status.py` from one pinned commit. `shell.qml` is unchanged
+from the already-installed SSD pilot. Run `bar`; verify that both drives
+are listed; hover shows non-stale per-drive read/write MiB/s; root disk
+usage agrees with `df -hP /`; click the icon to open btop.
