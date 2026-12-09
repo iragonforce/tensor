@@ -10,12 +10,15 @@ privileged BPF tracing; kernels without accessible io.stat show a notice.
 The kernel's per-scope accounting may differ from physical disk throughput
 because of writeback attribution, layered devices and unaccounted I/O.
 Every observed source is retained across the collector session, and an idle
-source remains visible at 0 MiB/s. Does not invent sources absent from io.stat.
+source remains visible at 0 MiB/s. With --state-file, the collector can run
+independently of the Quickshell bar as a user service. Does not invent sources
+absent from io.stat.
 
 Rankings retain the last five observed sources in each read/write column;
 when a source has no new I/O it stays visible at 0.00 MiB/s until another
 active source displaces it. Names alone are not used as group identities.
 """
+import argparse
 import json
 import os
 from pathlib import Path
@@ -334,7 +337,26 @@ def accumulate_sources(active, history, drives, elapsed):
     return output
 
 
+def publish(payload, state_file):
+    encoded = json.dumps(payload, ensure_ascii=False)
+    if state_file is None:
+        print(encoded, flush=True)
+        return
+    # Atomic replacement keeps the popup from reading partial JSON.
+    temporary = state_file.with_name(state_file.name + ".tmp")
+    with temporary.open("w", encoding="utf-8") as output:
+        output.write(encoded + "\n")
+    os.replace(temporary, state_file)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state-file", type=Path, help="write live JSON snapshots for Quickshell")
+    options = parser.parse_args()
+    state_file = options.state_file
+    if state_file is not None:
+        state_file.parent.mkdir(parents=True, exist_ok=True)
+
     drives = []
     groups = []
     previous_disk = {}
@@ -389,9 +411,12 @@ def main():
                       f"{observed} distinct active sources observed this run; "
                       "multi-process scopes are grouped")
 
-        payload = {"drives": reports, "attribution": status, "sampleSeconds": elapsed}
+        payload = {
+            "drives": reports, "attribution": status,
+            "sampleSeconds": elapsed, "collectedAt": time.time(),
+        }
         try:
-            print(json.dumps(payload, ensure_ascii=False), flush=True)
+            publish(payload, state_file)
         except BrokenPipeError:
             return
 
