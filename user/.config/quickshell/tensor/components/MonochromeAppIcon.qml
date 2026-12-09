@@ -1,30 +1,39 @@
-// Render a real installed app icon in monochrome while preserving its detail.
-// Full tinting makes opaque app icon backgrounds solid white blocks, losing logos;
-// full desaturation retains luminance contrast and the original alpha channel.
-// If a desktop entry or themed icon cannot be resolved, show an initial,
-// not a misleading generic app logo.
+// Resolve app icon alternatives and render them in contrast-preserving
+// monochrome. Native icons vary in internal whitespace; size for legibility,
+// but do not force pure white tint on opaque backgrounds.
 import QtQuick
 import QtQuick.Effects
 
 Item {
     id: root
-    property string iconSource: ""
+    property var iconSources: []
     property string appName: ""
     property color tint: "#EAF4FF"
+    property int sourceIndex: 0
+    readonly property string iconSource:
+        sourceIndex >= 0 && sourceIndex < iconSources.length
+            ? iconSources[sourceIndex] : ""
 
-    width: 21
-    height: 21
+    onIconSourcesChanged: sourceIndex = 0
+
+    width: 25
+    height: 25
 
     Image {
         id: sourceIcon
         anchors.fill: parent
         source: root.iconSource
-        sourceSize.width: 48
-        sourceSize.height: 48
+        sourceSize.width: 64
+        sourceSize.height: 64
         fillMode: Image.PreserveAspectFit
         smooth: true
         asynchronous: true
         visible: false
+        onStatusChanged: {
+            if (status === Image.Error &&
+                    root.sourceIndex + 1 < root.iconSources.length)
+                root.sourceIndex++;
+        }
     }
 
     MultiEffect {
@@ -32,22 +41,20 @@ Item {
         source: sourceIcon
         visible: root.iconSource !== "" && sourceIcon.status === Image.Ready
         autoPaddingEnabled: false
-        // True neutral black/white family: remove chroma and increase
-        // luminance contrast, while retaining internal logo details.
-        // Avoid full brightness/tint, which makes opaque icons solid white.
         saturation: -1.0
         contrast: 0.65
+        // Many icons contain transparent margins inside their source image.
+        // A modest zoom makes the actual artwork legible in a 34px button.
+        scale: 1.07
     }
 
     Text {
         anchors.centerIn: parent
-        // Show a readable initial while the themed image is loading or
-        // when no icon is installed; never leave an invisible blank slot.
         visible: root.iconSource === "" || sourceIcon.status !== Image.Ready
         text: root.appName ? root.appName.charAt(0).toUpperCase() : "?"
         color: root.tint
         font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 13
+        font.pixelSize: 18
         font.bold: true
     }
 }
