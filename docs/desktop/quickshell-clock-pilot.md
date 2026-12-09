@@ -52,8 +52,8 @@ Use Ctrl+C in the foreground terminal to stop this preview.
 
 Clock rendering, clean startup, and its SwayNC click action were verified by the
 user on December 8, 2026. Nothing is autostarted yet.
-Migrate each additional module independently,
-then unify the shell and retire Waybar only after complete parity testing.
+Migrate each additional module independently, then retire Waybar only after
+complete parity testing.
 
 Rule: Git commits and pushed branches provide version history. Do not create
 `.bak`, `.old`, timestamped, or before-change configuration copies.
@@ -93,3 +93,17 @@ now `user/.local/bin/bar` (invoked as `bar` when `~/.local/bin` is on PATH).
 Its Qt6ct isolation and Quickshell configuration path are unchanged.
 The older `quickshell-tensor` launcher is retired; the live rename should be a
 plain move, without creating backups or modifying system startup.
+
+## Left-pill integration (pending live test)
+
+The verified Arch logo and active-window title are now composed inside one
+`LeftPill.qml` surface, matching Waybar's `group/pill-left`. Each existing
+component supports `embedded: true`, which removes its standalone background
+without changing the glyph, title formatting, or Eww click action. The merged
+surface is on DP-5, left=8, top=69, below Waybar. The clock remains separate.
+
+Install four updated files (`shell.qml`, `ArchLogo.qml`,
+`ActiveWindow.qml`, and the new `LeftPill.qml`) from one pinned commit before
+running `bar`. Verify a single translucent border encloses the icon and
+active title, right/middle-click still toggle Eww's power menu, focused title
+updates correctly, and the clock still toggles SwayNC. No autostart changes.
