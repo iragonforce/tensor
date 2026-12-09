@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Launch the Tensor Quickshell preview without qt6ct's platform-theme warnings.
-# This is deliberately not wired into Hyprland or systemd startup.
-set -euo pipefail
-
-exec env -u QT_QPA_PLATFORMTHEME \
-  /usr/bin/qs --no-duplicate --path "$HOME/.config/quickshell/tensor" "$@"
