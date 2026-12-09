@@ -1,5 +1,5 @@
-// Show all physical SSDs in one SSD pill; styled per-drive I/O popup on hover.
-// A single lightweight Python process samples sysfs every 2 seconds.
+// Two physical SSDs with live 500ms I/O and top app scopes per drive.
+// Popup uses implicit sizing as required by Quickshell 0.3.2.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -8,7 +8,7 @@ Rectangle {
     id: root
 
     property var drives: []
-    property string details: "Detecting SSDs…"
+    property string attribution: "Collecting app activity…"
 
     implicitWidth: contents.implicitWidth + 26
     implicitHeight: 42
@@ -19,9 +19,6 @@ Rectangle {
 
     HoverHandler { id: diskHover }
 
-    // A real popup window, not the platform's unstyled yellow Qt ToolTip.
-    // Anchor its top-right corner below the SSD pill's bottom-right corner,
-    // expanding leftward so it stays within the screen near the right edge.
     PopupWindow {
         id: diskPopup
         visible: diskHover.hovered
@@ -31,8 +28,9 @@ Rectangle {
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
-        width: 396
-        height: tooltipContents.implicitHeight + 30
+
+        implicitWidth: 546
+        implicitHeight: tooltipContents.implicitHeight + 30
 
         Rectangle {
             anchors.fill: parent
@@ -44,17 +42,15 @@ Rectangle {
             Column {
                 id: tooltipContents
                 anchors {
+                    top: parent.top
                     left: parent.left
                     right: parent.right
-                    top: parent.top
                     margins: 15
                 }
-                spacing: 12
+                spacing: 10
 
                 Row {
-                    width: parent.width
-                    spacing: 10
-
+                    spacing: 12
                     Text {
                         text: "SSD ACTIVITY"
                         color: "#EAF4FF"
@@ -62,9 +58,9 @@ Rectangle {
                         font.pixelSize: 13
                         font.bold: true
                     }
-
                     Text {
                         text: root.drives.length + (root.drives.length === 1 ? " drive" : " drives")
+                            + "  ·  500 ms"
                         color: "#AABACB"
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 11
@@ -81,45 +77,46 @@ Rectangle {
                     model: root.drives
 
                     delegate: Column {
+                        id: driveCard
                         required property var modelData
                         required property int index
 
                         width: tooltipContents.width
-                        spacing: 5
+                        spacing: 6
 
-                        Text {
+                        Row {
                             width: parent.width
-                            text: "SSD " + (index + 1) + "  •  " + modelData.device
-                            color: "#EAF4FF"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
-                            font.bold: true
-                            elide: Text.ElideRight
-                        }
+                            spacing: 10
 
-                        Text {
-                            width: parent.width
-                            text: modelData.model || "Solid-state drive"
-                            color: "#AABACB"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
+                            Text {
+                                text: "SSD " + (driveCard.index + 1) + " · " + driveCard.modelData.device
+                                color: "#EAF4FF"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+                            Text {
+                                width: Math.max(0, parent.width - x)
+                                text: driveCard.modelData.model || "Solid-state drive"
+                                elide: Text.ElideRight
+                                color: "#AABACB"
+                                font.family: "JetBrainsMono Nerd Font"
+                                font.pixelSize: 11
+                            }
                         }
 
                         Row {
                             spacing: 24
-
                             Text {
-                                text: "↓ Read  " + (modelData.readMiBps == null
-                                    ? "…" : modelData.readMiBps.toFixed(1)) + " MiB/s"
+                                text: "↓ Read  " + (driveCard.modelData.readMiBps == null
+                                    ? "…" : driveCard.modelData.readMiBps.toFixed(2)) + " MiB/s"
                                 color: "#B3DDFF"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
                             }
-
                             Text {
-                                text: "↑ Write  " + (modelData.writeMiBps == null
-                                    ? "…" : modelData.writeMiBps.toFixed(1)) + " MiB/s"
+                                text: "↑ Write  " + (driveCard.modelData.writeMiBps == null
+                                    ? "…" : driveCard.modelData.writeMiBps.toFixed(2)) + " MiB/s"
                                 color: "#D4E5FF"
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 11
@@ -128,39 +125,139 @@ Rectangle {
 
                         Text {
                             width: parent.width
-                            text: (modelData.mount || "Unmounted")
-                                + "  •  " + (modelData.usedPercent == null
+                            text: (driveCard.modelData.mount || "Unmounted") + " · "
+                                + (driveCard.modelData.usedPercent == null
                                     ? "Usage unavailable"
-                                    : "Used " + modelData.usedPercent + "%"
-                                      + " (" + modelData.used + " / " + modelData.size + ")")
+                                    : "Used " + driveCard.modelData.usedPercent + "%"
+                                        + " (" + driveCard.modelData.used + " / "
+                                        + driveCard.modelData.size + ")")
                             color: "#AABACB"
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             elide: Text.ElideRight
+                        }
+
+                        Row {
+                            id: processColumns
+                            width: parent.width
+                            spacing: 14
+
+                            Column {
+                                id: readColumn
+                                width: (processColumns.width - processColumns.spacing) / 2
+                                spacing: 4
+
+                                Text {
+                                    text: "TOP 5 READ SOURCES"
+                                    color: "#B3DDFF"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+
+                                Repeater {
+                                    model: 5
+                                    delegate: Row {
+                                        id: readEntry
+                                        required property int index
+                                        width: readColumn.width
+                                        height: 17
+                                        readonly property var entry: {
+                                            var items = driveCard.modelData.topReads || [];
+                                            return index < items.length ? items[index] : null;
+                                        }
+                                        Text {
+                                            width: readEntry.width - 74
+                                            text: readEntry.entry ? readEntry.entry.name : "—"
+                                            color: readEntry.entry ? "#EAF4FF" : "#6E8194"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            width: 74
+                                            text: readEntry.entry
+                                                ? readEntry.entry.rateMiBps.toFixed(2) + " MiB/s"
+                                                : ""
+                                            horizontalAlignment: Text.AlignRight
+                                            color: "#B3DDFF"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                }
+                            }
+
+                            Column {
+                                id: writeColumn
+                                width: readColumn.width
+                                spacing: 4
+
+                                Text {
+                                    text: "TOP 5 WRITE SOURCES"
+                                    color: "#D4E5FF"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+
+                                Repeater {
+                                    model: 5
+                                    delegate: Row {
+                                        id: writeEntry
+                                        required property int index
+                                        width: writeColumn.width
+                                        height: 17
+                                        readonly property var entry: {
+                                            var items = driveCard.modelData.topWrites || [];
+                                            return index < items.length ? items[index] : null;
+                                        }
+                                        Text {
+                                            width: writeEntry.width - 74
+                                            text: writeEntry.entry ? writeEntry.entry.name : "—"
+                                            color: writeEntry.entry ? "#EAF4FF" : "#6E8194"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            width: 74
+                                            text: writeEntry.entry
+                                                ? writeEntry.entry.rateMiBps.toFixed(2) + " MiB/s"
+                                                : ""
+                                            horizontalAlignment: Text.AlignRight
+                                            color: "#D4E5FF"
+                                            font.family: "JetBrainsMono Nerd Font"
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            height: 1
+                            color: "#2CFFFFFF"
                         }
                     }
                 }
 
                 Text {
                     visible: root.drives.length === 0
-                    width: parent.width
-                    text: "No SSDs detected"
+                    text: "No physical SSDs detected"
                     color: "#AABACB"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 12
                 }
 
-                Rectangle {
-                    width: parent.width
-                    height: 1
-                    color: "#3FFFFFFF"
-                }
-
                 Text {
-                    text: "Live I/O · refreshes every 2s"
+                    width: parent.width
+                    text: root.attribution
                     color: "#8EA2B8"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 10
+                    elide: Text.ElideRight
                 }
             }
         }
@@ -173,19 +270,17 @@ Rectangle {
             Quickshell.env("HOME") + "/.config/quickshell/tensor/scripts/ssd-status.py"
         ]
         running: true
-
         stdout: SplitParser {
             onRead: function(line) {
                 try {
-                    const snapshot = JSON.parse(line);
-                    root.drives = snapshot.drives || [];
-                    root.details = snapshot.tooltip || "SSD status unavailable";
+                    const sample = JSON.parse(line);
+                    root.drives = sample.drives || [];
+                    root.attribution = sample.attribution || "Application I/O unavailable";
                 } catch (error) {
                     console.warn("SSD status: invalid JSON:", error);
                 }
             }
         }
-
         onExited: restartTimer.start()
     }
 
@@ -202,7 +297,6 @@ Rectangle {
         spacing: 10
 
         Text {
-            id: iconLabel
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: "󱂵"
@@ -225,11 +319,10 @@ Rectangle {
             delegate: Text {
                 required property var modelData
                 required property int index
-
                 height: 26
                 verticalAlignment: Text.AlignVCenter
                 text: (index + 1) + ":" +
-                      (modelData.usedPercent == null ? "—" : modelData.usedPercent + "%")
+                    (modelData.usedPercent == null ? "—" : modelData.usedPercent + "%")
                 color: "#EAF4FF"
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 12
