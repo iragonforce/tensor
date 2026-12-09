@@ -335,9 +335,13 @@
 !user/.config/quickshell/tensor/components/AudioIndicator.qml
 !user/.config/quickshell/tensor/components/SsdIndicator.qml
 !user/.config/quickshell/tensor/components/NetworkIndicator.qml
+!user/.config/quickshell/tensor/components/SystemIndicator.qml
+!user/.config/quickshell/tensor/components/WorkspaceStrip.qml
+!user/.config/quickshell/tensor/components/Motion.js
 !user/.config/quickshell/tensor/scripts/
 !user/.config/quickshell/tensor/scripts/ssd-status.py
 !user/.config/quickshell/tensor/scripts/network-status.py
+!user/.config/quickshell/tensor/scripts/system-status.py
 !user/.config/quickshell/tensor/scripts/ssd-vfs-trace.bt
 !user/.config/quickshell/tensor/scripts/ssd-vfs-collector.py
 # Runtime-only SSD monitoring service for the Quickshell pilot
@@ -345,5 +349,6 @@
 !user/.config/systemd/user/
 !user/.config/systemd/user/tensor-ssd-monitor.service
 !user/.config/systemd/user/tensor-network-monitor.service
+!user/.config/systemd/user/tensor-system-monitor.service
 !user/.local/bin/bar
 !docs/desktop/quickshell-clock-pilot.md
