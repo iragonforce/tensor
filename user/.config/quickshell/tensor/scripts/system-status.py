@@ -12,12 +12,14 @@ from collections import deque
 import json
 import os
 from pathlib import Path
+import subprocess
 import time
 
 PROC = Path("/proc")
 MIB = 1024 * 1024
 SAMPLE_INTERVAL = 0.5
 MEMORY_INTERVAL = 5.0
+GPU_INTERVAL = 5.0
 HISTORY_SAMPLES = 120  # 60 seconds at 500 ms
 CPU_AVERAGE_SECONDS = 5.0
 
@@ -170,6 +172,50 @@ def cpu_frequency():
         return None
 
 
+def gpu_snapshot():
+    """Read NVIDIA temperature only while a Hyprland display is awake.
+
+    Tensor's GPU-standby lifecycle must not be interrupted by telemetry.
+    Fail closed if the live display state cannot be verified rather than
+    invoking nvidia-smi and potentially waking the card.
+    """
+    empty = {"available": False, "temperatureC": None,
+             "utilizationPercent": None, "usedMiB": None, "totalMiB": None}
+    try:
+        response = subprocess.run(
+            ["hyprctl", "-j", "monitors"], capture_output=True,
+            text=True, check=True, timeout=2,
+        )
+        monitors = json.loads(response.stdout)
+        if (not isinstance(monitors, list) or
+            not any(m.get("dpmsStatus") in (True, 1)
+                    and not m.get("disabled", False)
+                    for m in monitors if isinstance(m, dict))):
+            return {**empty, "reason": "Display in standby or unavailable"}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {**empty, "reason": "Cannot verify display power state"}
+
+    try:
+        result = subprocess.run(
+            ["nvidia-smi", "--id=0",
+             "--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total",
+             "--format=csv,noheader,nounits"],
+            capture_output=True, text=True, check=True, timeout=3,
+        )
+        cells = [v.strip() for v in result.stdout.splitlines()[0].split(",")]
+        if len(cells) != 4:
+            raise ValueError("Unexpected nvidia-smi fields")
+        temp, util, used, total = map(float, cells)
+        return {
+            "available": True, "temperatureC": round(temp, 1),
+            "utilizationPercent": round(util, 1),
+            "usedMiB": round(used, 1), "totalMiB": round(total, 1),
+            "reason": "",
+        }
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return {**empty, "reason": "NVIDIA telemetry unavailable"}
+
+
 def publish(path, payload):
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_name(path.name + ".tmp")
@@ -192,6 +238,8 @@ def main():
     memory = {}
     temperature = None
     frequency = None
+    gpu = {"available": False, "temperatureC": None}
+    last_gpu = -GPU_INTERVAL
     last_mem = -MEMORY_INTERVAL
     last_meta = -2.0
     last_tick = time.monotonic()
@@ -222,6 +270,9 @@ def main():
             temperature = cpu_temperature()
             frequency = cpu_frequency()
             last_meta = now
+        if now - last_gpu >= GPU_INTERVAL:
+            gpu = gpu_snapshot()
+            last_gpu = now
 
         graph.append({"cpu": cpu_pct, "user": user_pct,
                       "system": system_pct, "ram": memory.get("usedPercent", 0)})
@@ -233,6 +284,7 @@ def main():
                     "topProcesses": cpu_rows},
             "memory": {**memory, "topProcesses": memory_rows,
                        "method": "PSS with explicit RSS fallback"},
+            "gpu": gpu,
             "history": list(graph),
         }
         publish(args.state_file, payload)
