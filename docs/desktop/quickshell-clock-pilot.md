@@ -217,3 +217,20 @@ Install the revised `components/SsdIndicator.qml` and new
 from the already-installed SSD pilot. Run `bar`; verify that both drives
 are listed; hover shows non-stale per-drive read/write MiB/s; root disk
 usage agrees with `df -hP /`; click the icon to open btop.
+
+## SSD hover popup visual correction (pending live visual test)
+
+The default Qt `ToolTip` on this desktop rendered as a wide pale-yellow
+rectangle with unwrapped black text that obscured the other bar indicators.
+The user supplied a screenshot demonstrating the problem. Replaced the
+attached `ToolTip` in `SsdIndicator.qml` with a native Quickshell
+`PopupWindow` anchored below and right-aligned with the existing SSD pill.
+It expands leftward, uses the preview's dark translucent styling, and displays
+each SSD in a separate vertical section with a drive name, model, per-drive
+read/write speeds and mounted filesystem usage. It does not grab focus and
+appears only while hovering the SSD pill. The data collector, refresh
+interval, clickable SSD icon, and all other pills are unchanged.
+
+Install only the revised `components/SsdIndicator.qml` from a pinned commit,
+start `bar`, and verify it loads without errors, hover shows a readable
+non-clipped dark popup below the bar, and individual read/write rates update.
