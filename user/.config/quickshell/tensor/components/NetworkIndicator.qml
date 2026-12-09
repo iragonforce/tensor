@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Icons.js" as Icons
 
 Rectangle {
     id: root
@@ -259,11 +260,11 @@ Rectangle {
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
-            text: "󰀂"
+            text: root.online ? Icons.ethernet : Icons.ethernetOff
             color: "#EAF4FF"
             opacity: root.online ? 1.0 : 0.45
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 19
+            font.pixelSize: 18
         }
 
         Column {
