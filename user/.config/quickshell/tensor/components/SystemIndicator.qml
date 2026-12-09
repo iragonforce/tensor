@@ -1,0 +1,362 @@
+// Shared iStat-inspired system popover. One collector, two distinct CPU/RAM pills.
+// FileView watches a 500 ms snapshot; expensive PSS accounting updates every 5s.
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "Motion.js" as Motion
+import "Icons.js" as Icons
+
+Rectangle {
+    id: root
+    property string kind: "cpu" // "cpu" or "memory"
+    property var snapshot: ({})
+    property bool pinned: false
+
+    readonly property bool cpuMode: kind === "cpu"
+    readonly property var section: cpuMode ? (snapshot.cpu || ({}))
+                                          : (snapshot.memory || ({}))
+    readonly property var rankings: section.topProcesses || []
+    readonly property string valueText: cpuMode
+        ? (section.usagePercent == null ? "—" : Math.round(section.usagePercent) + "%")
+        : (section.usedPercent == null ? "—" : Math.round(section.usedPercent) + "%")
+
+    implicitWidth: header.implicitWidth + 26
+    implicitHeight: 42
+    radius: 16
+    color: (barHover.hovered || root.pinned) ? "#43CAD7E2" : "#33BEBEBE"
+    border.width: 1
+    border.color: "#29FFFFFF"
+    Behavior on color { ColorAnimation { duration: Motion.quick } }
+
+    HoverHandler { id: barHover }
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.pinned = !root.pinned
+    }
+
+    Row {
+        id: header
+        anchors.centerIn: parent
+        spacing: 10
+        Text {
+            height: 26
+            verticalAlignment: Text.AlignVCenter
+            text: root.cpuMode ? Icons.cpu : Icons.memory
+            color: "#EAF4FF"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 18
+        }
+        Text {
+            height: 26
+            verticalAlignment: Text.AlignVCenter
+            text: root.valueText
+            color: "#EAF4FF"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 12
+            font.bold: true
+        }
+        Text {
+            visible: root.cpuMode
+            height: 26
+            verticalAlignment: Text.AlignVCenter
+            text: root.section.temperatureC == null ? "—°" :
+                  Math.round(root.section.temperatureC) + "°"
+            color: "#A8C8DC"
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 11
+        }
+    }
+
+    PopupWindow {
+        id: detail
+        visible: root.pinned || barHover.hovered
+        grabFocus: false
+        color: "transparent"
+        anchor.item: root
+        anchor.edges: Edges.Bottom | Edges.Right
+        anchor.gravity: Edges.Bottom | Edges.Left
+        anchor.margins.bottom: 8
+        implicitWidth: 470
+        implicitHeight: popContents.implicitHeight + 28
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 13
+            color: "#F01A222D"
+            border.width: 1
+            border.color: "#49FFFFFF"
+
+            Column {
+                id: popContents
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    right: parent.right
+                    margins: 14
+                }
+                spacing: 10
+
+                Row {
+                    width: parent.width
+                    Text {
+                        width: parent.width - 100
+                        text: root.cpuMode ? "CPU" : "Memory"
+                        color: "#EAF4FF"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
+                    Text {
+                        width: 100
+                        horizontalAlignment: Text.AlignRight
+                        text: "LIVE · 500 ms"
+                        color: "#91A4B6"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                    }
+                }
+
+                Row {
+                    spacing: 16
+                    Text {
+                        text: root.valueText
+                        color: "#EAF4FF"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 30
+                        font.bold: true
+                    }
+                    Column {
+                        spacing: 5
+                        Text {
+                            text: root.cpuMode
+                                ? ("Temperature  " + (root.section.temperatureC == null
+                                    ? "—" : root.section.temperatureC + "°C"))
+                                : ("Available  " + root.formatBytes(root.section.availableBytes))
+                            color: "#CBDAE8"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 11
+                        }
+                        Text {
+                            text: root.cpuMode
+                                ? ("Clock  " + (root.section.frequencyGHz == null
+                                    ? "—" : root.section.frequencyGHz + " GHz")
+                                    + " · " + (root.section.cores || "—") + " threads")
+                                : ("Swap  " + root.formatBytes(root.section.swapUsedBytes)
+                                    + " / " + root.formatBytes(root.section.swapTotalBytes))
+                            color: "#91A4B6"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 11
+                        }
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: "#25FFFFFF" }
+
+                Row {
+                    width: parent.width
+                    Text {
+                        width: parent.width - 100
+                        text: root.cpuMode ? "CPU utilization" : "Memory use"
+                        color: "#EAF4FF"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+                    Text {
+                        width: 100
+                        horizontalAlignment: Text.AlignRight
+                        text: "LAST 60 SECONDS"
+                        color: "#91A4B6"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                    }
+                }
+
+                Canvas {
+                    id: chart
+                    width: popContents.width
+                    height: 116
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+                        const points = root.snapshot.history || [];
+                        const left = 3, top = 5, right = width - 3, bottom = height - 17;
+                        const plotHeight = bottom - top;
+
+                        ctx.lineWidth = 1;
+                        ctx.strokeStyle = "rgba(190,210,229,0.11)";
+                        for (let i = 0; i <= 4; i++) {
+                            const y = top + plotHeight * i / 4;
+                            ctx.beginPath();
+                            ctx.moveTo(left, y);
+                            ctx.lineTo(right, y);
+                            ctx.stroke();
+                        }
+                        function plot(key, color) {
+                            if (points.length < 2)
+                                return;
+                            ctx.strokeStyle = color;
+                            ctx.lineWidth = 1.7;
+                            ctx.lineJoin = "round";
+                            ctx.beginPath();
+                            const start = Math.max(0, points.length - 120);
+                            const visible = points.slice(start);
+                            for (let i = 0; i < visible.length; ++i) {
+                                const value = Math.max(0, Math.min(100, Number(visible[i][key] || 0)));
+                                const x = right - (right - left) * ((visible.length - 1 - i) / 119);
+                                const y = bottom - plotHeight * value / 100;
+                                if (i === 0) ctx.moveTo(x, y);
+                                else ctx.lineTo(x, y);
+                            }
+                            ctx.stroke();
+                        }
+                        if (root.cpuMode) {
+                            plot("user", "#7FC2D9");
+                            plot("system", "#B4ACD6");
+                        } else {
+                            plot("ram", "#7FC2D9");
+                        }
+                        ctx.fillStyle = "#91A4B6";
+                        ctx.font = "10px monospace";
+                        ctx.fillText("-60s", 4, height - 3);
+                        ctx.fillText("now", width - 26, height - 3);
+                    }
+                }
+
+                Row {
+                    spacing: 14
+                    Text {
+                        text: root.cpuMode ? "● User" : "● RAM used"
+                        color: "#7FC2D9"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                    }
+                    Text {
+                        visible: root.cpuMode
+                        text: "● System"
+                        color: "#B4ACD6"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                    }
+                    Text {
+                        text: "0–100%"
+                        color: "#91A4B6"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 10
+                    }
+                }
+
+                Rectangle { width: parent.width; height: 1; color: "#25FFFFFF" }
+
+                Row {
+                    width: parent.width
+                    Text {
+                        width: parent.width - 130
+                        text: root.cpuMode ? "Top CPU processes · 5s avg"
+                                           : "Top memory processes · PSS preferred"
+                        color: "#EAF4FF"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+                    Text {
+                        width: 130
+                        text: root.cpuMode ? "% of one logical CPU" : "resident memory"
+                        horizontalAlignment: Text.AlignRight
+                        color: "#91A4B6"
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 9
+                    }
+                }
+
+                Repeater {
+                    model: 10
+                    delegate: Row {
+                        id: processRow
+                        required property int index
+                        width: popContents.width
+                        height: 20
+                        readonly property var entry: index < root.rankings.length
+                            ? root.rankings[index] : null
+
+                        Text {
+                            width: 25
+                            color: "#6E859A"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 10
+                            text: String(processRow.index + 1).padStart(2, "0")
+                        }
+                        Text {
+                            width: processRow.width - 155
+                            elide: Text.ElideRight
+                            color: processRow.entry ? "#DCEAF6" : "#607387"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 11
+                            text: processRow.entry
+                                ? processRow.entry.name + " (" + processRow.entry.pid + ")"
+                                : "—"
+                        }
+                        Text {
+                            width: 130
+                            horizontalAlignment: Text.AlignRight
+                            color: "#B7D6E8"
+                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: 11
+                            text: !processRow.entry ? ""
+                                : root.cpuMode
+                                  ? processRow.entry.cpuPercent.toFixed(1) + "%"
+                                  : root.formatBytes(processRow.entry.memoryBytes)
+                                    + " " + processRow.entry.method
+                        }
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: root.cpuMode
+                        ? "CPU time since sample · per-core process percentages"
+                        : "PSS proportional shared RAM · RSS marked when used"
+                    color: "#7E94A6"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
+
+    function formatBytes(value) {
+        if (value == null) return "—";
+        let amount = Number(value);
+        const names = ["B", "KiB", "MiB", "GiB", "TiB"];
+        let unit = 0;
+        while (amount >= 1024 && unit < names.length - 1) {
+            amount /= 1024;
+            unit++;
+        }
+        return amount.toFixed(unit === 0 ? 0 : 1) + " " + names[unit];
+    }
+
+    function acceptSnapshot() {
+        const data = systemFile.text();
+        if (!data) return;
+        try {
+            root.snapshot = JSON.parse(data);
+            chart.requestPaint();
+        } catch (error) {
+            // Keep last valid frame across an atomic file replacement.
+        }
+    }
+
+    FileView {
+        id: systemFile
+        path: Quickshell.env("XDG_RUNTIME_DIR") + "/tensor-system-status.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.acceptSnapshot()
+        onTextChanged: root.acceptSnapshot()
+    }
+}

@@ -1,0 +1,84 @@
+// StatusNotifier tray beside Bluetooth; follows live background app entries.
+// Native platform menus require UseQApplication in root shell.qml.
+import QtQuick
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Services.SystemTray
+import "Motion.js" as Motion
+
+Rectangle {
+    id: root
+    property var panelWindow: null
+
+    visible: SystemTray.items.count > 0
+    implicitWidth: visible ? icons.implicitWidth + 16 : 0
+    implicitHeight: 42
+    radius: 16
+    color: "#33BEBEBE"
+    border.width: 1
+    border.color: "#29FFFFFF"
+
+    Row {
+        id: icons
+        anchors.centerIn: parent
+        spacing: 3
+
+        Repeater {
+            model: SystemTray.items
+            delegate: Item {
+                id: iconSlot
+                required property var modelData
+                width: 28
+                height: 34
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 8
+                    color: hit.hovered ? "#1DFFFFFF" : "transparent"
+                    Behavior on color { ColorAnimation { duration: Motion.quick } }
+                }
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 20
+                    height: 20
+                    source: iconSlot.modelData.icon
+                    sourceSize.width: 32
+                    sourceSize.height: 32
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    asynchronous: true
+                }
+
+                HoverHandler { id: hit }
+
+                ToolTip.visible: hit.hovered
+                ToolTip.delay: 800
+                ToolTip.text: iconSlot.modelData.tooltipTitle
+                    || iconSlot.modelData.title
+                    || iconSlot.modelData.id
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: function(mouse) {
+                        const entry = iconSlot.modelData;
+                        if (mouse.button === Qt.MiddleButton) {
+                            entry.secondaryActivate();
+                            return;
+                        }
+                        if (mouse.button === Qt.LeftButton && !entry.onlyMenu) {
+                            entry.activate();
+                            return;
+                        }
+                        if (entry.hasMenu && root.panelWindow) {
+                            const pos = iconSlot.mapToItem(null, mouse.x, iconSlot.height);
+                            entry.display(root.panelWindow, Math.round(pos.x), Math.round(pos.y));
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
