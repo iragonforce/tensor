@@ -293,7 +293,7 @@ def sample_groups(groups, drives, previous, elapsed):
 
 
 def accumulate_sources(active, history, drives, elapsed):
-    """Track every observed application I/O source across the entire bar run.
+    """Track every observed application I/O source across the lifetime of the background monitor.
 
     Do not discard a source merely because its current 500 ms I/O rate is zero
     or because its cgroup has exited. Rank by cumulative accounted bytes since
@@ -408,7 +408,7 @@ def main():
                 for item in archives[direction]
             })
             status = (f"Watching {len(groups)} I/O scopes · "
-                      f"{observed} distinct active sources observed this run; "
+                      f"{observed} distinct active sources observed this monitor session; "
                       "multi-process scopes are grouped")
 
         payload = {
