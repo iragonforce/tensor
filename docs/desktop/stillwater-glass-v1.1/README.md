@@ -105,3 +105,9 @@ The checksum-pinned archive itself passed verification, but the importer correct
 - `quickshell/tensor/components/NetworkIndicator.qml`
 
 The live AudioIndicator now imports `Icons.js` and references exported symbols for audio icons instead of inline glyphs. This dependency was **not in the original reviewed archive**; the next snapshot must include it and any related new files. Do not weaken the SHA-256, file-inventory or live-file-drift checks. Preserve the original review archive, obtain and inspect an updated review archive, update the allowlist and checksum only after that review, and then repeat the import into isolated Git commits. No live file was overwritten.
+
+### 2026-12-09 — Updated source archive prepared on Tensor (review pending)
+
+User's console output confirms a replacement `stillwater-source-review-v2.tar.gz` (~29 KB), SHA-256 `1bdee757cf72d19118df7ea0aebd33aab225372b1a9e7fcd0c2182c4f84a4f9a`, with 20 Quickshell and 3 Walker files. The new Quickshell inventory adds `tensor/components/Icons.js`; there are no compiled Python caches in the listing. Gitleaks reported no leaks in either live source directory (140,688 bytes and 7,308 bytes scanned).
+
+The new source bytes **have not been attached or inspected yet**, so the import script remains pinned to the prior reviewed archive and must not be run for v2. The `.gitignore` allowlist now includes the new `Icons.js` path. After the v2 archive is attached and reviewed, update the importer's archive name, SHA-256 and exact inventory, then import Quickshell and Walker in separate commits.
