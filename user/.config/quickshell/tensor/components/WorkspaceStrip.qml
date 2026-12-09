@@ -51,10 +51,13 @@ Rectangle {
 
     function rebuild() {
         const all = Hyprland.workspaces.values || [];
+        // Do not rely solely on ws.toplevels.count; Quickshell 0.3.2 can
+        // expose zero toplevels during a Hyprland 0.57 workspace transition.
+        // Include all existing workspaces on DP-5, including the active empty
+        // workspace, so buttons don't vanish when clients move or minimize.
         let visible = all.filter(ws =>
             ws && ws.id > 0 && ws.monitor &&
-            ws.monitor.name === root.outputName &&
-            ((ws.toplevels && ws.toplevels.count > 0) || ws.active)
+            ws.monitor.name === root.outputName
         );
         const positions = {};
         for (let i = 0; i < savedOrder.length; i++)
@@ -73,7 +76,18 @@ Rectangle {
 
     Timer {
         id: syncDelay
-        interval: 120
+        interval: 170
+        repeat: false
+        onTriggered: {
+            Hyprland.refreshWorkspaces();
+            Hyprland.refreshMonitors();
+            Hyprland.refreshToplevels();
+            settle.restart();
+        }
+    }
+    Timer {
+        id: settle
+        interval: 130
         repeat: false
         onTriggered: root.rebuild()
     }
@@ -115,11 +129,17 @@ Rectangle {
                 id: workspaceButton
                 required property var modelData
                 readonly property var workspace: modelData
-                readonly property bool selected: workspace && workspace.active
+                readonly property bool selected: workspace && (
+                    workspace.active ||
+                    (Hyprland.monitors.values || []).some(mon =>
+                        mon && mon.name === root.outputName &&
+                        mon.activeWorkspace && mon.activeWorkspace.id === workspace.id)
+                )
                 readonly property bool urgent: workspace && workspace.urgent
 
                 width: 37
                 height: 34
+                Behavior on width { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
                 radius: 10
                 color: selected ? "#2E93B3C7"
                      : urgent ? "#35C08078"
@@ -130,6 +150,19 @@ Rectangle {
                 Behavior on color { ColorAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
 
                 HoverHandler { id: workspaceHover }
+
+                // Underline gives the selected workspace a stable anchor,
+                // instead of using only a colored rounded rectangle.
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 2
+                    width: workspaceButton.selected ? 18 : 0
+                    height: 2
+                    radius: 1
+                    color: "#BDEBFF"
+                    Behavior on width { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
+                }
 
                 Text {
                     anchors.centerIn: parent
