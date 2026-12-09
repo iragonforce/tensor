@@ -22,11 +22,14 @@ Rectangle {
     readonly property var active: Hyprland.activeToplevel
     readonly property string displayTitle: formatTitle(active ? active.title : "")
 
+    // LeftPill provides the shared background in embedded mode.
+    property bool embedded: false
+
     implicitWidth: Math.max(115, Math.min(455, titleText.implicitWidth + 22))
     implicitHeight: 42
-    radius: 16
-    color: "#33BEBEBE"
-    border.width: 1
+    radius: embedded ? 0 : 16
+    color: embedded ? "transparent" : "#33BEBEBE"
+    border.width: embedded ? 0 : 1
     border.color: "#29FFFFFF"
 
     Text {
