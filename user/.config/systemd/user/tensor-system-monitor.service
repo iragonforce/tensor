@@ -1,0 +1,14 @@
+[Unit]
+Description=Tensor CPU and RAM monitor for Quickshell preview
+Documentation=https://github.com/iragonforce/tensor
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u %h/.config/quickshell/tensor/scripts/system-status.py --state-file %t/tensor-system-status.json
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
