@@ -121,3 +121,15 @@ Delta against v1: 6 Quickshell indicators changed (Audio, Bluetooth, GPU, Networ
 The source importer now pins v2's archive path, SHA-256 and **23-file** allowlist, and rejects live drift. Import into the test branch remains separate from actual desktop deployment.
 
 **VISUAL APPROVAL REQUIRED:** The user has not yet inspected the Stillwater redesign running on the actual OS. Importing baseline source to Git is not design acceptance. Do not enable or install a Stillwater QML, GTK, compositor, or lockscreen change on the live desktop before building a separate native test that the user can start and stop without interrupting Waybar, SwayNC, Walker, hypridle, or display standby logic. Capture screenshots from DP-5 and DP-3, include black/white/busy backgrounds, and distinguish genuine compositor effects from React-only optical demonstrations. Provide a single explicit per-component rollback procedure before deployment.
+
+### 2026-12-09 — Immutable baseline import, live drift tolerated
+
+The second attempt with the fully reviewed and SHA-256-verified v2 archive stopped on newly edited `WorkspaceStrip.qml`. This demonstrates that requiring equality with continuously edited live QML files is unsuitable for an archival Git import.
+
+The test-branch importer now performs the following operations without relaxing the **archive checksum** or **exact 23-file inventory** checks:
+1. Verify the reviewed v2 tarball hash, file types, exact whitelist, UTF-8, Python syntax, TOML, and XML.
+2. **Report** any live files that differ from the reviewed snapshot, rather than failing or copying live changes over the archive.
+3. Copy only the vetted archive bytes into the *isolated test Git clone*, using distinct Quickshell and Walker commits and the repository's Gitleaks hooks.
+4. Push to the test branch; **never** write to `~/.config`, restart user services, or deploy the frozen snapshot.
+
+The new QML edits (including WorkspaceStrip changes after 15:00 local) are **not included** in the v2 Git baseline. Reconcile against current live configuration before writing or deploying any new Quickshell behavior. Do not confuse archived baseline import with the user's visual approval of Stillwater.
