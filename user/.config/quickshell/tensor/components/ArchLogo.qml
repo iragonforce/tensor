@@ -1,12 +1,12 @@
-// Arch logo: user-preferred left/middle click toggles the Eww power menu.
-// Preview-only: its Eww power menu remains managed by the existing daemon.
+// Arch logo: user-preferred left/middle click toggles the power menu.
+// The menu is provided by a native Quickshell PopupWindow.
 import QtQuick
-import Quickshell.Io
 
 Rectangle {
     id: root
     // Hide standalone background when hosted by LeftPill.
     property bool embedded: false
+    signal powerMenuRequested()
 
     implicitWidth: logo.implicitWidth + 26
     implicitHeight: 42
@@ -24,18 +24,12 @@ Rectangle {
         color: "#EAF4FF"
     }
 
-    Process {
-        id: togglePowerMenu
-        command: ["eww", "open", "--toggle", "powermenu"]
-    }
-
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            if (!togglePowerMenu.running)
-                togglePowerMenu.running = true;
+            root.powerMenuRequested();
         }
     }
 }
