@@ -135,3 +135,31 @@
 .blank-window {
     background: transparent;
 }
+
+
+/* BEGIN TENSOR COMPACT NOTIFICATIONS */
+.notification {
+    margin: 4px 8px;
+    border-radius: 10px;
+    transition: all 160ms ease;
+}
+
+.notification-content {
+    padding: 8px 12px;
+}
+
+.notification .summary {
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.notification .body {
+    font-size: 11px;
+}
+
+.notification:hover {
+    background-color: rgba(35, 42, 62, 0.96);
+    border-color: rgba(122, 162, 212, 0.85);
+    box-shadow: 0 0 14px rgba(122, 162, 212, 0.38);
+}
+/* END TENSOR COMPACT NOTIFICATIONS */
