@@ -9,6 +9,8 @@ privileged BPF tracing; kernels without accessible io.stat show a notice.
 
 The kernel's per-scope accounting may differ from physical disk throughput
 because of writeback attribution, layered devices and unaccounted I/O.
+Every observed source is retained across the collector session, and an idle
+source remains visible at 0 MiB/s. Does not invent sources absent from io.stat.
 
 Rankings retain the last five observed sources in each read/write column;
 when a source has no new I/O it stays visible at 0.00 MiB/s until another
@@ -22,7 +24,7 @@ import time
 
 SAMPLE_SECONDS = 0.5
 DISK_REFRESH_SECONDS = 30.0
-GROUP_REFRESH_SECONDS = 8.0
+GROUP_REFRESH_SECONDS = 1.0
 MAX_GROUPS = 2048
 SECTOR_BYTES = 512
 MIB = 1024 * 1024
@@ -154,37 +156,52 @@ def display_name(path, pids):
 
 
 def discover_groups():
-    """Discover populated leaf cgroups. Refresh relatively rarely, not each 0.5s."""
+    """Find the deepest readable io.stat group on every cgroup branch.
+
+    A directory can contain a descendant directory without io.stat. The
+    previous leaf-only filter discarded valid parent accounting in that case.
+    A cgroup can also retain counters after its last process exits. Both
+    situations are relevant when collecting history continuously.
+    """
     if not (CGROUP_ROOT / "cgroup.controllers").exists():
         return [], "cgroup v2 not mounted"
 
-    discovered = []
+    candidates = []
     try:
-        for directory, subdirs, _ in os.walk(CGROUP_ROOT):
+        for directory, _subdirs, files in os.walk(CGROUP_ROOT):
             base = Path(directory)
-            # A hierarchy parent can include its descendants in io.stat.
-            # Reading only leaf cgroups avoids double-counting their I/O.
-            if subdirs:
+            if base == CGROUP_ROOT or "io.stat" not in files:
                 continue
             stat_file = base / "io.stat"
-            if not stat_file.is_file():
-                continue
             try:
-                pids = [int(pid) for pid in (base / "cgroup.procs").read_text().split()]
+                # Must be readable, but may be empty until the first I/O.
+                stat_file.read_text()
+                raw_pids = (base / "cgroup.procs").read_text().split()
+                pids = [int(pid) for pid in raw_pids]
             except (OSError, ValueError):
                 continue
-            if not pids:
-                continue
-            label, process_count = display_name(base, pids)
-            discovered.append((str(stat_file), label, process_count))
-            if len(discovered) >= MAX_GROUPS:
+            label, count = display_name(base, pids)
+            candidates.append((base, str(stat_file), label, count))
+            if len(candidates) >= MAX_GROUPS:
                 break
     except OSError:
         pass
 
-    if not discovered:
+    # cgroup io.stat is hierarchical: do not count a parent's aggregate and
+    # its descendants as if they were independent application I/O sources.
+    # Use terminal *accounted* groups, not terminal directory names.
+    candidates.sort(key=lambda row: len(row[0].parts), reverse=True)
+    selected = []
+    selected_dirs = []
+    for base, stat_file, label, count in candidates:
+        if any(child.is_relative_to(base) for child in selected_dirs):
+            continue
+        selected.append((stat_file, label, count))
+        selected_dirs.append(base)
+
+    if not selected:
         return [], "No readable application I/O groups"
-    return discovered, None
+    return selected, None
 
 
 def parse_group_io(raw):
@@ -241,72 +258,88 @@ def sample_groups(groups, drives, previous, elapsed):
                 if reads:
                     rates[name]["read"].append({
                         "sourceId": path, "name": label,
-                        "rateMiBps": round(reads / MIB / elapsed, 2),
+                        "deltaBytes": reads,
                         "processCount": count,
                     })
                 if writes:
                     rates[name]["write"].append({
                         "sourceId": path, "name": label,
-                        "rateMiBps": round(writes / MIB / elapsed, 2),
+                        "deltaBytes": writes,
                         "processCount": count,
                     })
 
-    # A cgroup can have separate whole-disk and partition records; combine
-    # its per-device contributions into one row per application per SSD.
-    def top_five(rows):
-        # The cgroup path, not its display label or changing PID count, is
-        # the stable identity across samples and partition counters.
+    # Keep ALL observed active groups per device, not only the current top 5.
+    # History ranking happens after aggregation, independently of the popup.
+    def combine_sources(rows):
         combined = {}
         for row in rows:
-            key = row["sourceId"]
+            key = row["sourceId"]  # path is stable even when PID counts change
             if key not in combined:
                 combined[key] = dict(row)
             else:
-                combined[key]["rateMiBps"] += row["rateMiBps"]
+                combined[key]["deltaBytes"] += row["deltaBytes"]
         for row in combined.values():
-            row["rateMiBps"] = round(row["rateMiBps"], 2)
-        return sorted(combined.values(), key=lambda row: -row["rateMiBps"])[:5]
+            row["rateMiBps"] = round(row["deltaBytes"] / MIB / elapsed, 2)
+        return list(combined.values())
 
     for drive in drives:
         name = drive["device"]
-        rates[name]["read"] = top_five(rates[name]["read"])
-        rates[name]["write"] = top_five(rates[name]["write"])
+        rates[name]["read"] = combine_sources(rates[name]["read"])
+        rates[name]["write"] = combine_sources(rates[name]["write"])
     return rates, fresh, any_readable
 
 
-def retain_top_sources(active, retained, drives):
-    """Keep known sources visible through idle 500 ms intervals.
+def accumulate_sources(active, history, drives, elapsed):
+    """Track every observed application I/O source across the entire bar run.
 
-    Active sources rank first by current rate; remaining slots preserve
-    previously displayed sources with an explicit 0.00 MiB/s reading.
-    New active sources evict idle ones only when all five slots are filled.
-    A source is tracked by cgroup path so identical process names and group
-    size changes do not cause accidental replacement.
+    Do not discard a source merely because its current 500 ms I/O rate is zero
+    or because its cgroup has exited. Rank by cumulative accounted bytes since
+    the collector started, not by one intermittent 500 ms sample.
     """
-    updated = {}
+    output = {}
     for drive in drives:
         device = drive["device"]
         current = active.get(device, {})
-        previous = retained.get(device, {"read": [], "write": []})
-        updated[device] = {}
+        archive = history.setdefault(device, {"read": {}, "write": {}})
+        output[device] = {}
         for direction in ("read", "write"):
-            live = current.get(direction, [])
-            selected = list(live[:5])
-            active_ids = {entry["sourceId"] for entry in selected}
-            for old in previous[direction]:
-                if len(selected) >= 5:
-                    break
-                if old["sourceId"] not in active_ids:
-                    selected.append({**old, "rateMiBps": 0.0})
-            updated[device][direction] = selected
-    return updated
+            latest = {}
+            for item in current.get(direction, []):
+                key = item["sourceId"]
+                latest[key] = item
+                record = archive[direction].setdefault(key, {
+                    "sourceId": key,
+                    "name": item["name"],
+                    "processCount": item["processCount"],
+                    "totalBytes": 0,
+                })
+                record["name"] = item["name"]
+                record["processCount"] = item["processCount"]
+                record["totalBytes"] += item["deltaBytes"]
+
+            leaders = sorted(
+                archive[direction].values(),
+                key=lambda item: (-item["totalBytes"], item["name"], item["sourceId"])
+            )[:5]
+            output[device][direction] = [
+                {
+                    "sourceId": leader["sourceId"],
+                    "name": leader["name"],
+                    "processCount": leader["processCount"],
+                    "rateMiBps": latest.get(leader["sourceId"], {}).get("rateMiBps", 0.0),
+                    "totalMiB": round(leader["totalBytes"] / MIB, 2),
+                }
+                for leader in leaders
+            ]
+    return output
+
 
 def main():
     drives = []
     groups = []
     previous_disk = {}
     previous_group = {}
-    retained_sources = {}
+    source_history = {}
     last_tick = time.monotonic()
     last_drive_refresh = -DISK_REFRESH_SECONDS
     last_group_refresh = -GROUP_REFRESH_SECONDS
@@ -333,11 +366,10 @@ def main():
         top, previous_group, readable = sample_groups(
             groups, drives, previous_group, elapsed
         )
-        # Zero-I/O samples should change rates to 0, not erase names.
-        # Retain a full five rows per device/direction until displaced.
-        retained_sources = retain_top_sources(top, retained_sources, drives)
+        # Capture all observed cgroup sources even while the popup is hidden.
+        leaders = accumulate_sources(top, source_history, drives, elapsed)
         for row in reports:
-            source = retained_sources.get(row["device"], {})
+            source = leaders.get(row["device"], {})
             row["topReads"] = source.get("read", [])
             row["topWrites"] = source.get("write", [])
 
@@ -347,7 +379,15 @@ def main():
         elif not readable:
             status = "Application io.stat files are inaccessible"
         else:
-            status = "Per-SSD app scopes (cgroup v2; grouped processes noted)"
+            observed = len({
+                item
+                for archives in source_history.values()
+                for direction in ("read", "write")
+                for item in archives[direction]
+            })
+            status = (f"Watching {len(groups)} I/O scopes · "
+                      f"{observed} distinct active sources observed this run; "
+                      "multi-process scopes are grouped")
 
         payload = {"drives": reports, "attribution": status, "sampleSeconds": elapsed}
         try:
