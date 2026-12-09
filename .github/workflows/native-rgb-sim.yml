@@ -30,4 +30,6 @@ jobs:
       - name: Build and run simulator tests
         env:
           CC: ${{ matrix.compiler }}
-        run: make -C experiments/native-rgb check
+        run: |
+          python3 -m py_compile experiments/native-rgb/rgb_transport_audit.py
+          make -C experiments/native-rgb check

@@ -330,3 +330,4 @@
 !experiments/native-rgb/rgb_engine.c
 !experiments/native-rgb/rgb_sim.c
 !experiments/native-rgb/test_rgb_engine.c
+!experiments/native-rgb/rgb_transport_audit.py
