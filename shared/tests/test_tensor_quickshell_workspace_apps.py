@@ -30,7 +30,7 @@ class WorkspaceAppsTests(unittest.TestCase):
         self.assertIn("colorization: 1.0", source)
         self.assertIn("colorizationColor: root.tint", source)
         self.assertIn("visible: false", source)
-        self.assertIn("sourceIcon.status === Image.Error", source)
+        self.assertIn("sourceIcon.status !== Image.Ready", source)
 
     def test_workspace_interactions_and_fallback_remain(self):
         source = STRIP.read_text()
