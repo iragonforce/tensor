@@ -336,5 +336,9 @@
 !user/.config/quickshell/tensor/components/SsdIndicator.qml
 !user/.config/quickshell/tensor/scripts/
 !user/.config/quickshell/tensor/scripts/ssd-status.py
+# Runtime-only SSD monitoring service for the Quickshell pilot
+!user/.config/systemd/
+!user/.config/systemd/user/
+!user/.config/systemd/user/tensor-ssd-monitor.service
 !user/.local/bin/bar
 !docs/desktop/quickshell-clock-pilot.md
