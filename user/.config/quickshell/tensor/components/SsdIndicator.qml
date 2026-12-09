@@ -1,5 +1,5 @@
-// SSD usage: reuses the existing Waybar JSON source without changing it.
-// Streams one sample every 15 seconds and preserves the icon's btop shortcut.
+// Show all physical SSDs in one SSD pill, with live read/write speeds on hover.
+// A single lightweight Python process samples sysfs every 2 seconds.
 import QtQuick
 import QtQuick.Controls
 import Quickshell
@@ -8,8 +8,8 @@ import Quickshell.Io
 Rectangle {
     id: root
 
-    property string usage: "—"
-    property string details: "Reading SSD usage…"
+    property var drives: []
+    property string details: "Detecting SSDs…"
 
     implicitWidth: contents.implicitWidth + 26
     implicitHeight: 42
@@ -18,33 +18,32 @@ Rectangle {
     border.width: 1
     border.color: "#29FFFFFF"
 
-    ToolTip.visible: iconHover.containsMouse || valueHover.containsMouse
+    HoverHandler { id: diskHover }
+
+    ToolTip.visible: diskHover.hovered
     ToolTip.delay: 600
-    ToolTip.text: details
+    ToolTip.text: root.details
 
     Process {
         id: diskStatus
         command: [
-            "bash",
-            Quickshell.env("HOME") + "/.config/hypr/scripts/waybar/ssd-io.sh"
+            "python3", "-u",
+            Quickshell.env("HOME") + "/.config/quickshell/tensor/scripts/ssd-status.py"
         ]
         running: true
 
         stdout: SplitParser {
             onRead: function(line) {
                 try {
-                    const sample = JSON.parse(line);
-                    if (typeof sample.text === "string")
-                        root.usage = sample.text;
-                    if (typeof sample.tooltip === "string")
-                        root.details = sample.tooltip;
+                    const snapshot = JSON.parse(line);
+                    root.drives = snapshot.drives || [];
+                    root.details = snapshot.tooltip || "SSD status unavailable";
                 } catch (error) {
                     console.warn("SSD status: invalid JSON:", error);
                 }
             }
         }
 
-        // Match Waybar's restart-interval: 5 if its streaming script exits.
         onExited: restartTimer.start()
     }
 
@@ -70,9 +69,7 @@ Rectangle {
             font.pixelSize: 19
 
             MouseArea {
-                id: iconHover
                 anchors.fill: parent
-                hoverEnabled: true
                 acceptedButtons: Qt.LeftButton
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Quickshell.execDetached([
@@ -81,22 +78,32 @@ Rectangle {
             }
         }
 
+        Repeater {
+            model: root.drives
+            delegate: Text {
+                required property var modelData
+                required property int index
+
+                height: 26
+                verticalAlignment: Text.AlignVCenter
+                text: (index + 1) + ":" +
+                      (modelData.usedPercent == null ? "—" : modelData.usedPercent + "%")
+                color: "#EAF4FF"
+                font.family: "JetBrainsMono Nerd Font"
+                font.pixelSize: 12
+                font.bold: true
+            }
+        }
+
         Text {
-            id: valueLabel
+            visible: root.drives.length === 0
             height: 26
             verticalAlignment: Text.AlignVCenter
-            text: root.usage
+            text: "—"
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
             font.bold: true
-
-            MouseArea {
-                id: valueHover
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-            }
         }
     }
 }
