@@ -229,7 +229,6 @@ hl.device({ name = "xp-pen-eraser", output = "DP-5", active_area_size = { 119, 5
 hl.bind("SUPER + space", hl.dsp.exec_cmd("walker"))
 
 -- Command+T = Open terminal (macOS convention)
-hl.bind("SUPER + T", hl.dsp.exec_cmd("ghostty"))
 
 -- Command+N = File manager (new window in macOS, but we'll use for file manager)
 hl.on("hyprland.start", function()
@@ -389,14 +388,20 @@ hl.bind("Print", hl.dsp.exec_cmd("bash -lc '$HOME/.local/bin/omasnap --capture-r
 do
     local modifier = {
         [37] = "ctrl",  [105] = "ctrl",
-        [64] = "alt",   [108] = "alt",
-        [133] = "super", [134] = "super",
+        [64] = "super", [108] = "super",
+        [133] = "alt",   [134] = "alt",
     }
 
     local pressed = {}
     local chord_active = false
     local used_other_key = false
     local launched = false
+
+    -- Double-tap Super to open Ghostty.
+    -- Use keyboard-event timestamps in milliseconds.
+    local super_down_at = {}
+    local last_super_tap = nil
+
 
     local function held(kind)
         for key, role in pairs(modifier) do
@@ -482,13 +487,20 @@ do
         hl.dispatch(hl.dsp.focus({ window = target }))
     end
 
-    hl.on("input.keyboard.key", function(keycode, _, state)
+    hl.on("input.keyboard.key", function(keycode, time_ms, state)
         -- Ignore key repeats.
         if state == 2 then return end
+
 
         local is_modifier = modifier[keycode] ~= nil
 
         if state == 1 then
+            if keycode == 64 or keycode == 108 then
+                super_down_at[keycode] = time_ms
+            else
+                last_super_tap = nil
+            end
+
             if is_modifier and not any_modifier_held() then
                 chord_active = true
                 used_other_key = other_key_held()
@@ -519,6 +531,40 @@ do
                 end
             end
 
+            -- Recognize two isolated, short Super taps.
+            -- Other modifiers and ordinary keys cancel the sequence.
+            if keycode == 64 or keycode == 108 then
+                local now = time_ms
+                local started = super_down_at[keycode]
+                local bare = pressed[keycode]
+                    and chord_active
+                    and not launched
+                    and not used_other_key
+                    and not held("ctrl")
+                    and not held("alt")
+                    and not other_key_held()
+                    and not (pressed[64] and pressed[108])
+
+                if bare and now and started
+                    and now >= started
+                    and now - started <= 400
+                then
+                    if last_super_tap
+                        and now >= last_super_tap
+                        and now - last_super_tap <= 550
+                    then
+                        last_super_tap = nil
+                        hl.exec_cmd("ghostty")
+                    else
+                        last_super_tap = now
+                    end
+                else
+                    last_super_tap = nil
+                end
+
+                super_down_at[keycode] = nil
+            end
+
             pressed[keycode] = nil
 
             -- Allow only one launch per complete chord.
@@ -541,6 +587,39 @@ hl.bind("SUPER + Backspace", hl.dsp.exec_cmd("wtype -M ctrl -k u -m ctrl"))
 --#########################
 --## MOUSE BINDINGS     ###
 --#########################
+
+-- BEGIN MX MASTER 3 PASTE AND ENTER
+-- Wheel click only; wheel rotation remains unchanged.
+-- Other applications receive their normal middle-click event.
+-- The target text field must already be focused.
+hl.bind("mouse:274", function()
+    local window = hl.get_active_window()
+    local class = window and window.class
+
+    local command
+
+    if class == "com.mitchellh.ghostty" then
+        -- Ghostty explicitly supports Ctrl+Shift+V.
+        command = "wtype -M ctrl -M shift -k v -m shift -m ctrl; sleep 0.18; wtype -k Return"
+    elseif class == "Chatgpt" then
+        command = "wtype -M ctrl -k v -m ctrl; sleep 0.18; wtype -k Return"
+    else
+        -- Pass ordinary middle-click through to unrelated apps.
+        return { ok = false }
+    end
+
+    hl.dispatch(hl.dsp.exec_cmd("bash -c '" .. command .. "'"))
+    return { ok = true }
+end, {
+    -- Consume the press immediately, before Ghostty receives it.
+    auto_consuming = true,
+    device = {
+        inclusive = true,
+        list = { "logitech-mx-master-3-1" }
+    },
+    description = "MX Master 3: paste and enter in Ghostty/ChatGPT"
+})
+-- END MX MASTER 3 PASTE AND ENTER
 
 -- Super + right mouse button resizes the focused window.
 -- Left-drag move is intentionally absent to avoid conflicts with fullscreen apps/games.
@@ -766,8 +845,6 @@ end)
 
 hl.config({ render = { cm_auto_hdr = 0 } })
 
--- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
-do local path = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end
 
 
 -- Recreate a warm window after Dolphin is closed.
@@ -800,3 +877,20 @@ end
 hl.on("hyprland.start", function()
     hl.exec_cmd("/usr/bin/env GBM_BACKENDS_PATH=/var/lib/snapd/lib/gl/gbm /usr/bin/snap run proton-mail")
 end)
+
+-- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
+do local path = (os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end
+
+-- DOLPHIN_SINGLE_WINDOW_GUARD
+local function dolphin_single_window_guard(w)
+    local cls = w and w.class
+    if type(cls) == "string"
+       and cls:lower():find("dolphin", 1, true) then
+        hl.dispatch(hl.dsp.exec_cmd(
+            "/home/iragonforce/.local/bin/dolphin-dedupe"
+        ))
+    end
+end
+
+hl.on("window.open", dolphin_single_window_guard)
+hl.on("window.class", dolphin_single_window_guard)
