@@ -56,7 +56,7 @@ class ValidationTests(unittest.TestCase):
 
 
     def test_preview_short(self):
-        self.assertEqual(module.notification_preview("one\\ntwo"), "one\\ntwo")
+        self.assertEqual(module.notification_preview("one\ntwo"), "one\ntwo")
 
     def test_preview_long_is_three_lines(self):
         body = "alpha beta gamma delta " * 30
@@ -66,7 +66,7 @@ class ValidationTests(unittest.TestCase):
         self.assertLessEqual(max(map(len, preview.splitlines())), 34)
 
     def test_preview_preserves_full_payload(self):
-        body = "first line\\nsecond line\\nthird line\\nfourth line"
+        body = "first line\nsecond line\nthird line\nfourth line"
         payload = module.validate_payload({"title": "Checkmk", "body": body})
         self.assertEqual(payload["body"], body)
         self.assertNotIn("fourth line", module.notification_preview(body))

@@ -5,7 +5,7 @@ import Quickshell
 ShellRoot {
     id: root
 
-    readonly property var data: {
+    readonly property var payload: {
         try {
             return JSON.parse(Quickshell.env("TENSOR_NOTIFY_DETAIL_JSON") || "{}");
         } catch (error) {
@@ -60,7 +60,7 @@ ShellRoot {
                         font.bold: true
                         color: "#cdd6f4"
                         elide: Text.ElideRight
-                        text: root.data.title || "Notification"
+                        text: root.payload.title || "Notification"
                     }
 
                     Rectangle {
@@ -104,7 +104,7 @@ ShellRoot {
                     Text {
                         id: fullBody
                         width: scroll.width
-                        text: root.data.body || ""
+                        text: root.payload.body || ""
                         textFormat: Text.PlainText
                         color: "#ced6e8"
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
