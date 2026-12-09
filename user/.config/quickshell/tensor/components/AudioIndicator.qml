@@ -65,6 +65,9 @@ Rectangle {
 
         Text {
             id: iconLabel
+            // Shared line box: keep different font sizes vertically centered.
+            height: 26
+            verticalAlignment: Text.AlignVCenter
             text: root.outputIcon
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
@@ -91,6 +94,9 @@ Rectangle {
 
         Text {
             id: valueLabel
+            // Shared line box: keep different font sizes vertically centered.
+            height: 26
+            verticalAlignment: Text.AlignVCenter
             text: root.audio ? (root.volumePercent + "%") : "N/A"
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
