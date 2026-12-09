@@ -685,3 +685,31 @@ Keep the 500 ms sampling and stable columns but narrow the text layout:
 the fixed intrinsic row width plus 14px (7px per side). Because rate
 column widths are explicitly set, changes in Kb/s, Mb/s or Gb/s do not
 resize the parent bar. Do not modify the collector or other modules.
+
+## Unified icon palette: hardware indicators (pending live preview)
+
+The user asked for better-looking icons after the compact network-rate
+layout stabilized. An audit against Nerd Fonts 3.5.1 glyphnames.json
+showed semantic mismatches: CPU had `md-memory`, SSD showed
+`md-folder_home`, and Ethernet displayed `md-access_point_network`.
+Bluetooth and RAM also used glyphs from other icon families.
+
+New `components/Icons.js` is a QML JavaScript shared library holding
+verified Material Design Icons symbols and codepoints. The six existing
+hardware components now import it: Bluetooth, audio, SSD, CPU/RAM,
+GPU and network. UI glyphs use a common 18px font size with the existing
+JetBrainsMono Nerd Font; no font installation or SVG dependencies. CPU
+uses `md-chip`, RAM `md-memory`, SSD `md-harddisk`, GPU
+`md-expansion_card_variant`, and wired Ethernet `md-ethernet`.
+Bluetooth and Ethernet switch to corresponding off icons when unavailable.
+Audio keeps its existing headphone/speaker/mute state-dependent behavior,
+now using shared icon tokens.
+
+Do not replace application-provided StatusNotifier tray images, custom
+workspace app glyphs, or the Arch brand symbol. No collector, session
+service, Waybar, Hyprland, autostart or popup behavior changes.
+
+`shared/tests/test_tensor_quickshell_icons.py` checks verified codepoints,
+all six imports, and unmodified native tray icon binding. Acceptance:
+install pinned files, run tests, launch `bar`, verify consistent visual
+weight and no QML symbol/font errors in the current preview.
