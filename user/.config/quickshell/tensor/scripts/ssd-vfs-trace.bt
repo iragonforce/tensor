@@ -1,0 +1,47 @@
+// Per-process logical VFS I/O grouped by mounted filesystem s_dev.
+// Does NOT measure physical SSD requests; counts successful VFS read/write
+// return bytes, including cache hits and buffered writes.
+// Requires root CAP_BPF/PERFMON or equivalent privileges.
+//
+// Each 500ms interval emits R/W rows then a TICK delimiter.
+// The Python wrapper converts these rows to private, unprivileged snapshots.
+kprobe:vfs_read
+{
+    $file = (struct file *)arg0;
+    @read_fs[tid] = $file->f_inode->i_sb->s_dev;
+}
+kretprobe:vfs_read /has_key(@read_fs, tid)/
+{
+    $bytes = (int64)retval;
+    if ($bytes > 0) {
+        @reads[@read_fs[tid], pid, comm] = sum($bytes);
+    }
+    delete(@read_fs, tid);
+}
+kprobe:vfs_write
+{
+    $file = (struct file *)arg0;
+    @write_fs[tid] = $file->f_inode->i_sb->s_dev;
+}
+kretprobe:vfs_write /has_key(@write_fs, tid)/
+{
+    $bytes = (int64)retval;
+    if ($bytes > 0) {
+        @writes[@write_fs[tid], pid, comm] = sum($bytes);
+    }
+    delete(@write_fs, tid);
+}
+interval:ms:500
+{
+    for ($kv : @reads) {
+        printf("R\t%llu\t%d\t%s\t%llu\n",
+               (uint64)$kv.0.0, $kv.0.1, $kv.0.2, (uint64)$kv.1);
+    }
+    for ($kv : @writes) {
+        printf("W\t%llu\t%d\t%s\t%llu\n",
+               (uint64)$kv.0.0, $kv.0.1, $kv.0.2, (uint64)$kv.1);
+    }
+    clear(@reads);
+    clear(@writes);
+    printf("TICK\n");
+}
