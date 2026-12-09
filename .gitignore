@@ -331,3 +331,7 @@
 !experiments/native-rgb/rgb_sim.c
 !experiments/native-rgb/test_rgb_engine.c
 !experiments/native-rgb/rgb_transport_audit.py
+!experiments/native-rgb/corsair_ddr5_packet.h
+!experiments/native-rgb/corsair_ddr5_packet.c
+!experiments/native-rgb/rgb_ddr5_dryrun.c
+!experiments/native-rgb/test_corsair_ddr5_packet.c

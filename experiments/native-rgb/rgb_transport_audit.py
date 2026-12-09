@@ -49,8 +49,16 @@ def pci():
 
 def i2c():
     section("EXISTING I2C ADAPTERS (SYSFS ONLY)")
-    base = SYS / "class/i2c-adapter"
-    adapters = sorted(base.glob("i2c-*"), key=lambda p: int(p.name.split("-")[1]))
+    # /sys/class/i2c-adapter may be absent even when kernel bus and OpenRGB
+    # report working adapters: also inspect /sys/bus/i2c/devices.
+    adapters_by_name = {}
+    for base in (SYS / "class/i2c-adapter", SYS / "bus/i2c/devices",
+                 SYS / "class/i2c-dev"):
+        for adapter in base.glob("i2c-*"):
+            if re.fullmatch(r"i2c-\d+", adapter.name):
+                adapters_by_name.setdefault(adapter.name, adapter)
+    adapters = sorted(adapters_by_name.values(),
+                      key=lambda p: int(p.name.split("-")[1]))
     for adapter in adapters:
         name = read(adapter / "name")
         print(f"{adapter.name}: {name[:125]}")

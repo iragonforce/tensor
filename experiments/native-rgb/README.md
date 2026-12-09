@@ -32,6 +32,36 @@ Examples:
 USB, SMBus, I²C or HID update rates. The simulator renders timestamps without
 sleeping or accessing hardware.
 
+## First native packet protocol: Vengeance DDR5 (offline only)
+
+The read-only transport audit confirmed both sticks on the AMD PIIX4 SMBus:
+`/dev/i2c-8` at `0x19` and `0x1B`. Each has 10 LEDs. Their two
+`spd5118` devices at `0x51` and `0x53` are **not RGB targets** and must
+never be touched by this driver.
+
+`corsair_ddr5_packet.c` encodes the documented 32-byte direct RGB packet:
+one LED-count byte (10), 30 bytes of RGB colours, and CRC-8 (poly `0x07`).
+It enforces the exact verified Tensor target allowlist as a separate function.
+The encoder does not use `i2c-dev`, `ioctl`, `open`, `write`, or
+hardware-specific I/O. A transport capable of sending this packet is **not yet
+implemented**.
+
+For a safe packet demonstration:
+
+```sh
+make check
+./build/rgb-ddr5-dryrun
+```
+
+This displays what *would* be sent to each RAM RGB address, including the
+checksums, without contacting the SMBus. Only on-host benchmarks will tell
+whether physical bus updates are sustainable; CPU-only speed is not I/O speed.
+
+Protocol references: [OpenRGB CorsairDRAMController](https://github.com/CalcProgrammer1/OpenRGB/tree/master/Controllers/CorsairDRAMController)
+(GPL-2.0-or-later), [Sanshoku protocol notes](https://github.com/ushineko/sanshoku/blob/main/docs/corsair-dram.md).
+The separately identified C protocol implementation is GPL-3.0-or-later;
+upstream source was studied for protocol facts, not imported wholesale.
+
 ## Next steps
 
 1. Identify the exact transport/driver for each OpenRGB device by matching

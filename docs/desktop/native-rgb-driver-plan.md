@@ -1,6 +1,8 @@
 # Tensor native RGB: hardware-specific driver extraction plan
 
-Status: protocol-source mapping and safety plan only. No live device writes or controller ownership changes.
+Status: 69-LED C11 engine tested; read-only transport inventory verified; native
+Corsair DDR5 protocol packet encoder added (dry-run only). No live hardware writes,
+controller ownership changes or cooling migration performed.
 
 ## Goal
 
@@ -10,11 +12,11 @@ Replace OpenRGB and OpenLinkHub RGB functionality with a small, native C impleme
 
 | Device | Existing owner | Observed LEDs | Protocol source |
 | --- | --- | ---: | --- |
-| 2 x Corsair Vengeance RGB DDR5 | OpenRGB :6742 | 10 each | OpenRGB `CorsairDRAMController`; SMBus |
-| ASUS TUF RTX 5070 Gaming OC | OpenRGB :6742 | 4 | OpenRGB `ENESMBusController`, exact detector for this model; GPU I2C |
-| ASUS ROG STRIX X870-A GAMING WIFI | OpenRGB :6742 | 3 motherboard + 10 header 1 | Identify exact runtime OpenRGB ASUS Aura controller and transport before implementation |
-| iCUE LINK System Hub (USB 1b1c:0c3f) | OpenLinkHub :27003 | 4 x RX RGB (8 LEDs each) = 32 | OpenLinkHub `src/devices/lsh/`; compare `hirparak/coolerlink/internal/hid/color.go` (that project tests LX, **not** RX) |
-| Corsair COMMANDER Core / ST (USB 1b1c:0c32) | OpenLinkHub :27003 | unknown: AIO H150i ELITE CAPELLIX XT + channels 1-6 | OpenLinkHub Commander implementation; liquidctl `docs/developer/protocol/commander_core.md` |
+| 2 x Corsair Vengeance RGB DDR5 | OpenRGB :6742 | 10 each | OpenRGB `CorsairDRAMController`; `/dev/i2c-8` addresses `0x19`, `0x1B` |
+| ASUS TUF RTX 5070 Gaming OC | OpenRGB :6742 | 4 | OpenRGB `ENESMBusController`; `/dev/i2c-11` address `0x67` |
+| ASUS ROG STRIX X870-A GAMING WIFI | OpenRGB :6742 | 3 motherboard + 10 header 1 | OpenRGB Aura HID `/dev/hidraw3`; exact report formats pending |
+| iCUE LINK System Hub (USB 1b1c:0c3f) | OpenLinkHub :27003 | 4 x RX RGB (8 LEDs each) = 32 | `/dev/hidraw4`, `/dev/hidraw5`; OpenLinkHub `src/devices/lsh/` (do not open alongside active cooling owner) |
+| Corsair COMMANDER Core / ST (USB 1b1c:0c32) | OpenLinkHub :27003 | unknown: AIO H150i ELITE CAPELLIX XT + channels 1-6 | `/dev/hidraw6`, `/dev/hidraw7`; OpenLinkHub `src/devices/cc/`; liquidctl Commander protocol |
 
 Total independently verified LEDs: 69. Commander-connected LEDs must be enumerated separately. OpenLinkHub `/api/led/` did not expose their full LED count.
 
@@ -75,3 +77,15 @@ Use Linux /dev/i2c-* and /dev/hidraw* interfaces and existing kernel drivers. A 
 - Published `iragonforce/tensor` is a curated snapshot, not a deployment system.
 
 Next engineering action: implement a **simulated** native C RGB engine (no device access), then a targeted read-only inventory for exact adapters and Corsair LED counts before any live driver takeover.
+
+## Current native implementation and measured boundaries
+
+- `experiments/native-rgb/rgb_engine.c`: hardware-independent synchronized animation.
+- `experiments/native-rgb/corsair_ddr5_packet.c`: 10-pixel, 32-byte direct
+  SMBus payload encoder and explicit target allowlist, **not a bus writer**.
+- `experiments/native-rgb/rgb_ddr5_dryrun.c`: prints planned payloads only.
+- `make check` covers packet CRC-8, length checks, target exclusions and
+  the two DDR5 simulated channels.
+- Physical bus performance, safely obtaining exclusive SMBus control and
+  persistence/standby integration are not yet tested. Do **not** stop OpenRGB
+  or send raw packets merely to try the encoder.
