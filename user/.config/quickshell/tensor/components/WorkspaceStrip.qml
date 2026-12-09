@@ -1,0 +1,183 @@
+// Preview-only Quickshell workspace strip for Hyprland Lua.
+// Reactive native model, no hyprctl polling. Existing GTK strip remains
+// authoritative until drag reorder/close confirmation parity is verified.
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import "Motion.js" as Motion
+
+Rectangle {
+    id: root
+    property string outputName: "DP-5"
+    property var entries: []
+    property var savedOrder: []
+    property bool ready: false
+
+    implicitWidth: buttons.implicitWidth + 14
+    implicitHeight: 42
+    radius: 16
+    color: "#33BEBEBE"
+    border.width: 1
+    border.color: "#29FFFFFF"
+
+    function iconFor(id) {
+        switch (id) {
+        case 1: return "";
+        case 2: return "󱞁";
+        case 3: return "";
+        case 4: return "";
+        case 9: return "";
+        default: return "•";
+        }
+    }
+
+    function nextFreeId() {
+        const all = Hyprland.workspaces.values || [];
+        const used = new Set(all.filter(ws => ws && ws.id > 0).map(ws => ws.id));
+        for (let id = 1; id < 1000; id++)
+            if (id !== 10 && !used.has(id))
+                return id;
+        return -1;
+    }
+
+    function activate(id) {
+        if (id <= 0) return;
+        // Hyprland 0.57 Lua dispatcher, matching the existing GTK strip.
+        Hyprland.dispatch('hl.dsp.focus({workspace="' + id + '"})');
+    }
+
+    function rebuild() {
+        const all = Hyprland.workspaces.values || [];
+        let visible = all.filter(ws =>
+            ws && ws.id > 0 && ws.monitor &&
+            ws.monitor.name === root.outputName &&
+            ((ws.toplevels && ws.toplevels.count > 0) || ws.active)
+        );
+        const positions = {};
+        for (let i = 0; i < savedOrder.length; i++)
+            positions[Number(savedOrder[i])] = i;
+        visible.sort((a, b) => {
+            const ra = positions[a.id] !== undefined ? positions[a.id] : 1000 + a.id;
+            const rb = positions[b.id] !== undefined ? positions[b.id] : 1000 + b.id;
+            return ra - rb;
+        });
+        if (savedOrder.length === 0 && visible.some(ws => ws.id === 10)) {
+            visible.sort((a, b) => a.id === 10 ? -1 : b.id === 10 ? 1 : a.id - b.id);
+        }
+        root.entries = visible;
+        root.ready = true;
+    }
+
+    Timer {
+        id: syncDelay
+        interval: 120
+        repeat: false
+        onTriggered: root.rebuild()
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) { syncDelay.restart(); }
+    }
+
+    FileView {
+        id: orderFile
+        path: Quickshell.env("HOME") + "/.local/state/waybar-workspaces/order.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(orderFile.text());
+                if (Array.isArray(parsed))
+                    root.savedOrder = parsed.filter(id => /^\d+$/.test(String(id)));
+            } catch (error) {
+                root.savedOrder = [];
+            }
+            root.rebuild();
+        }
+    }
+
+    Component.onCompleted: root.rebuild()
+
+    Row {
+        id: buttons
+        anchors.centerIn: parent
+        spacing: 3
+
+        Repeater {
+            model: root.entries
+
+            delegate: Rectangle {
+                id: workspaceButton
+                required property var modelData
+                readonly property var workspace: modelData
+                readonly property bool selected: workspace && workspace.active
+                readonly property bool urgent: workspace && workspace.urgent
+
+                width: 37
+                height: 34
+                radius: 10
+                color: selected ? "#2E93B3C7"
+                     : urgent ? "#35C08078"
+                     : workspaceHover.hovered ? "#1EFFFFFF"
+                     : "transparent"
+                border.width: selected ? 1 : 0
+                border.color: "#55A6D2E8"
+                Behavior on color { ColorAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
+                Behavior on border.color { ColorAnimation { duration: Motion.quick } }
+
+                HoverHandler { id: workspaceHover }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: workspaceHover.hovered
+                        ? String(workspaceButton.workspace.id)
+                        : root.iconFor(workspaceButton.workspace.id)
+                    color: workspaceButton.selected ? "#FFFFFF" : "#DBE8F3"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: workspaceHover.hovered ? 13 : 20
+                    font.bold: workspaceButton.selected
+                    Behavior on color { ColorAnimation { duration: Motion.quick } }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton
+                    onClicked: root.activate(workspaceButton.workspace.id)
+                }
+            }
+        }
+
+        Rectangle {
+            id: addButton
+            width: 32
+            height: 32
+            radius: 11
+            color: addHover.hovered ? "#22FFFFFF" : "#11FFFFFF"
+            border.width: 1
+            border.color: addHover.hovered ? "#55FFFFFF" : "#25FFFFFF"
+            Behavior on color { ColorAnimation { duration: Motion.standard } }
+            HoverHandler { id: addHover }
+            Text {
+                anchors.centerIn: parent
+                text: "+"
+                color: "#EAF4FF"
+                opacity: addHover.hovered ? 1 : 0.55
+                font.pixelSize: 20
+                Behavior on opacity { NumberAnimation { duration: Motion.quick } }
+            }
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    const id = root.nextFreeId();
+                    if (id > 0) root.activate(id);
+                }
+            }
+        }
+    }
+}
