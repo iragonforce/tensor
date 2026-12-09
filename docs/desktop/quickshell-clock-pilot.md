@@ -664,3 +664,14 @@ workspace strip, and autostart remain unchanged.
 Acceptance: saturate network throughput while the preview is running
 and verify that both the network pill's bounds and its neighbours
 stay in place as rates cross Kb/s, Mb/s and Gb/s.
+
+## Compact network rate alignment (pending visual verification)
+
+User found the original 184px fixed network pill too padded. The issue was
+not the need for a fixed width, but the 122px right-aligned text block.
+Replace it with a stable **144px** pill and three narrow columns per row:
+12px arrow, 42px numeric value, 31px SI unit, with 3px gaps.
+Separate numeric and unit columns preserve alignment when rates change
+from Kb/s to Mb/s and Gb/s without introducing blank trailing space.
+Offline is indicated by a dimmed icon and an em dash in the number column.
+No collector, popup, startup, or other bar module changes.
