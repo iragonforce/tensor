@@ -5,6 +5,8 @@ import QtQuick
 Rectangle {
     id: root
 
+    signal powerMenuRequested()
+
     implicitWidth: contents.implicitWidth + 14
     implicitHeight: 42
     radius: 16
@@ -19,6 +21,7 @@ Rectangle {
 
         ArchLogo {
             embedded: true
+            onPowerMenuRequested: root.powerMenuRequested()
         }
 
         ActiveWindow {
