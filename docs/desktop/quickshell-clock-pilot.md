@@ -292,3 +292,48 @@ Only `scripts/ssd-status.py` changes. `SsdIndicator.qml`, the tooltip
 dimensions, physical throughput, 500 ms cadence, Waybar and autostart stay
 unchanged. To test, restart `bar`, generate normal disk activity and confirm
 a process/scope label stays visible at `0.00 MiB/s` when its I/O stops.
+
+## Continuous SSD background monitoring and full-history rankings (pending live test)
+
+User observed only one attributed process despite several monitoring sessions.
+Previous versions were tied to the foreground `bar` preview, so stopping
+the preview erased source history. The collector also scanned only populated
+filesystem-leaf cgroups every eight seconds and retained only five sources
+which had already appeared on screen, potentially skipping valid nested
+accounting groups and short-lived activity.
+
+- Run `scripts/ssd-status.py --state-file %t/tensor-ssd-status.json`
+  as `systemd --user` service `tensor-ssd-monitor.service`.
+  Start it **manually** using `systemctl --user start tensor-ssd-monitor`;
+  do **not** enable login autostart in this pilot. It continues sampling every
+  500 ms when the SSD popup is hidden or Quickshell `bar` is stopped.
+  Store live snapshots in the user's runtime directory (tmpfs) using an
+  atomic replace, with no backups or persistent disk writes.
+- `SsdIndicator.qml` uses `Quickshell.Io.FileView` to watch snapshots
+  rather than starting its own sampling process. The pill geometry and
+  themed popup are unchanged. Rankings are labelled **session readers**
+  and **session writers**, because they sort by cumulative attributed
+  bytes since the background service began. Displayed MiB/s is still
+  the current 500 ms sample, so idle historical names display 0.00.
+- Rediscover candidate I/O scopes once per second, including cgroups with
+  no direct processes and parent groups with unaccounted directory
+  children. Prefer terminal *accounted* branches to avoid double-counting
+  their ancestor aggregates. Keep every observed cgroup source in memory,
+  not only those which were temporarily the five most active.
+- Status footer exposes how many distinct I/O sources have actually been
+  recorded. Fewer than five entries is valid if the kernel has accounted
+  fewer than five different sources; no process or per-drive statistics
+  are fabricated. A multi-PID scope remains labelled as a group rather
+  than falsely attributing its I/O to a single PID.
+- The user's earlier `IOAccounting=yes` changes were runtime-only;
+  persistent cgroup IO accounting and service autostart remain separate
+  decisions after the pilot passes. Only the collector, SSD QML, and new
+  user service unit change in this step. Other pills, Waybar, and Hyprland
+  startup remain untouched.
+
+Acceptance: `systemctl --user start tensor-ssd-monitor` starts one service,
+its snapshot has both SSDs and a 500 ms cadence, the popup updates through
+FileView without warnings, and `systemctl --user stop tensor-ssd-monitor`
+can stop background monitoring without stopping the bar. Leave it running
+after testing to build a history; the rankings survive closing/restarting
+`bar` but reset if the monitor service itself restarts.
