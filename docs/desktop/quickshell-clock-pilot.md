@@ -272,3 +272,23 @@ Check by installing only the updated `SsdIndicator.qml` and
 a visually stable per-SSD popup, accurate read/write physical rates
 at roughly 500 ms, top app rows changing with I/O, and a clear status
 message if the kernel's unprivileged per-scope I/O stats are unavailable.
+
+## SSD top-five retention (pending live check)
+
+After enabling runtime cgroup I/O accounting, top read/write sources briefly
+appeared and then vanished whenever their per-500ms I/O delta fell to zero.
+This is a presentation/ranking issue, not a missing-kernel-controller issue.
+
+The collector now retains the last five observed source IDs **per physical
+SSD and per read/write direction**. Active sources appear first, ordered by
+their current rate. Inactive sources remain in open slots showing an honest
+`0.00 MiB/s`, even if the process/scope has exited; they are displaced only
+when more active sources occupy the slots. The cgroup path is the ranking
+identity, so two scopes with identical labels and changing process counts are
+not incorrectly merged. The scope ranking remains distinct from true per-PID
+disk accounting.
+
+Only `scripts/ssd-status.py` changes. `SsdIndicator.qml`, the tooltip
+dimensions, physical throughput, 500 ms cadence, Waybar and autostart stay
+unchanged. To test, restart `bar`, generate normal disk activity and confirm
+a process/scope label stays visible at `0.00 MiB/s` when its I/O stops.
