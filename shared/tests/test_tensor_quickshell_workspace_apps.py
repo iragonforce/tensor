@@ -22,13 +22,13 @@ class WorkspaceAppsTests(unittest.TestCase):
         self.assertIn("DesktopEntries.heuristicLookup(candidate)", source)
         self.assertIn("Quickshell.iconPath", source)
 
-    def test_app_icons_are_truly_monochrome(self):
+    def test_app_icons_are_monochrome_without_flattening_opaque_backgrounds(self):
         source = ICON.read_text()
         self.assertIn("import QtQuick.Effects", source)
         self.assertIn("MultiEffect {", source)
-        self.assertIn("brightness: 1.0", source)
-        self.assertIn("colorization: 1.0", source)
-        self.assertIn("colorizationColor: root.tint", source)
+        self.assertIn("saturation: -1.0", source)
+        self.assertNotIn("brightness: 1.0", source)
+        self.assertNotIn("colorization: 1.0", source)
         self.assertIn("visible: false", source)
         self.assertIn("sourceIcon.status !== Image.Ready", source)
 
