@@ -176,12 +176,34 @@ scroll changes volume, and Bluetooth/clock/power menu remain functional.
 No changes to Waybar, existing Eww selector, SwayOSD, PipeWire/WirePlumber,
 autostart, or Hyprland. No backup copies.
 
-## Audio visual alignment refinement (pending visual confirmation)
+## Audio visual alignment refinement (verified)
 
 The user reported that the audio icon and percentage have mismatched vertical
 alignment, **not** inadequate horizontal spacing. The Bluetooth, audio, and
 clock indicators are intentionally **separate pills**; do not merge these into
 a `RightPill`. A minimal fix gives both audio Text items a shared 26px
 line box with vertical centering, without changing spacing, pill dimensions,
-click actions, or any other module. Test visually with `bar` before making
-further adjustments.
+click actions, or any other module. The user confirmed the alignment is now
+correct. Audio click and scroll actions are retained as before.
+
+## Sixth migrated component: Root SSD usage (pending live test)
+
+- Reuse the existing `~/.config/hypr/scripts/waybar/ssd-io.sh` unchanged:
+  it emits one JSON record every 15 seconds with the root filesystem's
+  used percentage and a used/total/free tooltip.
+- Consume that long-running newline-delimited output with
+  `Quickshell.Io.Process` and `SplitParser`, one script process per preview.
+  Restart after 5 seconds if the script exits (Waybar parity).
+- Show the original glyph `󱂵` and used percentage with matching
+  26px vertical alignment; keep both **in one separate SSD pill**.
+- Left-click the icon to launch `ghostty --class btop-widget -e btop`;
+  the percentage remains nonclickable. Hover either for disk details.
+- Insert SSD between the audio and clock pills on DP-5, below Waybar.
+  Leave Bluetooth/audio/clock as separate pills.
+- Waybar, the existing SSD script, Hyprland, Eww, autostart and desktop
+  service configuration remain unchanged. No backup files.
+
+Install only the new `components/SsdIndicator.qml` and updated
+`shell.qml` from one pinned revision. Run `bar`; confirm no QML warnings,
+the usage matches Waybar or `df -hP /`, hover shows the correct root mount
+and capacity, and clicking its icon launches the current btop window.
