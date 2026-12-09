@@ -9,8 +9,9 @@ privileged BPF tracing; kernels without accessible io.stat show a notice.
 
 The kernel's per-scope accounting may differ from physical disk throughput
 because of writeback attribution, layered devices and unaccounted I/O.
-Every observed source is retained across the collector session, and an idle
-source remains visible at 0 MiB/s. With --state-file, the collector can run
+Every observed cgroup source is retained across the collector session, and an idle
+source remains visible at 0 MiB/s. When an opt-in privileged VFS tracer is
+running, individual PID logical-I/O rankings override the coarse cgroup lists. With --state-file, the collector can run
 independently of the Quickshell bar as a user service. Does not invent sources
 absent from io.stat.
 
@@ -349,6 +350,50 @@ def publish(payload, state_file):
     os.replace(temporary, state_file)
 
 
+TRACE_SNAPSHOT = Path("/run/tensor-ssd-vfs/snapshot.json")
+
+
+def read_vfs_trace():
+    """A root-owned bpftrace process publishes read-only summarized snapshots.
+
+    Reject stale data so the popup does not show an abandoned tracer as live.
+    Keep the existing cgroup ranking as a fallback if tracing is not active.
+    """
+    try:
+        data = json.loads(TRACE_SNAPSHOT.read_text())
+        age = time.time() - float(data["collectedAt"])
+        if 0 <= age < 3 and isinstance(data.get("filesystems"), dict):
+            return data
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def apply_vfs_trace(reports, data):
+    """Match Btrfs superblock IDs to each physical SSD's selected mount.
+
+    Logical I/O from a mounted filesystem is not physical device throughput.
+    This mapping assumes each representative filesystem belongs to one SSD;
+    cross-device Btrfs or RAID configurations need separate treatment.
+    """
+    matched = 0
+    filesystems = data["filesystems"]
+    for row in reports:
+        mount = row.get("mount")
+        if not mount:
+            continue
+        try:
+            fs_id = str(os.stat(mount).st_dev)
+        except OSError:
+            continue
+        source = filesystems.get(fs_id, {})
+        row["topReads"] = source.get("topReads", [])
+        row["topWrites"] = source.get("topWrites", [])
+        row["logicalFsId"] = fs_id
+        matched += 1
+    return matched
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state-file", type=Path, help="write live JSON snapshots for Quickshell")
@@ -395,8 +440,18 @@ def main():
             row["topReads"] = source.get("read", [])
             row["topWrites"] = source.get("write", [])
 
+        trace = read_vfs_trace()
+        trace_mode = trace is not None
+        traced = apply_vfs_trace(reports, trace) if trace_mode else 0
+
         # Empty io.stat data is not evidence that physical SSDs are idle.
-        if group_problem:
+        if trace_mode:
+            status = (
+                f"VFS logical I/O by individual PID · {trace['observedSources']} "
+                f"observed sources · {traced} mounted SSD filesystems mapped · "
+                "physical rates shown separately"
+            )
+        elif group_problem:
             status = group_problem
         elif not readable:
             status = "Application io.stat files are inaccessible"
@@ -414,6 +469,7 @@ def main():
         payload = {
             "drives": reports, "attribution": status,
             "sampleSeconds": elapsed, "collectedAt": time.time(),
+            "traceMode": trace_mode,
         }
         try:
             publish(payload, state_file)
