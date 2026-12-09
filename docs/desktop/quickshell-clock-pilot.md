@@ -644,3 +644,23 @@ temperature displayed with CPU%, GPU die temperature + utilization
 without GPU wake during DPMS standby, and workspace icon parity with
 the older GTK strip. Inspect runtime console for QML warnings or
 duplicate StatusNotifier watchers before considering Waybar cutover.
+
+## Network pill width stability (pending live check)
+
+The user verified app tray, CPU/GPU temperatures and overall Quickshell
+preview, but reported that network-rate spikes made the entire right-hand
+bar shift horizontally. The cause was
+`NetworkIndicator.qml: implicitWidth: labels.implicitWidth + 26`,
+which resized every time the network text changed width (Kb/s, Mb/s,
+Gb/s, and offline). Since the whole bar is anchored to the right, every
+other module moves when this indicator's width changes.
+
+Fix only `NetworkIndicator.qml`: reserve a fixed 184px pill width,
+allocate a 122px rate column, right-align both upload/download lines,
+and elide exceptionally long values rather than resizing the pill.
+The 500ms network collector, snapshot schema, popup size, Waybar,
+workspace strip, and autostart remain unchanged.
+
+Acceptance: saturate network throughput while the preview is running
+and verify that both the network pill's bounds and its neighbours
+stay in place as rates cross Kb/s, Mb/s and Gb/s.
