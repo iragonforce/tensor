@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PARK="special:dolphin-warm"
+RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$UID}"
+
+# Explicit paths still use the original Dolphin launcher.
+if (( $# > 0 )) && [[ "$1" != "--preload" ]]; then
+    exec "$HOME/.local/bin/dolphin" "$@"
+fi
+
+MODE="${1:---toggle}"
+
+exec 9>"$RUNTIME/dolphin-warm.lock"
+flock -w 15 9 || exit 1
+
+find_window() {
+    hyprctl clients -j | jq -r --arg park "$PARK" '
+        [.[] | select(
+            (.class // "" | ascii_downcase | contains("dolphin"))
+        )]
+        | (map(select(.workspace.name == $park)) + .)
+        | .[0] // empty
+        | [.address, .workspace.name] | @tsv
+    '
+}
+
+entry="$(find_window)"
+created=0
+
+if [[ -z "$entry" ]]; then
+    created=1
+    nohup "$HOME/.local/bin/dolphin" \
+        --new-window "$HOME" \
+        >"$RUNTIME/dolphin-warm.log" 2>&1 </dev/null &
+
+    for ((i=0; i<100; i++)); do
+        entry="$(find_window)"
+        [[ -n "$entry" ]] && break
+        sleep 0.1
+    done
+fi
+
+if [[ -z "$entry" ]]; then
+    echo "Dolphin did not create a window" >&2
+    exit 1
+fi
+
+IFS=$'\t' read -r addr location <<< "$entry"
+
+active="$(hyprctl activeworkspace -j | jq -r '.name')"
+
+case "$active" in
+    special:*) target="$active" ;;
+    *[!0-9]*) target="name:$active" ;;
+    *) target="$active" ;;
+esac
+
+if [[ "$MODE" == "--preload" ]] ||
+   { (( created == 0 )) && [[ "$location" == "$active" ]]; }; then
+    # Hide without terminating Dolphin.
+    hyprctl dispatch movetoworkspacesilent \
+        "$PARK,address:$addr" >/dev/null
+else
+    # Restore on current workspace as a tiled window.
+    hyprctl dispatch movetoworkspacesilent \
+        "$target,address:$addr" >/dev/null
+    hyprctl dispatch focuswindow \
+        "address:$addr" >/dev/null
+fi

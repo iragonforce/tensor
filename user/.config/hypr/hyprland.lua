@@ -232,7 +232,11 @@ hl.bind("SUPER + space", hl.dsp.exec_cmd("walker"))
 hl.bind("SUPER + T", hl.dsp.exec_cmd("ghostty"))
 
 -- Command+N = File manager (new window in macOS, but we'll use for file manager)
-hl.bind("SUPER + N", hl.dsp.exec_cmd("dolphin"))
+hl.on("hyprland.start", function()
+    hl.exec_cmd("/home/iragonforce/.local/bin/dolphin-warm --preload")
+end)
+
+hl.bind("SUPER + N", hl.dsp.exec_cmd("dolphin-warm"))
 
 -- Only these shortcuts wake standby. Super+L still locks while awake.
 hl.config({ misc = { mouse_move_enables_dpms = false, key_press_enables_dpms = false } })
