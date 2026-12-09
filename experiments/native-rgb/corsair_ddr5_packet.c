@@ -19,7 +19,9 @@ uint8_t tensor_ddr5_crc8(const uint8_t *data, size_t length)
     for (size_t i = 0; i < length; ++i) {
         crc ^= data[i];
         for (unsigned int bit = 0; bit < 8; ++bit) {
-            crc = (uint8_t)((crc & 0x80u) ? ((crc << 1) ^ 0x07u) : (crc << 1));
+            const uint8_t high_bit = (uint8_t)(crc & UINT8_C(0x80));
+            crc = (uint8_t)(crc << 1);
+            if (high_bit) crc = (uint8_t)(crc ^ UINT8_C(0x07));
         }
     }
     return crc;
