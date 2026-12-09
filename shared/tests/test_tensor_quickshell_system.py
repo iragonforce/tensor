@@ -92,7 +92,7 @@ class SystemWatcherTests(unittest.TestCase):
         def answer(args, **kwargs):
             if args[0] == "hyprctl":
                 return SimpleNamespace(stdout='[{"name":"DP-5","dpmsStatus":true,"disabled":false}]')
-            return SimpleNamespace(stdout="54, 28, 1743, 12227\\n")
+            return SimpleNamespace(stdout="54, 28, 1743, 12227\n")
         with patch.object(system.subprocess, "run", side_effect=answer) as run:
             result = system.gpu_snapshot()
         self.assertEqual(run.call_count, 2)
