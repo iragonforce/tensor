@@ -791,3 +791,24 @@ and verify it moves; close Ghostty and verify it disappears. Inspect
 console for QtQuick.Effects module or icon resolution warnings. If
 some apps show initials instead of icons, inspect their Hyprland
 window classes and .desktop IDs and add a targeted lookup alias.
+
+## Fix: washed-out app icons (user screenshot December 9)
+
+The first dynamic implementation used `MultiEffect` with
+`brightness: 1.0` and `colorization: 1.0` to try to make app icons
+solid white silhouettes. User's before/after screenshot showed a
+functional workspace strip but app icons rendered as **white squares
+and circles**, obscuring Firefox, Steam and the other logos. This is
+a luminance/contrast issue, not evidence that the workspace event
+listener failed. Many actual .desktop icons have opaque backgrounds,
+so pure white tinting erases all dark foreground detail.
+
+Change only `MonochromeAppIcon.qml`: replace those two forced tint
+effects with Qt 6's standard `MultiEffect { saturation: -1.0 }`.
+Full desaturation removes color while preserving light/dark
+differences, alpha, recognizable logos and application counts.
+Source images stay invisible behind the effected copy, and the
+existing loading/missing icon initial fallback is retained. No
+changes to `WorkspaceApps.js`, `WorkspaceStrip.qml`, Waybar or
+Hyprland dispatch. Tests now explicitly reject 100% brightness/tint.
+Live rendering still needs testing on Tensor's Qt driver.
