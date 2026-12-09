@@ -713,3 +713,36 @@ service, Waybar, Hyprland, autostart or popup behavior changes.
 all six imports, and unmodified native tray icon binding. Acceptance:
 install pinned files, run tests, launch `bar`, verify consistent visual
 weight and no QML symbol/font errors in the current preview.
+
+## Workspace icon refinement (pending live preview)
+
+After the hardware palette moved to Material Design glyphs, the user
+requested improved virtual-desktop icons. These represent **stable workspace
+identities**, not transient app focus; the original GTK strip is preserved
+as the semantic reference. `components/WorkspaceIcons.js` defines:
+
+- 1 terminal → `md-console` instead of an unrelated FontAwesome terminal;
+- 2 notes → `md-note_edit` (same role as existing GTK strip);
+- 3 Firefox → original Firefox brand glyph;
+- 4 Steam → original Steam brand glyph;
+- 9 Apple → original Apple brand glyph;
+- unspecified desktops → `md-view_grid`, replacing a generic dot;
+- create button → `md-plus`, visually consistent with other controls.
+
+Glyphs are Nerd Font 3.5.1 codepoint-verified. `WorkspaceStrip.qml` now
+imports the shared registry and uses 18 px icons with the existing fixed
+37x34 px button geometry, hover-to-workspace-number, selected underline,
+and animations unchanged. No live app icon lookup is added in this phase:
+constantly changing desktop identity would undermine muscle memory and
+may make the switcher harder to scan. The brand icons intentionally remain
+identifiable rather than forcing them into an unrelated shape family.
+
+`shared/tests/test_tensor_quickshell_workspace_icons.py` verifies the
+mapping, import, hover numbers, click actions and unchanged underline.
+Only `WorkspaceStrip.qml`, `WorkspaceIcons.js` and gitignore/docs
+are modified. No Waybar, GTK strip, autostart or workspace order changes.
+
+Acceptance: install pinned sources and run tests; manually `capture bar`,
+visually assess rendering of the notes glyph, Steam/Firefox/Apple brands,
+generic workspace icon, and plus button at 18px, with clicks and hover
+numbers unchanged.
