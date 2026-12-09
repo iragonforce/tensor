@@ -474,9 +474,9 @@ def main():
         # Empty io.stat data is not evidence that physical SSDs are idle.
         if trace_mode:
             status = (
-                f"VFS logical I/O by individual PID · {trace['observedSources']} "
-                f"observed sources · {traced} mounted SSD filesystems mapped · "
-                "physical rates shown separately"
+                f"VFS logical I/O by PID · {trace['observedSources']} tracked sources · "
+                f"{trace.get('evictedSources', 0)} old entries pruned · "
+                f"{traced} SSD filesystems mapped · physical rates separate"
             )
         elif group_problem:
             status = group_problem
