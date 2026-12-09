@@ -121,3 +121,19 @@ cold-start expansion; the notification API needs no restart in that case.
 
 No changes to BWS, n8n workflows, SwayNC's DP-5 setting, or notification
 expiration are necessary.
+
+## Dismiss the expanded panel on pointer exit
+
+The expanded details card closes with the same **160 ms fade** when the
+mouse leaves its bounds. A Qt Quick `HoverHandler` observes the card without
+intercepting the close button or scrolling interactions.
+
+The card only arms pointer-exit dismissal **after the pointer has entered
+that particular expanded panel**. This prevents the panel from closing
+immediately if the original compact SwayNC notification was clicked at a
+different screen position. Explicit × and Escape dismissal still work.
+
+Only the standalone Quickshell details viewer needs restarting:
+`systemctl --user restart quickshell-notification-details.service`.
+The notification API, SwayNC, and n8n workflows remain unchanged.
+

@@ -11,6 +11,8 @@ ShellRoot {
     property string notificationBody: ""
     property bool mapped: false
     property bool expanded: false
+    // A newly shown panel does not dismiss until the pointer enters it.
+    property bool pointerVisited: false
 
     readonly property var dp5: Quickshell.screens.find(function(screen) {
         return screen.name === "DP-5";
@@ -20,6 +22,8 @@ ShellRoot {
     function showDetails(title, body) {
         closeDelay.stop();
         openDelay.stop();
+        // Preserve hover state when another notification arrives over this panel.
+        pointerVisited = mapped && panelHover.hovered;
         notificationTitle = title;
         notificationBody = body;
         if (!mapped) {
@@ -43,6 +47,7 @@ ShellRoot {
 
     function closeDetails() {
         openDelay.stop();
+        pointerVisited = false;
         expanded = false;
         closeDelay.restart();
     }
@@ -104,6 +109,21 @@ ShellRoot {
             radius: 14
             border.color: "#a77aa2d4"
             border.width: 1
+
+            // HoverHandler observes the whole card without stealing events from
+            // the close button or scrollable notification text.
+            HoverHandler {
+                id: panelHover
+                enabled: root.mapped && root.expanded
+                onHoveredChanged: {
+                    if (hovered) {
+                        root.pointerVisited = true;
+                    } else if (root.pointerVisited && root.expanded) {
+                        root.closeDetails();
+                    }
+                }
+            }
+
             opacity: root.expanded ? 1 : 0
             scale: root.expanded ? 1 : 0.975
 
