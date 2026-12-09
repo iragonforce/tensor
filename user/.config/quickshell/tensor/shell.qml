@@ -1,4 +1,4 @@
-// Incremental Waybar preview: Bluetooth, audio, SSD, network, clock, left pill, power menu.
+// Incremental preview: Bluetooth, audio, SSD, RAM, CPU, network, clock, workspaces and power menu.
 // Intentionally does not replace Waybar or participate in session autostart.
 import Quickshell
 import QtQuick
@@ -47,6 +47,10 @@ Scope {
 
                 SsdIndicator {}
 
+                SystemIndicator { kind: "memory" }
+
+                SystemIndicator { kind: "cpu" }
+
                 NetworkIndicator {}
 
                 Clock {}
@@ -86,6 +90,37 @@ Scope {
             }
         }
     }
+    // Native center switcher preview. The existing GTK workspace-strip remains
+    // running above this (at y=8); preview only, no exclusive zone.
+    Variants {
+        model: Quickshell.screens.filter(screen => screen.name === "DP-5")
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+
+            anchors {
+                top: true
+            }
+            margins {
+                top: 69
+            }
+
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            focusable: false
+
+            implicitWidth: workspacePreview.implicitWidth
+            implicitHeight: workspacePreview.implicitHeight
+
+            WorkspaceStrip {
+                id: workspacePreview
+                anchors.fill: parent
+                outputName: "DP-5"
+            }
+        }
+    }
+
     // Centered menu is independent of the Waybar preview surfaces.
     // On click-away or Escape, release only its own focus grab.
     Variants {
