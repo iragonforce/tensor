@@ -1,0 +1,33 @@
+name: Native RGB simulator (C11)
+
+on:
+  push:
+    branches:
+      - test/unified-rgb-20261209
+    paths:
+      - 'experiments/native-rgb/**'
+      - '.github/workflows/native-rgb-sim.yml'
+  pull_request:
+    paths:
+      - 'experiments/native-rgb/**'
+      - '.github/workflows/native-rgb-sim.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    name: Test C11 RGB simulation
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Build and run simulator tests
+        env:
+          CC: ${{ matrix.compiler }}
+        run: make -C experiments/native-rgb check
