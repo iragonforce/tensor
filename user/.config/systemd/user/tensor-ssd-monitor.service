@@ -1,0 +1,15 @@
+[Unit]
+Description=Tensor SSD activity collector for Quickshell preview
+Documentation=https://github.com/iragonforce/tensor
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u %h/.config/quickshell/tensor/scripts/ssd-status.py --state-file %t/tensor-ssd-status.json
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+# Filesystem access is read-only except for a snapshot under XDG_RUNTIME_DIR.
+
+[Install]
+WantedBy=default.target
