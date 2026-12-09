@@ -234,3 +234,41 @@ interval, clickable SSD icon, and all other pills are unchanged.
 Install only the revised `components/SsdIndicator.qml` from a pinned commit,
 start `bar`, and verify it loads without errors, hover shows a readable
 non-clipped dark popup below the bar, and individual read/write rates update.
+
+## SSD 500 ms refresh and per-device top I/O sources (pending live test)
+
+User requested 500 ms SSD read/write updates, five highest-read and
+five highest-write processes **for each physical SSD**, and a reusable
+hover-monitoring pattern for later network/CPU/RAM/GPU modules.
+
+- `scripts/ssd-status.py` now samples `/sys/block/<drive>/stat`
+  every **0.5 seconds** for physical disk rates. The slower 30-second
+  `lsblk`/filesystem discovery remains unchanged to limit overhead.
+- For per-drive workload attribution, discover populated *leaf* cgroup v2
+  application scopes via `/sys/fs/cgroup/**/io.stat`. These counters are
+  keyed by kernel major:minor device IDs, so they can distinguish the SSDs
+  instead of using the misleading system-wide `/proc/PID/io` counters.
+  Discover scopes every 8 seconds and calculate top-five read/write
+  MiB/s separately for each drive at the same 500 ms cadence.
+- When a cgroup contains one process, report its command name and PID.
+  When a cgroup contains several processes, label the result as a
+  **group/scope** rather than falsely assigning its total to one PID.
+  Block-cgroup I/O attribution may differ from physical throughput due
+  to writeback and layered block devices. Some cgroup trees have no
+  accessible I/O accounting; then the popup explicitly reports the
+  limitation instead of making up process metrics.
+- The SSD popup has a fixed-width two-column top-five panel for each drive,
+  retaining the same dark preview theme, status, physical read/write rates,
+  mount, and usage. Only the SSD files change.
+- Replace deprecated `PopupWindow.width`/`height` assignments with
+  `implicitWidth`/`implicitHeight`. The user reported warnings for
+  the former in Quickshell 0.3.2.
+- The icon and click behavior, other pills, Waybar, autostart, and
+  system privileges remain unchanged. No backups or privileged services.
+
+Check by installing only the updated `SsdIndicator.qml` and
+`scripts/ssd-status.py` from the same pinned commit, then running
+`bar`. Acceptance: no deprecated-window-dimension warnings,
+a visually stable per-SSD popup, accurate read/write physical rates
+at roughly 500 ms, top app rows changing with I/O, and a clear status
+message if the kernel's unprivileged per-scope I/O stats are unavailable.
