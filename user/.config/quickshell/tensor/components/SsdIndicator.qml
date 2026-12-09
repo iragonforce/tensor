@@ -9,6 +9,7 @@ Rectangle {
 
     property var drives: []
     property string attribution: "Background SSD monitor not started"
+    property bool traceMode: false
 
     implicitWidth: contents.implicitWidth + 26
     implicitHeight: 42
@@ -148,7 +149,7 @@ Rectangle {
                                 spacing: 4
 
                                 Text {
-                                    text: "TOP 5 SESSION READERS"
+                                    text: root.traceMode ? "TOP 5 VFS READERS" : "TOP 5 SESSION READERS"
                                     color: "#B3DDFF"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
@@ -194,7 +195,7 @@ Rectangle {
                                 spacing: 4
 
                                 Text {
-                                    text: "TOP 5 SESSION WRITERS"
+                                    text: root.traceMode ? "TOP 5 VFS WRITERS" : "TOP 5 SESSION WRITERS"
                                     color: "#D4E5FF"
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 10
@@ -273,6 +274,7 @@ Rectangle {
             const snapshot = JSON.parse(data);
             root.drives = snapshot.drives || [];
             root.attribution = snapshot.attribution || "Application I/O unavailable";
+            root.traceMode = snapshot.traceMode === true;
         } catch (error) {
             // A transient unreadable snapshot should not blank the last
             // valid display. The collector writes JSON atomically.
