@@ -1,10 +1,13 @@
-// Incremental Waybar preview: clock and combined left-hand pill on DP-5.
+// Incremental Waybar preview: clock, combined left pill, and native power menu.
 // Intentionally does not replace Waybar or participate in session autostart.
 import Quickshell
 import QtQuick
 import "components"
 
 Scope {
+    id: shellRoot
+    property bool powerMenuOpen: false
+
     Variants {
         // Do not create a window on the secondary portrait display.
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
@@ -66,7 +69,20 @@ Scope {
             LeftPill {
                 id: leftPreview
                 anchors.fill: parent
+                onPowerMenuRequested: shellRoot.powerMenuOpen = !shellRoot.powerMenuOpen
             }
+        }
+    }
+    // Centered menu is independent of the Waybar preview surfaces.
+    // On click-away or Escape, release only its own focus grab.
+    Variants {
+        model: Quickshell.screens.filter(screen => screen.name === "DP-5")
+
+        PowerMenu {
+            required property var modelData
+            screen: modelData
+            visible: shellRoot.powerMenuOpen
+            onDismissed: shellRoot.powerMenuOpen = false
         }
     }
 }
