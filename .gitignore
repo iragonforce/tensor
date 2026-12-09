@@ -342,6 +342,8 @@
 !user/.config/quickshell/tensor/components/Motion.js
 !user/.config/quickshell/tensor/components/Icons.js
 !user/.config/quickshell/tensor/components/WorkspaceIcons.js
+!user/.config/quickshell/tensor/components/MonochromeAppIcon.qml
+!user/.config/quickshell/tensor/components/WorkspaceApps.js
 !user/.config/quickshell/tensor/scripts/
 !user/.config/quickshell/tensor/scripts/ssd-status.py
 !user/.config/quickshell/tensor/scripts/network-status.py
