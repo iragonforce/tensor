@@ -92,3 +92,16 @@ User supplied the live source archive `stillwater-source-review.tar.gz` (28,635 
 - `scripts/stillwater-import-reviewed.sh` is a one-time local importer. It requires the private review archive, verifies its SHA-256 and exact contents against live files, enables Gitleaks hooks, and creates independent Quickshell and Walker commits on the test branch.
 - **Import pending:** do not describe the 22 source files as committed until the local importer completes and its push is verified.
 - No live configurations or services have been modified.
+
+### 2026-12-09 — Import blocked by newer live Quickshell icon work
+
+The checksum-pinned archive itself passed verification, but the importer correctly stopped before copying anything because the live `AudioIndicator.qml` differs. A follow-up read-only comparison identified six changed files since the review archive:
+
+- `quickshell/tensor/components/BluetoothIndicator.qml`
+- `quickshell/tensor/components/AudioIndicator.qml`
+- `quickshell/tensor/components/SsdIndicator.qml`
+- `quickshell/tensor/components/GpuIndicator.qml`
+- `quickshell/tensor/components/SystemIndicator.qml`
+- `quickshell/tensor/components/NetworkIndicator.qml`
+
+The live AudioIndicator now imports `Icons.js` and references exported symbols for audio icons instead of inline glyphs. This dependency was **not in the original reviewed archive**; the next snapshot must include it and any related new files. Do not weaken the SHA-256, file-inventory or live-file-drift checks. Preserve the original review archive, obtain and inspect an updated review archive, update the allowlist and checksum only after that review, and then repeat the import into isolated Git commits. No live file was overwritten.
