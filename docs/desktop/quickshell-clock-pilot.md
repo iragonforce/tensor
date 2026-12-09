@@ -58,7 +58,7 @@ then unify the shell and retire Waybar only after complete parity testing.
 Rule: Git commits and pushed branches provide version history. Do not create
 `.bak`, `.old`, timestamped, or before-change configuration copies.
 
-## Second migrated component (pending live test)
+## Second migrated component (verified)
 
 - Arch logo glyph `󰣇` with original Nerd Font and color.
 - Right and middle click run `eww open --toggle powermenu`, preserving the existing menu.
@@ -66,7 +66,23 @@ Rule: Git commits and pushed branches provide version history. Do not create
 - Preview appears below Waybar at DP-5 top=69, left=8, independent of the clock.
 - Still no screen reservation, autostart change, or Waybar restart.
 
-To test, install the updated `shell.qml` and new `components/ArchLogo.qml`,
-then launch `~/.local/bin/quickshell-tensor`. Right-click and middle-click
-the glyph independently to verify Eww's power menu opens and closes. Make no
-changes to Waybar or the Eww power menu until this is verified.
+The user confirmed both Arch logo actions work on December 8, 2026.
+No Waybar or Eww configuration changed.
+
+## Third migrated component (pending live test)
+
+- Active window title from `Quickshell.Hyprland.Hyprland.activeToplevel`, no polling process.
+- Fallback `Arch Linux` when no active window exists.
+- Apply the original Waybar's em-dash and hyphen rewrite rules, then limit
+  the title to 48 Unicode characters.
+- Use the existing text color, Nerd Font and 13px bold type.
+- The preview has its own non-exclusive surface below Waybar, top=69 and
+  left=82 on DP-5, adjacent to the Arch logo. The two surfaces will be
+  unified after the title's behavior is verified.
+
+Check focus changes among two windows, an empty workspace, title changes
+within a browser tab, and focus transitions to DP-3. Waybar's
+`separate-outputs` behavior may require further adjustment for the
+secondary-monitor case; preserve the original behavior at final cutover.
+
+No startup changes and no configuration backups.
