@@ -37,7 +37,7 @@ Scope {
             }
         }
     }
-    // Separate left-hand preview: the active-window module is not migrated yet.
+    // Separate left-hand Arch logo preview; the active title uses its own surface.
     Variants {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
