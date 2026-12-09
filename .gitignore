@@ -338,6 +338,7 @@
 !user/.config/quickshell/tensor/components/BluetoothIndicator.qml
 !user/.config/quickshell/tensor/components/Clock.qml
 !user/.config/quickshell/tensor/components/GpuIndicator.qml
+!user/.config/quickshell/tensor/components/Icons.js
 !user/.config/quickshell/tensor/components/LeftPill.qml
 !user/.config/quickshell/tensor/components/Motion.js
 !user/.config/quickshell/tensor/components/NetworkIndicator.qml
