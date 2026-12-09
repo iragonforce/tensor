@@ -228,7 +228,26 @@ hl.device({ name = "xp-pen-eraser", output = "DP-5", active_area_size = { 119, 5
 -- Command+Space = App launcher (macOS Spotlight equivalent)
 hl.bind("SUPER + space", hl.dsp.exec_cmd("walker"))
 
--- Command+T = Open terminal (macOS convention)
+-- Command+T opens a new tab in Zen, not a new Ghostty window.
+-- Other applications retain their native Super+T behavior.
+hl.bind("SUPER + T", function()
+    local window = hl.get_active_window()
+
+    if not window or window.class ~= "zen" then
+        return { ok = false }
+    end
+
+    hl.dispatch(hl.dsp.send_shortcut({
+        mods = "CTRL",
+        key = "T",
+        window = "activewindow"
+    }))
+
+    return { ok = true }
+end, {
+    auto_consuming = true,
+    description = "Zen: open new tab"
+})
 
 -- Command+N = File manager (new window in macOS, but we'll use for file manager)
 hl.on("hyprland.start", function()
@@ -581,8 +600,42 @@ end
 -- Command+Shift+V = Clipboard history paste (using cliphist and wofi)
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu -p \"Clipboard\" | cliphist decode | wl-copy"))
 
--- Command+Backspace = delete from cursor to start-of-line (Ctrl+U)
-hl.bind("SUPER + Backspace", hl.dsp.exec_cmd("wtype -M ctrl -k u -m ctrl"))
+-- Command+Backspace deletes the entire current line.
+-- Ghostty uses its shell line-editing shortcuts.
+-- Zen and ChatGPT receive native editing shortcuts immediately on keypress.
+hl.bind("SUPER + Backspace", function()
+    local window = hl.get_active_window()
+    if not window then return { ok = false } end
+
+    local class = window.class
+
+    if class == "com.mitchellh.ghostty" then
+        hl.dispatch(hl.dsp.exec_cmd(
+            "wtype -M ctrl -k a -k k -m ctrl"
+        ))
+    elseif class == "zen" or class == "Chatgpt" then
+        -- Dispatch immediately on Backspace press.
+        -- Explicit modifier masks avoid wtype inheriting Super.
+        local function send(mods, key)
+            hl.dispatch(hl.dsp.send_shortcut({
+                mods = mods,
+                key = key,
+                window = "activewindow"
+            }))
+        end
+
+        send("", "Home")
+        send("SHIFT", "End")
+        send("", "BackSpace")
+    else
+        return { ok = false }
+    end
+
+    return { ok = true }
+end, {
+    auto_consuming = true,
+    description = "Delete current text line"
+})
 
 --#########################
 --## MOUSE BINDINGS     ###
