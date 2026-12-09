@@ -1,4 +1,4 @@
-// First Waybar migration pilot: non-exclusive clock preview on DP-5.
+// Incremental Waybar migration pilots: clock and Arch logo on DP-5.
 // Intentionally does not replace Waybar or participate in session autostart.
 import Quickshell
 import QtQuick
@@ -33,6 +33,38 @@ Scope {
 
             Clock {
                 id: clockPreview
+                anchors.fill: parent
+            }
+        }
+    }
+    // Separate left-hand preview: the active-window module is not migrated yet.
+    Variants {
+        model: Quickshell.screens.filter(screen => screen.name === "DP-5")
+
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+
+            anchors {
+                top: true
+                left: true
+            }
+
+            // Remain below Waybar until the bar cutover.
+            margins {
+                top: 69
+                left: 8
+            }
+
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            focusable: false
+
+            implicitWidth: archPreview.implicitWidth
+            implicitHeight: archPreview.implicitHeight
+
+            ArchLogo {
+                id: archPreview
                 anchors.fill: parent
             }
         }
