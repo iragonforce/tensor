@@ -78,6 +78,36 @@ class SystemWatcherTests(unittest.TestCase):
         self.assertEqual(result["swapUsedBytes"], 200000 * 1024)
         self.assertEqual(result["cachedBytes"], 120000 * 1024)
 
+    def test_gpu_skips_nvidia_on_display_standby(self):
+        from types import SimpleNamespace
+        with patch.object(system.subprocess, "run", return_value=SimpleNamespace(
+                stdout='[{"name":"DP-5","dpmsStatus":false,"disabled":false}]')) as run:
+            result = system.gpu_snapshot()
+        self.assertFalse(result["available"])
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][0], "hyprctl")
+
+    def test_gpu_samples_only_after_awake_display(self):
+        from types import SimpleNamespace
+        def answer(args, **kwargs):
+            if args[0] == "hyprctl":
+                return SimpleNamespace(stdout='[{"name":"DP-5","dpmsStatus":true,"disabled":false}]')
+            return SimpleNamespace(stdout="54, 28, 1743, 12227\\n")
+        with patch.object(system.subprocess, "run", side_effect=answer) as run:
+            result = system.gpu_snapshot()
+        self.assertEqual(run.call_count, 2)
+        self.assertTrue(result["available"])
+        self.assertEqual(result["temperatureC"], 54)
+        self.assertEqual(result["utilizationPercent"], 28)
+        self.assertEqual(result["totalMiB"], 12227)
+
+    def test_gpu_hyprland_unavailable_fails_closed(self):
+        with patch.object(system.subprocess, "run", side_effect=OSError("socket unavailable")) as run:
+            result = system.gpu_snapshot()
+        self.assertFalse(result["available"])
+        self.assertIsNone(result["temperatureC"])
+        self.assertEqual(run.call_count, 1)
+
     def test_atomic_publish(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "nested" / "system.json"
