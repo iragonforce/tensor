@@ -3,6 +3,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Icons.js" as Icons
 
 Rectangle {
     id: root
@@ -25,10 +26,10 @@ Rectangle {
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
-            text: "󰢮"
+            text: Icons.gpu
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 19
+            font.pixelSize: 18
             opacity: root.gpu.available ? 1 : 0.5
         }
         Text {
