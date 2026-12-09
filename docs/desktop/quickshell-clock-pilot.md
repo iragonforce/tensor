@@ -131,7 +131,7 @@ clicking inside empty menu space leaves it open; clock and active title still
 work; no QML warnings or errors. Poweroff/reboot/suspend actions were not
 exercised during acceptance testing. Waybar/Eww remain unchanged.
 
-## Fourth migrated component: Bluetooth indicator (pending live test)
+## Fourth migrated component: Bluetooth indicator (initial live test passed)
 
 - Native `Quickshell.Bluetooth` singleton uses the default BlueZ adapter and
   reactive device list, not a periodically spawned `bluetoothctl` process.
@@ -147,9 +147,31 @@ exercised during acceptance testing. Waybar/Eww remain unchanged.
 - Eww, Waybar, the clock, the combined left pill, and the native power popup
   remain unchanged. No autostart, services, or backup files are involved.
 
-Install the updated `shell.qml` and new `components/BluetoothIndicator.qml`
-from a single pinned branch commit, then run `bar`. Verify QML loads without
-warnings; left click opens Blueman; hover shows the current state and aliases;
-right click toggles Bluetooth; indicator changes between disabled/on/connected;
-existing clock and power menu still function. When testing the right click,
-be aware it may disconnect active Bluetooth peripherals.
+User confirmed that the Bluetooth indicator loads and works without warnings.
+A full power-toggle/connected-device transition was not separately documented.
+The prior preview remains available through Waybar until final cutover.
+
+## Fifth migrated component: Audio status (pending live test)
+
+- Native reactive `Quickshell.Services.Pipewire.Pipewire.defaultAudioSink`
+  plus `PwObjectTracker` supplies the active sink's volume and mute state
+  without launching a persistent status process.
+- Preserve the Waybar `audio-status.sh` friendly-name overrides for Edifier,
+  Beyerdynamic and PRO X USB and classify headphones/speakers identically.
+- Render the existing Nerd Font headphones/speakers/muted/default icons,
+  followed by the volume percentage (or N/A when unavailable).
+- Left/right-click either portion toggles the existing Eww `audio-menu`.
+  Middle-click invokes the existing `audio-output.sh toggle`.
+- Scrolling over the percentage (not the icon) invokes SwayOSD's
+  `--output-volume raise/lower --max-volume 100` commands, matching Waybar.
+- The separate translucent audio preview pill appears between Bluetooth and
+  clock on DP-5, below Waybar, at 42px height and 8px pill spacing.
+
+Install the new `components/AudioIndicator.qml` and updated `shell.qml`
+from one pinned commit. Start `bar` and check that it loads without QML
+warnings, volume and default sink match Waybar, icons reflect speakers vs
+headphones and mute, Eww audio selector opens, middle-click switches output,
+scroll changes volume, and Bluetooth/clock/power menu remain functional.
+
+No changes to Waybar, existing Eww selector, SwayOSD, PipeWire/WirePlumber,
+autostart, or Hyprland. No backup copies.
