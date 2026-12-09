@@ -53,3 +53,41 @@ The existing hyprland-notify-swaync-capture script posts to /hooks/swaync on por
 ## Tests
 
     python3 -m unittest discover -s shared/tests -p test_tensor_notification_api.py -v
+
+## Compact notification with click-to-expand (Tensor, DP-5)
+
+The API keeps **SwayNC** as the desktop notification daemon. When the
+standalone `~/.config/quickshell/tensor-notification-details/shell.qml`
+viewer is installed and `quickshell` is on PATH, remote notifications show
+a **maximum of three preview lines** in the existing 320px SwayNC popup.
+SwayNC's configured hover style and DP-5 pinning stay unchanged.
+Clicking a notification invokes its **default** action and opens a
+**separate Quickshell details panel** on DP-5, containing the full body.
+Close using the × button or Escape.
+
+- No `NotificationServer` is created by Quickshell; notification delivery,
+  SwayNC history/control-center, and n8n/BWS credentials stay unchanged.
+- The original popup retains the caller's timeout (Checkmk: 3000 ms; GitHub:
+  uses whichever timeout is currently configured in n8n).
+- The HTTP handler does not wait for the user to click. A daemon thread waits
+  briefly for the action; if the popup expires or is dismissed, no viewer opens.
+- If Quickshell or the viewer file is missing, the API falls back to the
+  original full-body SwayNC notification.
+- The expanded body is passed through the same-user process environment, **not**
+  via shell arguments or a saved notification file; avoid including highly
+  sensitive values in notification messages. As with other apps run by the same
+  account, this text can be read by same-user processes while the viewer runs.
+- The popup preview is truncated before SwayNC receives it. SwayNC history
+  therefore stores the preview, not the full body. To read the full body, click
+  the notification before its timeout. This feature is not a replacement for
+  persistent alert history.
+
+Test locally without exposing the bearer token:
+
+```bash
+capture bash -c 'notify-send --app-name="tensor-test" --expire-time=3000 --action=default=Expand "Click test" "Select the popup"; echo "Action: completed"'
+```
+
+For full integration testing, send a local authenticated test POST with a
+long body to `http://127.0.0.1:8787/v1/notifications`, and click it while
+visible. Do not change any BWS or n8n configuration for this feature.

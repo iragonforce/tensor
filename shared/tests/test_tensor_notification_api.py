@@ -55,6 +55,26 @@ class ValidationTests(unittest.TestCase):
         self.assertFalse(state.seen)
 
 
+    def test_preview_short(self):
+        self.assertEqual(module.notification_preview("one\\ntwo"), "one\\ntwo")
+
+    def test_preview_long_is_three_lines(self):
+        body = "alpha beta gamma delta " * 30
+        preview = module.notification_preview(body)
+        self.assertEqual(len(preview.splitlines()), 3)
+        self.assertTrue(preview.endswith("…"))
+        self.assertLessEqual(max(map(len, preview.splitlines())), 34)
+
+    def test_preview_preserves_full_payload(self):
+        body = "first line\\nsecond line\\nthird line\\nfourth line"
+        payload = module.validate_payload({"title": "Checkmk", "body": body})
+        self.assertEqual(payload["body"], body)
+        self.assertNotIn("fourth line", module.notification_preview(body))
+
+    def test_preview_blank_body(self):
+        self.assertEqual(module.notification_preview(""), "")
+
+
 class HttpTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

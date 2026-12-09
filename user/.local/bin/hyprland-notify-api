@@ -10,8 +10,10 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 import sys
+import textwrap
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -84,11 +86,77 @@ def validate_payload(data: object) -> dict:
                 expire_ms=expire_ms, dedupe_key=key)
 
 
+# A separate Quickshell details panel deliberately does NOT own the Notifications
+# D-Bus name. SwayNC remains the daemon and retains the existing control center.
+DETAIL_VIEW = Path.home() / ".config/quickshell/tensor-notification-details/shell.qml"
+
+
+def notification_preview(body: str, columns: int = 34, lines: int = 3) -> str:
+    """Render at most three conservative-width lines for a 320px SwayNC toast."""
+    wrapped: list[str] = []
+    for paragraph in body.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        wrapped.extend(textwrap.wrap(
+            paragraph, width=columns, replace_whitespace=False,
+            break_long_words=True, break_on_hyphens=False,
+        ) or [""])
+        if len(wrapped) > lines:
+            break
+    if len(wrapped) <= lines:
+        return "\n".join(wrapped)
+    clipped = wrapped[:lines]
+    clipped[-1] = clipped[-1].rstrip()[:columns - 1] + "…"
+    return "\n".join(clipped)
+
+
+def wait_for_expand(proc: subprocess.Popen, payload: dict, quickshell: str) -> None:
+    """Wait off the HTTP handler thread for SwayNC's default-click action."""
+    try:
+        output, _ = proc.communicate(timeout=max(15, payload["expire_ms"] / 1000 + 10))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+        return
+    if proc.returncode != 0 or output.strip() != "default":
+        return
+    env = {**os.environ,
+           "TENSOR_NOTIFY_DETAIL_JSON": json.dumps(
+               {"title": payload["title"], "body": payload["body"]},
+               ensure_ascii=False),
+           "QS_NO_RELOAD_POPUP": "1"}
+    try:
+        subprocess.Popen(
+            [quickshell, "--path", str(DETAIL_VIEW)],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError:
+        # A failed viewer must never affect the notification service.
+        pass
+
+
 def publish_notification(payload: dict) -> None:
+    """Keep SwayNC for delivery; a default click opens a separate Quickshell view."""
     cmd = ["/usr/bin/notify-send", "--app-name", payload["source"],
-           "--urgency", payload["urgency"], "--expire-time", str(payload["expire_ms"]),
-           "--", payload["title"], payload["body"]]
-    subprocess.run(cmd, check=True, timeout=5, capture_output=True)
+           "--urgency", payload["urgency"], "--expire-time", str(payload["expire_ms"])]
+    quickshell = shutil.which("quickshell") or shutil.which("qs")
+    if not quickshell or not DETAIL_VIEW.is_file() or not payload["body"]:
+        # Backward-compatible full-text notification if viewer isn't installed.
+        subprocess.run(cmd + ["--", payload["title"], payload["body"]],
+                       check=True, timeout=5, capture_output=True)
+        return
+    # notify-send --action implies --wait: do not block the HTTP request.
+    process = subprocess.Popen(
+        cmd + ["--action=default=Expand", "--",
+               payload["title"], notification_preview(payload["body"])],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+    )
+    threading.Thread(
+        target=wait_for_expand, args=(process, payload, quickshell),
+        daemon=True, name="tensor-notification-expand",
+    ).start()
 
 
 class NotificationState:

@@ -312,3 +312,6 @@
 !user/.local/bin/hyprland-notify-api
 !docs/
 !docs/notification-api.md
+!user/.config/quickshell/
+!user/.config/quickshell/tensor-notification-details/
+!user/.config/quickshell/tensor-notification-details/shell.qml
