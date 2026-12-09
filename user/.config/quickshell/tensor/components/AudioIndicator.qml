@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Services.Pipewire
+import "Icons.js" as Icons
 
 Rectangle {
     id: root
@@ -38,10 +39,10 @@ Rectangle {
         return "audio";
     }
 
-    readonly property string outputIcon: !audio || muted ? "󰝟"
-                                       : kind === "headphones" ? "󰋋"
-                                       : kind === "speakers" ? "󰓃"
-                                       : "󰕾"
+    readonly property string outputIcon: !audio || muted ? Icons.muted
+                                       : kind === "headphones" ? Icons.headphones
+                                       : kind === "speakers" ? Icons.speakers
+                                       : Icons.volume
 
     readonly property string statusTooltip: !audio ? "Audio unavailable"
         : "Default output: " + root.friendlyName
@@ -71,7 +72,7 @@ Rectangle {
             text: root.outputIcon
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 17
+            font.pixelSize: 18
 
             MouseArea {
                 id: iconArea
