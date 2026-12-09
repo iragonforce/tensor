@@ -65,6 +65,28 @@ def device_ids_for_disk(device):
     return ids
 
 
+def mounted_vfs_id(mount):
+    """Convert findmnt's kernel MAJ:MIN to the VFS s_dev used by bpftrace.
+
+    Btrfs subvolume inode stat().st_dev may differ from mountinfo's
+    superblock identifier. Look up this mapping only on drive discovery,
+    not on every 500 ms activity sample.
+    """
+    if not mount:
+        return None
+    try:
+        result = subprocess.run(
+            ["findmnt", "--kernel", "--target", mount,
+             "--noheadings", "--output", "MAJ:MIN"],
+            capture_output=True, text=True, check=True, timeout=3,
+        )
+        raw = result.stdout.strip()
+        major, minor = raw.split(":")
+        return str(os.makedev(int(major), int(minor)))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def discover_ssds():
     result = subprocess.run(
         ["lsblk", "--json", "--bytes", "--output", "NAME,TYPE,ROTA,MODEL,MOUNTPOINTS"],
@@ -79,10 +101,12 @@ def discover_ssds():
             continue
         if not (Path("/sys/block") / name / "stat").is_file():
             continue
+        mount = representative_mount(node)
         drives.append({
             "device": name,
             "model": (node.get("model") or "").strip(),
-            "mount": representative_mount(node),
+            "mount": mount,
+            "_vfsFsId": mounted_vfs_id(mount),
             "_ids": device_ids_for_disk(name),
         })
     return sorted(drives, key=lambda d: d["device"])
@@ -131,6 +155,7 @@ def sample_physical(drives, previous, now):
             "device": name,
             "model": drive["model"],
             "mount": drive["mount"],
+            "logicalFsId": drive.get("_vfsFsId"),
             "usedPercent": drive["usedPercent"],
             "used": drive["used"], "size": drive["size"], "free": drive["free"],
             "readMiBps": read_rate, "writeMiBps": write_rate,
@@ -370,26 +395,28 @@ def read_vfs_trace():
 
 
 def apply_vfs_trace(reports, data):
-    """Match Btrfs superblock IDs to each physical SSD's selected mount.
+    """Join traced VFS superblock IDs to verified findmnt kernel mount IDs.
 
-    Logical I/O from a mounted filesystem is not physical device throughput.
-    This mapping assumes each representative filesystem belongs to one SSD;
-    cross-device Btrfs or RAID configurations need separate treatment.
+    Unlike stat(mount).st_dev, findmnt MAJ:MIN matches the VFS s_dev from
+    the kernel tracing data on this Btrfs system. Logical I/O is not physical
+    device throughput. Multi-device Btrfs/RAID needs a different mapping.
     """
     matched = 0
     filesystems = data["filesystems"]
     for row in reports:
-        mount = row.get("mount")
-        if not mount:
+        fs_id = row.get("logicalFsId")
+        if not fs_id:
+            # No verified mountinfo ID: never guess an attribution.
+            row["topReads"] = []
+            row["topWrites"] = []
             continue
-        try:
-            fs_id = str(os.stat(mount).st_dev)
-        except OSError:
+        source = filesystems.get(fs_id)
+        if source is None:
+            row["topReads"] = []
+            row["topWrites"] = []
             continue
-        source = filesystems.get(fs_id, {})
         row["topReads"] = source.get("topReads", [])
         row["topWrites"] = source.get("topWrites", [])
-        row["logicalFsId"] = fs_id
         matched += 1
     return matched
 
