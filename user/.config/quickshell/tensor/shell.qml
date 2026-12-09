@@ -1,4 +1,5 @@
-// Incremental preview: Bluetooth, audio, SSD, RAM, CPU, network, clock, workspaces and power menu.
+//@ pragma UseQApplication
+// Incremental preview: app tray, Bluetooth, audio, SSD, RAM, CPU, GPU, network, clock and workspaces.
 // Intentionally does not replace Waybar or participate in session autostart.
 import Quickshell
 import QtQuick
@@ -13,6 +14,7 @@ Scope {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
         PanelWindow {
+            id: rightPanel
             required property var modelData
             screen: modelData
 
@@ -41,6 +43,8 @@ Scope {
                 anchors.fill: parent
                 spacing: 8
 
+                TrayIndicator { panelWindow: rightPanel }
+
                 BluetoothIndicator {}
 
                 AudioIndicator {}
@@ -50,6 +54,8 @@ Scope {
                 SystemIndicator { kind: "memory" }
 
                 SystemIndicator { kind: "cpu" }
+
+                GpuIndicator {}
 
                 NetworkIndicator {}
 
