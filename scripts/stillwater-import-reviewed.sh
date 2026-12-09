@@ -2,9 +2,9 @@
 # Import only the archive reviewed for Stillwater v1.1. No changes to live desktop.
 set -euo pipefail
 REPO="$HOME/.local/state/stillwater/v1.1"
-ARCHIVE="$HOME/Downloads/stillwater-source-review.tar.gz"
+ARCHIVE="$HOME/Downloads/stillwater-source-review-v2.tar.gz"
 BRANCH="test/stillwater-glass-v1.1"
-HASH="2f1e070b55cd8d5eb05e71582829e67ed96aac0fcd4d5c0a641db427f0fdfb2b"
+HASH="1bdee757cf72d19118df7ea0aebd33aab225372b1a9e7fcd0c2182c4f84a4f9a"
 
 echo "=== PREFLIGHT ==="
 test -d "$REPO/.git"
@@ -37,6 +37,7 @@ quickshell/tensor/components/AudioIndicator.qml
 quickshell/tensor/components/BluetoothIndicator.qml
 quickshell/tensor/components/Clock.qml
 quickshell/tensor/components/GpuIndicator.qml
+quickshell/tensor/components/Icons.js
 quickshell/tensor/components/LeftPill.qml
 quickshell/tensor/components/Motion.js
 quickshell/tensor/components/NetworkIndicator.qml
