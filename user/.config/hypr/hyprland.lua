@@ -602,7 +602,35 @@ hl.bind("mouse:274", function()
         -- Ghostty explicitly supports Ctrl+Shift+V.
         command = "wtype -M ctrl -M shift -k v -m shift -m ctrl; sleep 0.18; wtype -k Return"
     elseif class == "Chatgpt" then
-        command = "wtype -M ctrl -k v -m ctrl; sleep 0.18; wtype -k Return"
+        -- Send paste through Hyprland rather than a virtual keyboard.
+        hl.dispatch(hl.dsp.send_shortcut({
+            mods = "CTRL",
+            key = "V",
+            window = "activewindow"
+        }))
+        -- Submit after the native paste has been processed.
+        -- Do not submit if focus moved to another window.
+        local target_address = window.address
+
+        hl.timer(function()
+            local active = hl.get_active_window()
+
+            if active
+                and active.address == target_address
+                and active.class == "Chatgpt"
+            then
+                hl.dispatch(hl.dsp.send_shortcut({
+                    mods = "",
+                    key = "Return",
+                    window = "activewindow"
+                }))
+            end
+        end, {
+            timeout = 350,
+            type = "oneshot"
+        })
+
+        return { ok = true }
     else
         -- Pass ordinary middle-click through to unrelated apps.
         return { ok = false }
