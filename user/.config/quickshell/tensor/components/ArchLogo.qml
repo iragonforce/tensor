@@ -1,4 +1,4 @@
-// Arch logo: matches Waybar custom/arch right/middle click behaviour.
+// Arch logo: user-preferred left/middle click toggles the Eww power menu.
 // Preview-only: its Eww power menu remains managed by the existing daemon.
 import QtQuick
 import Quickshell.Io
@@ -31,7 +31,7 @@ Rectangle {
 
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.RightButton | Qt.MiddleButton
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         cursorShape: Qt.PointingHandCursor
         onClicked: {
             if (!togglePowerMenu.running)
