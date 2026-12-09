@@ -1,7 +1,7 @@
 .pragma library
-// Dynamic per-workspace app identities from Hyprland toplevels.
-// Return plain data instead of holding QObjects across Hyprland refreshes.
-// Distinct apps are deduplicated: two Ghostty windows produce one icon.
+// Live per-workspace app identities. Never substitute the Steam client logo
+// for a Steam game, and prefer exact installed desktop-entry IDs.
+// Distinct window classes (not window counts) drive workspace icons.
 
 function text(value) {
     return value == null ? "" : String(value).trim();
@@ -9,6 +9,11 @@ function text(value) {
 
 function normalize(value) {
     return text(value).toLowerCase().replace(/\.desktop$/i, "");
+}
+
+function steamGameId(app) {
+    const match = normalize(app.className).match(/^steam_app_(\d+)$/);
+    return match ? match[1] : "";
 }
 
 function visibleApps(toplevels, workspaceId, outputName) {
@@ -41,32 +46,76 @@ function visibleApps(toplevels, workspaceId, outputName) {
 function candidates(app) {
     const name = text(app.className);
     const appId = text(app.appId);
+    const lower = normalize(name + " " + appId);
     const all = [];
     function add(value) {
         value = text(value);
         if (value && all.indexOf(value) === -1)
             all.push(value);
     }
+
+    // A Steam game is not the Steam client. Do not use the generic Steam
+    // icon even if a fuzzy desktop-entry lookup suggests it.
+    const gameId = steamGameId(app);
+    if (gameId) {
+        add("steam_icon_" + gameId);
+        add("steam_app_" + gameId);
+        return all;
+    }
+
+    // Exact IDs from the installed desktop metadata on Tensor.
+    if (lower.indexOf("ghostty") !== -1)
+        add("com.mitchellh.ghostty");
+    if (lower.indexOf("chatgpt") !== -1 || lower.indexOf("openai") !== -1)
+        add("chatgpt");
+    if (lower.indexOf("proton-mail") !== -1 || lower.indexOf("proton mail") !== -1)
+        add("proton-mail_proton-mail");
+    if (lower === "steam" || lower === "steam steam")
+        add("steam");
+
     add(appId);
     add(name);
     add(normalize(appId));
     add(normalize(name));
-    // Accommodate common desktop-entry names and case differences.
-    const lower = (appId + " " + name).toLowerCase();
-    if (lower.indexOf("ghostty") !== -1) {
-        add("com.mitchellh.ghostty");
-        add("ghostty");
-    }
-    if (lower.indexOf("chatgpt") !== -1 || lower.indexOf("openai") !== -1) {
-        add("com.openai.ChatGPT");
-        add("ChatGPT");
-        add("chatgpt");
-    }
+
     if (lower.indexOf("firefox") !== -1)
         add("firefox");
-    if (lower.indexOf("steam") !== -1)
-        add("steam");
     if (lower.indexOf("chromium") !== -1)
         add("chromium");
     return all;
+}
+
+function cachedGameIconPaths(app, home) {
+    const id = steamGameId(app);
+    if (!id || !home)
+        return [];
+    const roots = [
+        home + "/.local/share/Steam/appcache/librarycache/",
+        home + "/.steam/steam/appcache/librarycache/"
+    ];
+    const suffixes = [
+        id + "_icon.jpg", id + "_icon.png",
+        id + "/icon.jpg", id + "/icon.png"
+    ];
+    const result = [];
+    for (const root of roots)
+        for (const suffix of suffixes)
+            result.push("file://" + root + suffix);
+    return result;
+}
+
+function displayName(app) {
+    const gameId = steamGameId(app);
+    if (gameId === "431960")
+        return "Wallpaper Engine";
+    if (gameId)
+        return "Steam game " + gameId;
+    const name = normalize(app.className);
+    if (name === "proton-mail")
+        return "Proton Mail";
+    if (name === "chatgpt")
+        return "ChatGPT";
+    if (name.indexOf("ghostty") !== -1)
+        return "Ghostty";
+    return text(app.title) || text(app.className);
 }
