@@ -175,3 +175,13 @@ scroll changes volume, and Bluetooth/clock/power menu remain functional.
 
 No changes to Waybar, existing Eww selector, SwayOSD, PipeWire/WirePlumber,
 autostart, or Hyprland. No backup copies.
+
+## Audio visual alignment refinement (pending visual confirmation)
+
+The user reported that the audio icon and percentage have mismatched vertical
+alignment, **not** inadequate horizontal spacing. The Bluetooth, audio, and
+clock indicators are intentionally **separate pills**; do not merge these into
+a `RightPill`. A minimal fix gives both audio Text items a shared 26px
+line box with vertical centering, without changing spacing, pill dimensions,
+click actions, or any other module. Test visually with `bar` before making
+further adjustments.
