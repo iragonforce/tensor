@@ -12,10 +12,9 @@ Rectangle {
     readonly property string upText: metrics.uploadText || (online ? "0 Kb/s" : "offline")
     readonly property string downText: metrics.downloadText || (online ? "0 Kb/s" : "offline")
 
-    // Fixed width prevents spikes from shifting neighbouring bar modules.
-    // A compact, stable pill: spacing is allocated between the arrow,
-    // numeric value and SI unit, not as blank space after the rate.
-    implicitWidth: 144
+    // Auto-size once from fixed column widths, never from changing transfer
+    // text. This matches the compact Waybar pill without rate-induced jitter.
+    implicitWidth: labels.implicitWidth + 14
     implicitHeight: 42
 
     function rateParts(text) {
@@ -255,7 +254,7 @@ Rectangle {
     Row {
         id: labels
         anchors.centerIn: parent
-        spacing: 10
+        spacing: 6
 
         Text {
             height: 26
@@ -271,9 +270,9 @@ Rectangle {
             spacing: 1
 
             Row {
-                spacing: 3
+                spacing: 2
                 Text {
-                    width: 12
+                    width: 10
                     text: "↑"
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
@@ -281,7 +280,7 @@ Rectangle {
                     font.bold: true
                 }
                 Text {
-                    width: 42
+                    width: 28
                     text: root.uploadParts.amount
                     horizontalAlignment: Text.AlignRight
                     color: "#EAF4FF"
@@ -290,7 +289,7 @@ Rectangle {
                     font.bold: true
                 }
                 Text {
-                    width: 31
+                    width: 27
                     text: root.uploadParts.unit
                     horizontalAlignment: Text.AlignLeft
                     color: "#EAF4FF"
@@ -301,9 +300,9 @@ Rectangle {
             }
 
             Row {
-                spacing: 3
+                spacing: 2
                 Text {
-                    width: 12
+                    width: 10
                     text: "↓"
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
@@ -311,7 +310,7 @@ Rectangle {
                     font.bold: true
                 }
                 Text {
-                    width: 42
+                    width: 28
                     text: root.downloadParts.amount
                     horizontalAlignment: Text.AlignRight
                     color: "#EAF4FF"
@@ -320,7 +319,7 @@ Rectangle {
                     font.bold: true
                 }
                 Text {
-                    width: 31
+                    width: 27
                     text: root.downloadParts.unit
                     horizontalAlignment: Text.AlignLeft
                     color: "#EAF4FF"
