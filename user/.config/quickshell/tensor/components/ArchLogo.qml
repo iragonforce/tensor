@@ -5,11 +5,14 @@ import Quickshell.Io
 
 Rectangle {
     id: root
+    // Hide standalone background when hosted by LeftPill.
+    property bool embedded: false
+
     implicitWidth: logo.implicitWidth + 26
     implicitHeight: 42
-    radius: 16
-    color: "#33BEBEBE"       // rgba(190, 190, 190, 0.20)
-    border.width: 1
+    radius: embedded ? 0 : 16
+    color: embedded ? "transparent" : "#33BEBEBE"
+    border.width: embedded ? 0 : 1
     border.color: "#29FFFFFF"
 
     Text {
