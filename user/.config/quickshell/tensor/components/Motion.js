@@ -1,0 +1,7 @@
+.pragma library
+// Tensor motion foundation: quick feedback, readable data, no ambient loops.
+// Avoid animating sampled metrics; animate affordances and focus only.
+var quick = 140;
+var standard = 190;
+var deliberate = 260;
+var easing = 0.24;
