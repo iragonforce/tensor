@@ -79,8 +79,6 @@ Scope {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
         PowerMenu {
-            required property var modelData
-            screen: modelData
             visible: shellRoot.powerMenuOpen
             onDismissed: shellRoot.powerMenuOpen = false
         }
