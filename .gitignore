@@ -320,3 +320,12 @@
 
 # Reviewed media routing setup and restoration notes
 !docs/desktop/2026-12-08-qubit-media-routing.md
+
+# Quickshell clock pilot: allowlisted configuration, launcher, and documentation
+!user/.config/quickshell/
+!user/.config/quickshell/tensor/
+!user/.config/quickshell/tensor/shell.qml
+!user/.config/quickshell/tensor/components/
+!user/.config/quickshell/tensor/components/Clock.qml
+!user/.local/bin/quickshell-tensor
+!docs/desktop/quickshell-clock-pilot.md
