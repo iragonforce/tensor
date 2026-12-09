@@ -9,6 +9,10 @@ privileged BPF tracing; kernels without accessible io.stat show a notice.
 
 The kernel's per-scope accounting may differ from physical disk throughput
 because of writeback attribution, layered devices and unaccounted I/O.
+
+Rankings retain the last five observed sources in each read/write column;
+when a source has no new I/O it stays visible at 0.00 MiB/s until another
+active source displaces it. Names alone are not used as group identities.
 """
 import json
 import os
@@ -236,24 +240,32 @@ def sample_groups(groups, drives, previous, elapsed):
                 name = drive["device"]
                 if reads:
                     rates[name]["read"].append({
-                        "name": label, "rateMiBps": round(reads / MIB / elapsed, 2),
+                        "sourceId": path, "name": label,
+                        "rateMiBps": round(reads / MIB / elapsed, 2),
                         "processCount": count,
                     })
                 if writes:
                     rates[name]["write"].append({
-                        "name": label, "rateMiBps": round(writes / MIB / elapsed, 2),
+                        "sourceId": path, "name": label,
+                        "rateMiBps": round(writes / MIB / elapsed, 2),
                         "processCount": count,
                     })
 
     # A cgroup can have separate whole-disk and partition records; combine
     # its per-device contributions into one row per application per SSD.
     def top_five(rows):
+        # The cgroup path, not its display label or changing PID count, is
+        # the stable identity across samples and partition counters.
         combined = {}
         for row in rows:
-            key = (row["name"], row["processCount"])
-            combined[key] = combined.get(key, 0.0) + row["rateMiBps"]
-        return [{"name": k[0], "processCount": k[1], "rateMiBps": round(v, 2)}
-                for k, v in sorted(combined.items(), key=lambda kv: -kv[1])[:5]]
+            key = row["sourceId"]
+            if key not in combined:
+                combined[key] = dict(row)
+            else:
+                combined[key]["rateMiBps"] += row["rateMiBps"]
+        for row in combined.values():
+            row["rateMiBps"] = round(row["rateMiBps"], 2)
+        return sorted(combined.values(), key=lambda row: -row["rateMiBps"])[:5]
 
     for drive in drives:
         name = drive["device"]
@@ -262,11 +274,39 @@ def sample_groups(groups, drives, previous, elapsed):
     return rates, fresh, any_readable
 
 
+def retain_top_sources(active, retained, drives):
+    """Keep known sources visible through idle 500 ms intervals.
+
+    Active sources rank first by current rate; remaining slots preserve
+    previously displayed sources with an explicit 0.00 MiB/s reading.
+    New active sources evict idle ones only when all five slots are filled.
+    A source is tracked by cgroup path so identical process names and group
+    size changes do not cause accidental replacement.
+    """
+    updated = {}
+    for drive in drives:
+        device = drive["device"]
+        current = active.get(device, {})
+        previous = retained.get(device, {"read": [], "write": []})
+        updated[device] = {}
+        for direction in ("read", "write"):
+            live = current.get(direction, [])
+            selected = list(live[:5])
+            active_ids = {entry["sourceId"] for entry in selected}
+            for old in previous[direction]:
+                if len(selected) >= 5:
+                    break
+                if old["sourceId"] not in active_ids:
+                    selected.append({**old, "rateMiBps": 0.0})
+            updated[device][direction] = selected
+    return updated
+
 def main():
     drives = []
     groups = []
     previous_disk = {}
     previous_group = {}
+    retained_sources = {}
     last_tick = time.monotonic()
     last_drive_refresh = -DISK_REFRESH_SECONDS
     last_group_refresh = -GROUP_REFRESH_SECONDS
@@ -293,8 +333,11 @@ def main():
         top, previous_group, readable = sample_groups(
             groups, drives, previous_group, elapsed
         )
+        # Zero-I/O samples should change rates to 0, not erase names.
+        # Retain a full five rows per device/direction until displaced.
+        retained_sources = retain_top_sources(top, retained_sources, drives)
         for row in reports:
-            source = top.get(row["device"], {})
+            source = retained_sources.get(row["device"], {})
             row["topReads"] = source.get("read", [])
             row["topWrites"] = source.get("write", [])
 
