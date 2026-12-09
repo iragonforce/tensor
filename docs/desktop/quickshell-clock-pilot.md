@@ -675,3 +675,13 @@ Separate numeric and unit columns preserve alignment when rates change
 from Kb/s to Mb/s and Gb/s without introducing blank trailing space.
 Offline is indicated by a dimmed icon and an em dash in the number column.
 No collector, popup, startup, or other bar module changes.
+
+## Network pill density adjustment (pending screenshot)
+
+The fixed 144px network pill still looked oversized compared with Waybar.
+Keep the 500 ms sampling and stable columns but narrow the text layout:
+6px icon-to-rates gap, 2px arrow/number/unit gaps, 10px arrow column,
+28px numeric column, and 27px unit column. Size the overall pill to
+the fixed intrinsic row width plus 14px (7px per side). Because rate
+column widths are explicitly set, changes in Kb/s, Mb/s or Gb/s do not
+resize the parent bar. Do not modify the collector or other modules.
