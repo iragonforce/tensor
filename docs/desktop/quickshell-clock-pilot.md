@@ -812,3 +812,31 @@ existing loading/missing icon initial fallback is retained. No
 changes to `WorkspaceApps.js`, `WorkspaceStrip.qml`, Waybar or
 Hyprland dispatch. Tests now explicitly reject 100% brightness/tint.
 Live rendering still needs testing on Tensor's Qt driver.
+
+## Workspace screenshot adjustment: phantom Steam and icon scale (Dec 9)
+
+The user compared GTK and Quickshell strips in a screenshot. Quickshell
+rendered a Steam logo on workspace 4 even though Steam was not open
+there. This was not a false assignment from the live toplevel query:
+`WorkspaceStrip.qml` deliberately fell back to the old
+`WorkspaceIcons.glyph(4)` whenever `apps.length === 0`, and that
+old static mapping was Steam. Now any workspace with zero detected
+application windows displays its numeric ID with subdued opacity,
+not an implied application icon. `WorkspaceIcons.js` retains only
+the create-workspace glyph. Hover and active selection continue to
+display ID and underline, respectively. `WorkspaceApps.js` still
+deduplicates live applications by Hyprland workspace and class.
+
+The actual application icons are enlarged from 18 to 21px (with a
+48px source request for good resampling), the dynamic workspace button
+width accounts for 21px icons, and Qt `MultiEffect` retains full
+desaturation (`saturation: -1.0`) with increased luminance contrast
+(`contrast: 0.65`). This is neutral high-contrast monochrome, not
+the previous full-white tint which erased detail on opaque backgrounds.
+It is intentionally not a binary-only shader, which could reduce
+recognizability of detailed app logos at 21px.
+
+Updated both workspace regression suites to reject old static app
+fallbacks and verify enlarged monochrome icons. Still pending live
+rendering and runtime QML validation; this phase does not touch
+window routing, the GTK strip, Waybar, or autostart.
