@@ -12,12 +12,20 @@ Rectangle {
     readonly property string upText: metrics.uploadText || (online ? "0 Kb/s" : "offline")
     readonly property string downText: metrics.downloadText || (online ? "0 Kb/s" : "offline")
 
-    // Reserve enough width for a high-throughput value before it occurs.
-    // The parent bar is right-anchored: allowing this width to follow text
-    // shifts every neighbouring indicator whenever Kb/s becomes Mb/s.
-    readonly property int rateColumnWidth: 122
-    implicitWidth: 184
+    // Fixed width prevents spikes from shifting neighbouring bar modules.
+    // A compact, stable pill: spacing is allocated between the arrow,
+    // numeric value and SI unit, not as blank space after the rate.
+    implicitWidth: 144
     implicitHeight: 42
+
+    function rateParts(text) {
+        const parsed = String(text || "").match(/^([0-9]+(?:\.[0-9]+)?)\s+([KMG]b\/s)$/);
+        return parsed ? { amount: parsed[1], unit: parsed[2] }
+                      : { amount: "—", unit: "" };
+    }
+
+    readonly property var uploadParts: rateParts(online ? upText : "")
+    readonly property var downloadParts: rateParts(online ? downText : "")
     radius: 16
     color: "#33BEBEBE"
     border.width: 1
@@ -260,29 +268,66 @@ Rectangle {
         }
 
         Column {
-            // Stable numerical alignment even across Kb/s, Mb/s, Gb/s,
-            // interface disconnects and rapid transfer-rate changes.
-            width: root.rateColumnWidth
-            spacing: 0
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignRight
-                elide: Text.ElideLeft
-                text: "↑ " + (root.online ? root.upText : "offline")
-                color: "#EAF4FF"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 10
-                font.bold: true
+            spacing: 1
+
+            Row {
+                spacing: 3
+                Text {
+                    width: 12
+                    text: "↑"
+                    color: "#EAF4FF"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+                Text {
+                    width: 42
+                    text: root.uploadParts.amount
+                    horizontalAlignment: Text.AlignRight
+                    color: "#EAF4FF"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+                Text {
+                    width: 31
+                    text: root.uploadParts.unit
+                    horizontalAlignment: Text.AlignLeft
+                    color: "#EAF4FF"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.bold: true
+                }
             }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignRight
-                elide: Text.ElideLeft
-                text: "↓ " + (root.online ? root.downText : "offline")
-                color: "#EAF4FF"
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 10
-                font.bold: true
+
+            Row {
+                spacing: 3
+                Text {
+                    width: 12
+                    text: "↓"
+                    color: "#EAF4FF"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+                Text {
+                    width: 42
+                    text: root.downloadParts.amount
+                    horizontalAlignment: Text.AlignRight
+                    color: "#EAF4FF"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.bold: true
+                }
+                Text {
+                    width: 31
+                    text: root.downloadParts.unit
+                    horizontalAlignment: Text.AlignLeft
+                    color: "#EAF4FF"
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 10
+                    font.bold: true
+                }
             }
         }
     }
