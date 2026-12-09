@@ -393,3 +393,31 @@ Quickshell loads without QML warnings, and the popup labels and ranks
 individual processes rather than `user@1000 [scope]`. A failure to
 attach must leave the existing unprivileged SSD monitor working; stop
 the opt-in tracer with `sudo systemctl stop tensor-ssd-vfs.service`.
+
+## Btrfs VFS filesystem ID mapping correction (pending live test)
+
+The privileged VFS tracer was confirmed working with thousands of PID
+sources and active filesystem IDs `33` and `57`. However, the
+unprivileged SSD collector looked up `os.stat(mount).st_dev` and obtained
+IDs `36` and `58` for the two mounted Btrfs paths. This caused both
+Top 5 VFS columns to remain empty even though the tracing snapshot
+included process entries for both SSDs.
+
+Fix: cache `findmnt --kernel --target MOUNT --noheadings --output MAJ:MIN`
+during the existing 30-second disk discovery, convert the kernel
+major/minor pair with `os.makedev`, and use that ID to join the VFS
+tracer's `s_dev` counter. For the observed mounts `0:33` and
+`0:57`, this yields IDs `33` and `57`, respectively.
+
+Do not invoke `findmnt` every 500 ms. If a mount cannot be verified,
+show no guessed VFS attribution for that drive. The physical SSD
+throughput and volume usage remain unchanged. No privileged tracer,
+popup QML, or user service unit modifications are required. Restart
+only `tensor-ssd-monitor.service` after installing the collector;
+leave `tensor-ssd-vfs.service` running to preserve its cumulative
+process history.
+
+Regression tests: `shared/tests/test_tensor_quickshell_ssd_mapping.py`
+checks both observed Btrfs ID mappings, nonzero major/minor conversion,
+failed lookup, correct per-disk ranking join, and no leakage from an
+unmatched filesystem.
