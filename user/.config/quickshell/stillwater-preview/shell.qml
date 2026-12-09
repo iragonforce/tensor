@@ -71,58 +71,64 @@ Scope {
                         anchors.margins: 22
                         spacing: 16
 
-                        Row {
+                        Item {
                             height: 34
                             width: parent.width
-                            spacing: 10
-                            Rectangle {
-                                width: 8; height: 8; radius: 4
+                            Row {
+                                anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: "#A8D8D2"
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "STILLWATER"
-                                color: "#EFF6FA"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 15
-                                font.bold: true
-                                font.letterSpacing: 1.5
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "v1.1 / Native material test"
-                                color: "#BBCDD8"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
-                            }
-                            Item { width: 1; height: 1 }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "No OS actions"
-                                color: "#BCD1D9"
-                                font.pixelSize: 11
-                                font.family: "JetBrainsMono Nerd Font"
-                            }
-                            Item { width: Math.max(0, 647 - 440); height: 1 }
-                            Rectangle {
-                                width: 30; height: 30; radius: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: closeHover.containsMouse ? "#54FFFFFF" : "#20FFFFFF"
-                                border.width: 1
-                                border.color: "#72FFFFFF"
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "×"
-                                    color: "#FFFFFF"
-                                    font.pixelSize: 20
+                                spacing: 10
+                                Rectangle {
+                                    width: 8; height: 8; radius: 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: "#A8D8D2"
                                 }
-                                MouseArea {
-                                    id: closeHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Qt.quit()
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "STILLWATER"
+                                    color: "#EFF6FA"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 15
+                                    font.bold: true
+                                    font.letterSpacing: 1.5
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "v1.1 / Native material test"
+                                    color: "#BBCDD8"
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 11
+                                }
+                            }
+                            Row {
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 10
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "No OS actions"
+                                    color: "#BCD1D9"
+                                    font.pixelSize: 11
+                                    font.family: "JetBrainsMono Nerd Font"
+                                }
+                                Rectangle {
+                                    width: 30; height: 30; radius: 10
+                                    color: closeHover.containsMouse ? "#54FFFFFF" : "#20FFFFFF"
+                                    border.width: 1
+                                    border.color: "#72FFFFFF"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "×"
+                                        color: "#FFFFFF"
+                                        font.pixelSize: 20
+                                    }
+                                    MouseArea {
+                                        id: closeHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Qt.quit()
+                                    }
                                 }
                             }
                         }
@@ -202,7 +208,7 @@ Scope {
                                     anchors.centerIn: parent
                                     spacing: 18
                                     Text {
-                                        text: "ETH  1.0 Gb/s"
+                                        text: "ETH  SAMPLE"
                                         color: "#E3F0F5"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
@@ -212,7 +218,7 @@ Scope {
                                         color: "#55DCEAF3"
                                     }
                                     Text {
-                                        text: "CPU  12%"
+                                        text: "CPU  SAMPLE"
                                         color: "#E3F0F5"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
@@ -222,7 +228,7 @@ Scope {
                                         color: "#55DCEAF3"
                                     }
                                     Text {
-                                        text: "14:28"
+                                        text: "DEMO"
                                         color: "#E3F0F5"
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
