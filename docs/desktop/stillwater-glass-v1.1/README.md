@@ -1,0 +1,67 @@
+# Stillwater Glass v1.1 — isolated desktop redesign
+
+Status: **baseline verified locally; implementation not deployed**  
+Branch: `test/stillwater-glass-v1.1` (branched from `main`)  
+Host: Tensor (Arch Linux, Hyprland)  
+Scope: Hyprland, hypridle/hyprlock, Quickshell, SwayNC, Walker; Waybar/Rofi remain available as existing components/fallbacks.
+
+## Design contract
+
+- Dark mode **only**.
+- Reference HTML preset: **clarity 40**, **refraction 100**, **reflection 100**, **blur 1 px**.
+- These are *design-control values*, **not** interchangeable Hyprland, QML, GTK, or shader parameters.
+- Aim for clear neutral optical glass with edge reflections/lensing, controlled tint and dynamic contrast; avoid opaque white frosting.
+- Keep informational content legible against black, white, colorful and moving backgrounds.
+- Motion should convey transitions and state, be interruptible, and respect reduced-motion settings.
+- Preserve existing keybindings, services, GPU-idle logic, notifications, launcher workflows, and authentication behavior.
+
+## Current repository coverage
+
+| Component | Tracked snapshot in `main` at branch creation | Live baseline |
+|---|---|---|
+| Hyprland | `user/.config/hypr/hyprland.lua` | local only (commit `a2f9a6b`) |
+| hypridle | `user/.config/hypr/hypridle.conf` | local only (`072589b`) |
+| hyprlock | `user/.config/hypr/hyprlock.conf` | local only (`71eea0e`) |
+| Quickshell | Not tracked in source-tree inventory | local only (`4518b5a`) |
+| SwayNC | `user/.config/swaync/config.json`, `style.css` | local only (`396afa2`) |
+| Walker | Theme/config not tracked in source-tree inventory; helper scripts tracked | local only (`27200c8`) |
+| Waybar | Config and stylesheet tracked | local only (`f756f91`) |
+| Rofi | Config and styles tracked | local only (`73a269f`) |
+
+The live baseline completed on **2026-12-09 at 19:32 UTC** and is stored privately on Tensor under:
+
+`~/.local/state/stillwater/baselines/20261209T193213Z-3340492/`
+
+Archive: `original-configs.tar.gz`  
+Archive SHA-256: `63c32ea4e0e4eb6c796b5b10d98087fb2e4fa4cbeed49be609714fa6cf17ea3e`  
+Rollback helper: `restore-component.sh`  
+All eight private Git component commits succeeded; Gitleaks scanned them; no live files changed, no services restarted, nothing pushed. **The local backup and commits are not on GitHub.** Preserve them on Tensor and do not publish the archive.
+
+## Git and ownership rules
+
+Per repository `AGENTS.md`, `iragonforce/ops` owns shared infrastructure and deployment assets; the `tensor` repository is mostly a **reviewed public snapshot**, not an auto-deployment source. `user/.config/hypr/hyprland.lua` and `user/.config/hypr/scripts/session-start.sh` are exceptions and are authoritative here. Do not overwrite live configuration or upstream `ops` changes automatically.
+
+- Never publish the private baseline archive or an entire unreviewed `~/.config` directory.
+- Before copying any live file into this **public** branch, review it for secrets, private paths, authentication state, and generated content. Stage exact paths only; run Gitleaks.
+- Match the live version, not the older GitHub copy, before proposing edits.
+- Keep changes in small, component-specific commits and list test evidence.
+- No `git push --force`, no deployment or service restart without the relevant validation.
+
+## Work sequence
+
+1. Reconcile local Git baseline against this branch and `ops`; review and commit only safe missing or changed source files, especially Quickshell and Walker.
+2. Implement compositing and reusable material tokens; verify actual live background refraction separately from browser CSS effects.
+3. Implement Quickshell shell surfaces; review keyboard controls, display layouts, and frame-time/GPU cost.
+4. Apply compatible material styling to SwayNC and Walker. Do not claim QML shaders or CSS backdrop filters are natively portable to GTK.
+5. Update hyprlock appearance while preserving hypridle's existing timing, media deferral, and standby functions.
+6. Validate stress cases (black/white/busy background, portrait/ultrawide, reduced motion) and record per-component revert commits.
+
+## Acceptance criteria
+
+- Dark-only glass stays visible on nearly-black and pure-white backdrops.
+- Each component uses the same hierarchy of clear/control/panel/lock materials.
+- Refraction/reflection claims correspond to effects actually observed on Wayland, not merely in the React concept.
+- No regression to existing Quickshell services, SwayNC notifications, Walker commands, GPU-lease/visual standby flow, or lock security.
+- All changes are reversible: private archive + per-component branch commits + clear deploy/rollback procedure.
+
+See `material-tokens.json` for the initial cross-tool design contract. It is a specification, not a deployable configuration.
