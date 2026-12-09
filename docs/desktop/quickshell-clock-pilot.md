@@ -595,3 +595,52 @@ pinning, native workspace selections, primary-monitor targeting,
 and QML/runtime warnings. The old Waybar and workspace-strip services
 must remain operational throughout testing. No backups; Git is the
 version history. Make permanent startup changes only at cutover.
+
+## Preview follow-up: tray, temperatures, and workspace visibility (pending live test)
+
+User screenshot (December 9): the preview correctly shows Bluetooth, audio, SSD,
+memory, CPU, network, and clock, but only a subset of workspace icons compared
+with the GTK strip above it. User also requested background application tray
+icons beside Bluetooth and temperatures for both CPU and GPU.
+
+- Add `components/TrayIndicator.qml` before Bluetooth in the right-side
+  preview. It observes `Quickshell.Services.SystemTray.SystemTray.items`
+  and uses the items' actual StatusNotifier icons. Left-click activates
+  apps, right-click opens their native context menu when available,
+  middle-click invokes secondary activation. Native menus require
+  `//@ pragma UseQApplication` at the top of `shell.qml`. Only apps
+  implementing the StatusNotifierItem protocol are displayed; ordinary
+  background processes without a tray item do not get invented icons.
+- Show the CPU temperature from the already tracked `k10temp` readout
+  alongside the CPU usage percentage without adding any new CPU polling.
+- Add a distinct RTX 5070 `GpuIndicator.qml` near CPU with temperature
+  and utilization in the pill and VRAM information on hover. The existing
+  unprivileged CPU/RAM collector now queries `nvidia-smi` every five
+  seconds, but **only if** `hyprctl -j monitors` verifies that at least
+  one Hyprland monitor has DPMS enabled and is not disabled. If the
+  display state cannot be verified, the GPU poll is skipped. This avoids
+  deliberately preventing the GPU reclamation/visual standby lifecycle
+  from completing. The fallback state is explicit, not a fabricated 0°C.
+- For the native `WorkspaceStrip.qml`, do not filter workspace visibility
+  solely via `ws.toplevels.count`: on this Hyprland 0.57/Quickshell 0.3.2
+  combination that can drop otherwise existing workspaces. Show all
+  enumerated positive-ID workspaces on DP-5. Refresh workspace/monitor
+  and toplevel data after a debounced Hyprland socket event. Add a
+  restrained selected-workspace underline. Existing saved workspace order,
+  Lua focus dispatch and GTK backup strip remain unchanged.
+- Add three regression tests for the NVIDIA standby guard:
+  standby skips nvidia-smi, awake displays permit a valid temperature
+  query, and unavailable Hyprland state fails closed.
+- All changes remain confined to the preview branch. No Waybar removal,
+  GTK strip shutdown, Hyprland autostart, session service enablement,
+  backup copies, or permanent system settings. The GPU module is preview
+  monitoring only, not an alternative to the GPU lease manager.
+
+Acceptance: fetch all pinned revisions, run system Python tests, install
+the QML and revised user collector, restart only
+`tensor-system-monitor.service`, then manually `capture bar`.
+Confirm app tray icons next to Bluetooth (where available), CPU die
+temperature displayed with CPU%, GPU die temperature + utilization
+without GPU wake during DPMS standby, and workspace icon parity with
+the older GTK strip. Inspect runtime console for QML warnings or
+duplicate StatusNotifier watchers before considering Waybar cutover.
