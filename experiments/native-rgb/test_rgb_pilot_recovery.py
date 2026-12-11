@@ -43,13 +43,15 @@ class MockRecoveryTest(unittest.TestCase):
             [sys.executable, "-c", "import time; time.sleep(10)"])
         guardian.make_mock_journal(self.lease, self.owner.pid, 3,
                                    "test-lease-session-001")
+        snapshot_devices = {name: {
+            "mode": "Rain" if name.startswith("ram_") else "Direct",
+            "colors": [[0, 0, 0] for _ in range(n)]
+        } for name, n in executor.LED_COUNTS.items()}
+        snapshot_devices["ram_0x19"]["colors"][0] = [12, 34, 56]
         guardian.journal_write(self.snapshot, {
             "format": 1, "session": "test-lease-session-001",
             "captured_monotonic_ns": time.monotonic_ns(),
-            "devices": {name: {
-                "mode": "Rain" if name.startswith("ram_") else "Direct",
-                "colors": [[0, 0, 0] for _ in range(n)]
-            } for name, n in executor.LED_COUNTS.items()}
+            "devices": snapshot_devices
         })
         guardian.journal_write(self.host, {
             "format": 1, "session": "test-lease-session-001",
@@ -93,6 +95,7 @@ class MockRecoveryTest(unittest.TestCase):
         self.assertEqual(actual["cooling_owner"], "OpenLinkHub")
         self.assertEqual(actual["restored_modes"]["ram_0x19"], "Rain")
         self.assertEqual(actual["restored_modes"]["ram_0x1b"], "Rain")
+        self.assertEqual(actual["restored_colors"]["ram_0x19"][0], [12, 34, 56])
         self.assertEqual(guardian.journal_read(self.lease)["phase"], "CLOSED")
 
     def test_crash_detected_then_recovered_in_separate_process(self):
