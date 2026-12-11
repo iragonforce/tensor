@@ -348,6 +348,7 @@
 !user/.config/quickshell/tensor/scripts/ssd-status.py
 !user/.config/quickshell/tensor/scripts/network-status.py
 !user/.config/quickshell/tensor/scripts/system-status.py
+!user/.config/quickshell/tensor/scripts/normalize-workspace-icons.py
 !user/.config/quickshell/tensor/scripts/ssd-vfs-trace.bt
 !user/.config/quickshell/tensor/scripts/ssd-vfs-collector.py
 # Runtime-only SSD monitoring service for the Quickshell pilot
@@ -358,3 +359,4 @@
 !user/.config/systemd/user/tensor-system-monitor.service
 !user/.local/bin/bar
 !docs/desktop/quickshell-clock-pilot.md
+!docs/desktop/quickshell-workspace-icon-normalization-plan.md
