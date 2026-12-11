@@ -100,10 +100,10 @@ def check_hubs(payload):
     return issues
 
 
-def unit_state(*args):
+def unit_state(name, *args):
     try:
         result = subprocess.run(
-            ["systemctl", *args, "show", "--property=ActiveState",
+            ["systemctl", *args, "show", name, "--property=ActiveState",
              "--property=Restart", "--property=PartOf", "--property=Requires",
              "--property=FragmentPath", "--no-pager"],
             check=True, text=True, capture_output=True, timeout=5
@@ -141,7 +141,7 @@ def main():
         ("openlinkhub.service", ""),
     ):
         opts = ["--user"] if prefix else []
-        state = unit_state(*opts, name)
+        state = unit_state(name, *opts)
         if state is None:
             issues.append(f"cannot inspect unit {name}")
             continue
