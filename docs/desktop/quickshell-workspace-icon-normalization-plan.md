@@ -1,6 +1,10 @@
 # Quickshell workspace icon normalization — implementation plan
 
-Status: **design approved in conversation; not yet implemented or validated**.
+Status: **initial implementation committed to preview branch; not yet tested live on Tensor**.
+The CPU normalizer and QML badge integration are implemented. Automated tests
+for synthetic icon artwork pass in the development environment; the user's
+Qt/Quickshell rendering and real installed icons still require validation.
+No production cutover or Waybar/GTK change has occurred.
 Host: `tensor` (Arch / Hyprland 0.57, Quickshell 0.3.2).
 Preview branch: `feat/quickshell-clock-preview-20261208`.
 Scope: **only Quickshell center workspace app icons**. No Waybar/GTK
@@ -131,3 +135,35 @@ tests before installation. Stop the preview only for the install,
 then run `capture bar`; keep the existing GTK strip and Waybar as a
 comparison/reference. If normalized art fails for any app, render the
 existing grayscale icon inside the common tile rather than hiding it.
+
+## Initial implementation notes (December 10, 2026)
+
+- `scripts/normalize-workspace-icons.py` reads local installed desktop entries,
+  absolute SVG/PNG paths and icon theme candidates. A single CPU-only batch
+  process is initiated only when the unique set of DP-5 app identities and
+  candidates changes. It does not poll every 170ms Hyprland event.
+- Original icons are normalized to a transparent 96px RGBA image with at
+  most a 78px optical logo. Flat opaque outer backgrounds are removed only
+  when four corners/edges agree; otherwise preserve the logo as grayscale.
+  Transparent stroke-only icons are recolored near-white using their
+  alpha mask. Solid round icon plates are not forcibly flattened into
+  featureless white disks.
+- Normalized icons are content-addressed by source bytes, class and
+  renderer version, then written atomically beneath
+  `$XDG_CACHE_HOME/tensor-quickshell/workspace-icons` (or
+  `~/.cache/tensor-quickshell/workspace-icons`). Never commit vendor art.
+- `MonochromeAppIcon.qml` is now a consistent 28px dark translucent
+  badge with 7px rounded corners, a 1px hairline and a 26px smooth
+  mipmapped icon viewport. Original grayscale icons remain visible
+  when normalization is missing/slow or a file cannot be processed.
+- `WorkspaceStrip.qml` retains live Hyprland app membership, its 3-icon
+  cap, mouse-over workspace number and saved order, while sharing a single
+  QML `Process` for the whole icon batch. This follows Quickshell guidance
+  to avoid a process per widget.
+- Synthetic Pillow tests cover alpha holes, flat opaque backgrounds,
+  nonuniform fallback, a transparent stroke mask, cache reuse, missing
+  sources and SVG rendering when `rsvg-convert` is present.
+- Still outstanding: on-host QML preview and screenshot comparison
+  against user-installed Ghostty, ChatGPT, Proton Mail, Wallpaper Engine
+  and Steam icons. Tune specific variants only if one app fails the
+  objective recognizability/optical-size tests.
