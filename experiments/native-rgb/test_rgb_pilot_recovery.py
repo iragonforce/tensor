@@ -138,10 +138,20 @@ class MockRecoveryTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertEqual(executor.read_private(self.host)["completed_steps"], [])
 
-    def test_bad_or_stale_snapshot_fails_closed(self):
+    def test_snapshot_freshness_is_admission_only(self):
         self.guardian_request_on_crash()
         data = executor.read_private(self.snapshot)
         data["captured_monotonic_ns"] = time.monotonic_ns() - 31_000_000_000
+        guardian.journal_write(self.snapshot, data)
+        with self.assertRaises(executor.RecoveryError):
+            executor.validate_snapshot(data, "test-lease-session-001", admission=True)
+        self.assertEqual(self.run_executor().returncode, 0)
+        self.assert_restored()
+
+    def test_bad_or_future_snapshot_fails_closed(self):
+        self.guardian_request_on_crash()
+        data = executor.read_private(self.snapshot)
+        data["captured_monotonic_ns"] = time.monotonic_ns() + 31_000_000_000
         guardian.journal_write(self.snapshot, data)
         self.assertEqual(self.run_executor().returncode, 2)
         data["captured_monotonic_ns"] = time.monotonic_ns()
