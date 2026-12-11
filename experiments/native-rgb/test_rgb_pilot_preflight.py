@@ -28,10 +28,22 @@ class PilotPreflightTest(unittest.TestCase):
         items[1]["location"] = "I2C /dev/i2c-8, address 0x1C"
         self.assertTrue(module.check_inventory(items))
 
-    def test_reject_duplicate_ram_and_wrong_mode(self):
+    def test_reject_duplicate_ram(self):
         items = inventory()
         items[1]["location"] = items[0]["location"]
-        items[1]["mode"] = "Rainbow"
+        self.assertTrue(module.check_inventory(items))
+
+    def test_rain_is_valid_original_mode(self):
+        items = inventory()
+        items[0]["mode"] = "Rain"
+        items[1]["mode"] = "Rain"
+        self.assertEqual(module.check_inventory(items), [])
+
+    def test_missing_mode_is_blocked(self):
+        items = inventory()
+        items[0]["mode"] = ""
+        self.assertTrue(module.check_inventory(items))
+        items[0]["mode"] = None
         self.assertTrue(module.check_inventory(items))
 
     def test_reject_bad_gpu_or_board(self):

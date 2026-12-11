@@ -118,3 +118,19 @@ or outdated snapshots, or provoke concurrent lighting writes on wake.
 **without** changing services, profiles or device state. It cannot authorize
 live writes. An exclusive lease, pre-stop validated snapshot, independent
 timeout/crash restoration and tested handoff state machine are still required.
+
+## Live preflight correction: Rain is a restoration target
+
+The December 10 preflight found both Corsair DDR5 modules at 0x19/0x1B
+in OpenRGB's \`Rain\` effect. This is a legitimate existing mode, not a
+hardware mapping error and not a reason to force Direct in the running
+system. Preflight now requires readable mode metadata but does not require
+\`Direct\`; an actual hardware pilot would need to record this exact current
+mode in a fresh snapshot, exclusively stop the existing writer, and restore
+Rain afterwards.
+
+A pure Python \`rgb_handoff_model.py\` and fault-injection tests have been
+added to specify ordering of the guardian, standby exclusion, persistence,
+OpenRGB shutdown, single-frame writer, and rollback. This model performs NO
+host actions and is NOT a crash-safe executor. Real hardware gate stays
+blocked.

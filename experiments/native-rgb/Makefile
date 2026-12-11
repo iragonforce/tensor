@@ -30,7 +30,7 @@ $(BIN_DIR)/rgb_ddr5_linux_enabled.o: rgb_ddr5_linux.c rgb_ddr5_transport.h | $(B
 	$(CC) $(CFLAGS) -DTENSOR_NATIVE_ENABLE_HARDWARE_WRITES -c -o $@ rgb_ddr5_linux.c
 
 check: $(BIN_DIR)/test-rgb-engine $(BIN_DIR)/rgb-sim $(BIN_DIR)/test-ddr5-packet $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/test-ddr5-transport $(BIN_DIR)/rgb_ddr5_linux_enabled.o
-	python3 -m unittest discover -s . -p 'test_rgb_pilot_preflight.py' -v
+	python3 -m unittest discover -s . -p 'test_rgb_*.py' -v
 	./$(BIN_DIR)/test-ddr5-transport
 	./$(BIN_DIR)/test-ddr5-packet
 	./$(BIN_DIR)/rgb-ddr5-dryrun

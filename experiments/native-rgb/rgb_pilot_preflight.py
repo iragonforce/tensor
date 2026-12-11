@@ -41,8 +41,12 @@ def check_inventory(devices):
             seen.add(targets[0])
             if d.get("leds") != 10:
                 issues.append(f"RAM {targets[0]} has an unexpected LED count")
-            if d.get("mode") != "Direct":
-                issues.append(f"RAM {targets[0]} is not in Direct mode")
+            # Native SMBus frames have their own encoding; an existing hardware
+            # effect such as Rain is a restoration target, not a preflight
+            # blocker. A *future* exclusive-owner test must capture this mode.
+            mode = d.get("mode")
+            if not isinstance(mode, str) or not mode.strip():
+                issues.append(f"RAM {targets[0]} has no readable active mode")
         if seen != set(LOCATIONS):
             issues.append("RAM addresses are not exactly 0x19 and 0x1b")
 
@@ -173,7 +177,8 @@ def main():
         issues.extend(check_inventory(devices))
         for d in devices:
             if d["name"] == RAM:
-                print("RAM:", d["location"], "LEDs:", d["leds"], "mode:", d["mode"])
+                print("RAM:", d["location"], "LEDs:", d["leds"],
+                      "original mode to preserve:", d["mode"])
     except Exception as exc:
         issues.append("OpenRGB SDK readback failed: " + type(exc).__name__)
 
@@ -191,8 +196,9 @@ def main():
     try:
         snapshot = json.loads(snapshot_path.read_text())
         issues.extend(check_snapshot(snapshot))
-        print("Saved snapshot: format", snapshot.get("format"),
+        print("Saved reboot snapshot: format", snapshot.get("format"),
               "with", len(snapshot.get("native_devices", [])), "native devices")
+        print("NOTE: periodic reboot snapshot is NOT a fresh pilot rollback snapshot")
     except (OSError, ValueError, TypeError, AttributeError):
         issues.append("saved reboot RGB snapshot missing or unreadable")
     for name in ("Default", "Off"):
@@ -206,7 +212,8 @@ def main():
     else:
         print("PASS: baseline metadata matches the reviewed Tensor inventory.")
     print("\n=== HARDWARE WRITE GATE ===")
-    print("BLOCKED: no tested OpenRGB handoff, watchdog, or restoration executor yet.")
+    print("BLOCKED: no deployed exclusive-owner handoff, independent watchdog,")
+    print("         fresh pilot snapshot, or restoration executor yet.")
     print("No Linux I2C devices were opened. No profiles/services changed.")
     return 1 if issues else 0
 

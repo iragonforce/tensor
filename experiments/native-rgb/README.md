@@ -136,3 +136,34 @@ coordinate persistence/standby; have an *independent* auto-restore executor
 recover OpenRGB and its profiles on crash or timeout; test those transactions
 in a mock environment. Only then ask for explicit approval of a real RAM
 lighting pilot. The OpenLinkHub cooling controller must not be stopped.
+
+## Rain mode and the planned ownership handoff (2026-12-10)
+
+The live preflight found both Vengeance DDR5 sticks in **Rain**, not Direct.
+This is legitimate existing hardware lighting. The read-only preflight now
+accepts any readable active RAM mode and reports it as an **original mode to
+preserve and restore**. It does NOT change the RAM mode.
+
+\`rgb_handoff_model.py\` is an **offline simulation**, with fault injection
+tests. Its simulated sequence is:
+
+1. Capture and verify a **fresh** per-device snapshot (not just the existing
+   60-second periodic reboot snapshot).
+2. Arm a separate recovery watchdog BEFORE any service is stopped.
+3. Block concurrent visual standby, pause RGB persistence, stop OpenRGB.
+4. Issue one simulated exclusive native frame.
+5. Restore OpenRGB, original effect modes, persistence, then release guard.
+
+These steps are a design specification, not implemented commands. The
+simulator never opens files or devices, starts or stops services, acquires
+real locks, or transmits RGB frames. Its tests cannot demonstrate real crash
+recovery, service ordering, or actual hardware safety.
+
+\`\`\`sh
+python3 experiments/native-rgb/rgb_handoff_model.py
+python3 -m unittest discover -s experiments/native-rgb -p 'test_rgb_*.py' -v
+\`\`\`
+
+**Hardware writes remain blocked** until a separately supervised watchdog,
+exclusive ownership lease, live fresh-snapshot validation, service transition
+and full rollback are implemented and independently tested.

@@ -341,3 +341,5 @@
 !experiments/native-rgb/test_rgb_ddr5_transport.c
 !experiments/native-rgb/rgb_pilot_preflight.py
 !experiments/native-rgb/test_rgb_pilot_preflight.py
+!experiments/native-rgb/rgb_handoff_model.py
+!experiments/native-rgb/test_rgb_handoff_model.py
