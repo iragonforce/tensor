@@ -100,3 +100,39 @@ devices and the checkpoint service. Cooling remains owned by OpenLinkHub.
    without verified pump/fan failsafes.
 
 Plan: [native RGB driver extraction](../../docs/desktop/native-rgb-driver-plan.md).
+
+## Single-stick hardware pilot: preflight only
+
+Run on Tensor after pulling the branch:
+
+```sh
+~/.local/share/tensor-control/venv/bin/python experiments/native-rgb/rgb_pilot_preflight.py
+```
+
+This *read-only* preflight checks the exact RAM address mapping and current
+OpenRGB modes, `/dev/i2c-8` identity, whether the visual-standby marker is
+absent, whether OpenRGB and the RGB persistence service are active, whether
+OpenLinkHub still owns cooling, and whether a format-3 reboot snapshot and
+OpenRGB Default/Off profiles exist. It prints no device serials and never opens
+the kernel device node. The program **never authorizes writes**, even on PASS.
+
+The current service layout is not safe for an improvised takeover:
+
+- `tensor-rgb-persistence.service` requires and is part of
+  `openrgb.service`; its shutdown triggers a final state snapshot.
+- Every 60 seconds, that service reads both OpenRGB and OpenLinkHub state.
+- `visual-standby.py` may load the OpenRGB Off/Default profiles on a separate
+  system event and uses `tensor-visual-standby.lock` plus `rgb.lock`.
+- `openrgb.service` uses `Restart=on-failure` and runs
+  `openrgb-ready.py` when it starts; the latter may resize the ASUS
+  addressable header when it discovers zero LEDs.
+- Disabling OpenRGB temporarily also affects motherboard/GPU lighting.
+- RGB shutdown/order rules and `iragonforce/ops` deployment ownership must
+  be considered before a live pilot.
+
+Before any write-capable CLI is built: design a recoverable exclusive-owner
+lease using the existing two locks; take a fresh, validated state snapshot;
+coordinate persistence/standby; have an *independent* auto-restore executor
+recover OpenRGB and its profiles on crash or timeout; test those transactions
+in a mock environment. Only then ask for explicit approval of a real RAM
+lighting pilot. The OpenLinkHub cooling controller must not be stopped.

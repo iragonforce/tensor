@@ -103,3 +103,18 @@ Next engineering action: implement a **simulated** native C RGB engine (no devic
 - **Live test remains blocked** until an exclusive-openRGB handoff procedure
   is designed, with state recovery for GPU/motherboard/standby and a verified
   rollback. Running OpenRGB and this backend simultaneously is prohibited.
+
+## Next pilot blocker — service ownership, Dec 10
+
+Read-only inspection of the published Tensor service code established that
+`tensor-rgb-persistence.service` has `Requires=openrgb.service` and
+`PartOf=openrgb.service`, and a SIGTERM shutdown invokes `snapshot()` again.
+`visual-standby.py` independently controls OpenRGB Default/Off on enter/wake
+and holds a standby lock followed by `rgb.lock`. Consequently, merely
+stopping OpenRGB without coordinating those services could create incomplete
+or outdated snapshots, or provoke concurrent lighting writes on wake.
+
+`experiments/native-rgb/rgb_pilot_preflight.py` gathers current metadata
+**without** changing services, profiles or device state. It cannot authorize
+live writes. An exclusive lease, pre-stop validated snapshot, independent
+timeout/crash restoration and tested handoff state machine are still required.

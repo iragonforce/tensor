@@ -339,3 +339,5 @@
 !experiments/native-rgb/rgb_ddr5_transport.c
 !experiments/native-rgb/rgb_ddr5_linux.c
 !experiments/native-rgb/test_rgb_ddr5_transport.c
+!experiments/native-rgb/rgb_pilot_preflight.py
+!experiments/native-rgb/test_rgb_pilot_preflight.py
