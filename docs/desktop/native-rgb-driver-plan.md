@@ -192,3 +192,19 @@ Tests verify that a pending rollback succeeds even when the saved
 snapshot is over 30 seconds old. Before any real restoration adapter,
 this needs boot-id/session binding plus a guaranteed snapshot created
 under the original RGB owner and standby exclusion.
+
+## Stage 10 — transient user-manager recovery trial
+
+\`rgb_systemd_mock_trial.py --run-mock\` explicitly launches two
+randomized transient user services via \`systemd-run --user --wait --collect\`.
+It exercises owner death, automatic mock restoration and an injected
+recovery fault with \`Restart=on-failure\`. Per-session fixture files
+are private and disposable, and the test cleans up only the transient
+units it creates. Real active states of \`openrgb.service\`,
+\`tensor-rgb-persistence.service\` and \`openlinkhub.service\` are
+inspected before and after but are never modified.
+
+CI validates the test harness without executing systemd. Passing on-host
+tests will validate mock supervision by the user's actual systemd manager
+but does not authorize a native RGB writer or demonstrate recovery of
+real OpenRGB modes, persistence snapshots, or standby state.

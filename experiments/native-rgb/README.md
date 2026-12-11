@@ -269,3 +269,40 @@ worker under a *real* user manager, validate journal retention across
 manager restarts and create a separate reviewed recovery adapter that
 restores fresh OpenRGB snapshots without enabling a native writer.
 Until then the hardware-write gate remains **BLOCKED**.
+
+## Stage 10: opt-in transient systemd user-manager test
+
+\`rgb_systemd_mock_trial.py\` can test the mock guardian/supervisor
+against **Tensor's actual systemd user manager**, without changing existing
+service units. The action is explicit; without \`--run-mock\`, it only
+prints help. It refuses sudo/root and fails closed if the three existing
+OpenRGB/persistence/OpenLinkHub services are not active.
+
+\`\`\`sh
+python3 experiments/native-rgb/rgb_systemd_mock_trial.py --run-mock
+\`\`\`
+
+This test creates two uniquely named **transient**, non-installed
+\`tensor-rgb-mock-*.service\` instances and private, temporary JSON fixtures
+under \`XDG_RUNTIME_DIR\`. One tests disposable owner-process death; the
+second injects a mock recovery failure and tests \`Restart=on-failure\` with
+durable JSON checkpoint replay. The test itself kills **only** its own
+sleeping Python child and stops/resets **only** its own transient units
+during cleanup.
+
+Systemd sandboxing requests include \`PrivateDevices=yes\`,
+\`ProtectSystem=strict\`, \`NoNewPrivileges=yes\`, a single writable
+temporary fixture directory, and \`RestrictAddressFamilies=AF_UNIX\`.
+Some of these require unprivileged user namespaces. If the user manager
+does not support them, the trial fails instead of removing protections.
+
+No service dependency or systemd unit is persistently installed or enabled.
+Actual RGB/persistence/OLH active state is checked both before and after.
+The supervisor still operates **only on synthetic fixture data**; the
+native SMBus write backend remains disabled. This is a test of the
+independent process lifecycle and mock recovery dispatch **not** of
+actual OpenRGB restoration, visual-standby blocking, boot recovery, or
+hardware exclusivity.
+
+The trial is opt-in. Its CI regression tests only inspect constructed
+commands/fixtures with mocks and never call real systemd.

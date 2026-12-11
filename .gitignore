@@ -350,3 +350,5 @@
 !experiments/native-rgb/rgb_pilot_supervisor.py
 !experiments/native-rgb/test_rgb_pilot_supervisor.py
 !experiments/native-rgb/mock-rgb-pilot-supervisor@.service
+!experiments/native-rgb/rgb_systemd_mock_trial.py
+!experiments/native-rgb/test_rgb_systemd_mock_trial.py
