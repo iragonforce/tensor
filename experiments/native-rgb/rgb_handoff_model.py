@@ -69,12 +69,12 @@ class SimulatedHost:
         if not self.persistence_running or not self.openrgb_running:
             raise PilotFault("baseline services must be active")
         try:
-            self.action("capture_and_verify_fresh_snapshot")
-            self.pilot_snapshot_verified = True
             self.action("arm_independent_watchdog")
             self.watchdog_armed = True
             self.action("block_visual_standby")
             self.standby_blocked = True
+            self.action("capture_and_verify_fresh_snapshot")
+            self.pilot_snapshot_verified = True
             self.action("stop_persistence")
             self.persistence_running = False
             self.action("stop_openrgb")

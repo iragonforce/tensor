@@ -47,6 +47,8 @@ class HandoffModelTest(unittest.TestCase):
         self.assert_safe(host)
         self.assertLess(host.operations.index("arm_independent_watchdog"),
                         host.operations.index("stop_openrgb"))
+        self.assertLess(host.operations.index("block_visual_standby"),
+                        host.operations.index("capture_and_verify_fresh_snapshot"))
         self.assertLess(host.operations.index("capture_and_verify_fresh_snapshot"),
                         host.operations.index("stop_persistence"))
         self.assertLess(host.operations.index("recovery_restore_modes"),

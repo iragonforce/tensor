@@ -130,7 +130,7 @@ mode in a fresh snapshot, exclusively stop the existing writer, and restore
 Rain afterwards.
 
 A pure Python \`rgb_handoff_model.py\` and fault-injection tests have been
-added to specify ordering of the guardian, standby exclusion, persistence,
+added to specify ordering of the guardian, standby exclusion before a fresh snapshot, persistence,
 OpenRGB shutdown, single-frame writer, and rollback. This model performs NO
 host actions and is NOT a crash-safe executor. Real hardware gate stays
 blocked.

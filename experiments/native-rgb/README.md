@@ -147,10 +147,10 @@ preserve and restore**. It does NOT change the RAM mode.
 \`rgb_handoff_model.py\` is an **offline simulation**, with fault injection
 tests. Its simulated sequence is:
 
-1. Capture and verify a **fresh** per-device snapshot (not just the existing
-   60-second periodic reboot snapshot).
-2. Arm a separate recovery watchdog BEFORE any service is stopped.
-3. Block concurrent visual standby, pause RGB persistence, stop OpenRGB.
+1. Arm a separate recovery watchdog before any service is stopped.
+2. Block concurrent visual standby, **then** capture and verify a fresh
+   per-device snapshot while the original RGB owner is still active.
+3. Pause RGB persistence and stop OpenRGB under the future exclusive lease.
 4. Issue one simulated exclusive native frame.
 5. Restore OpenRGB, original effect modes, persistence, then release guard.
 
