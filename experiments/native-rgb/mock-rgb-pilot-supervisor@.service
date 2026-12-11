@@ -1,0 +1,22 @@
+# MOCK-ONLY template: do not install or enable automatically.
+# The only commands invoked operate on private synthetic JSON fixtures.
+# Requires a pre-created 0700 directory and test fixture files.
+[Unit]
+Description=Tensor native RGB MOCK supervisor instance %i
+Documentation=https://github.com/iragonforce/tensor/tree/test/unified-rgb-20261209/experiments/native-rgb
+StartLimitIntervalSec=30s
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/python3 %h/tensor-rgb-test/experiments/native-rgb/rgb_pilot_supervisor.py --mock-lease %h/.local/state/tensor-control/native-rgb-mock/%i/lease.json --mock-snapshot %h/.local/state/tensor-control/native-rgb-mock/%i/snapshot.json --mock-host %h/.local/state/tensor-control/native-rgb-mock/%i/host.json
+Restart=on-failure
+RestartSec=1s
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=%h/.local/state/tensor-control/native-rgb-mock
+RestrictAddressFamilies=AF_UNIX
+
+# Deliberately no [Install], WantedBy, PartOf, Requires, BindsTo, or live recovery actions.
