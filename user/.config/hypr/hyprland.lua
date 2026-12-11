@@ -398,7 +398,31 @@ end)
 
 -- Print = region screenshot with grim + slurp.
 -- Screenshots are saved to ~/screenshots as "Screenshot YYYY-MM-DD at H.MM.SS AM.png".
-hl.bind("Print", hl.dsp.exec_cmd("bash -lc '$HOME/.local/bin/omasnap --capture-region'"))
+-- Single Print: Omasnap. Double Print (within 300 ms): OBS Studio.
+do
+    local taps = 0
+    local generation = 0
+
+    hl.bind("Print", function()
+        taps = taps + 1
+        generation = generation + 1
+        local current = generation
+
+        if taps >= 2 then
+            taps = 0
+            hl.dispatch(hl.dsp.exec_cmd(
+                "bash -lc '$HOME/.local/bin/tensor-obs-launch'"))
+            return
+        end
+
+        hl.timer(function()
+            if current ~= generation then return end
+            taps = 0
+            hl.dispatch(hl.dsp.exec_cmd(
+                "bash -lc '$HOME/.local/bin/omasnap --capture-region'"))
+        end, { timeout = 300, type = "oneshot" })
+    end)
+end
 
 -- BEGIN desktop-config modifier chords
 -- Order-independent modifier-only launchers.
