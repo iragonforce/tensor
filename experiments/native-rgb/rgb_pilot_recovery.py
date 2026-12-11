@@ -2,7 +2,7 @@
 """Separate MOCK RGB restoration executor. JSON fixtures only, NEVER hardware.
 
 No systemctl/OpenRGB, HID, I2C, cooling, or service-control functionality.
-No --live option. It is not an operational recovery service.
+No production execution option. It is not an operational recovery service.
 """
 from __future__ import annotations
 
@@ -92,7 +92,9 @@ def complete(host: dict, devices: dict) -> bool:
             host["openrgb_running"] and host["persistence_running"] and
             not host["standby_blocked"] and
             host.get("restored_modes") ==
-            {name: item["mode"] for name, item in devices.items()})
+            {name: item["mode"] for name, item in devices.items()} and
+            host.get("restored_colors") ==
+            {name: item["colors"] for name, item in devices.items()})
 
 
 def apply_mock(host: dict, step: str, devices: dict) -> None:
@@ -106,6 +108,7 @@ def apply_mock(host: dict, step: str, devices: dict) -> None:
         if not host["openrgb_running"]:
             raise RecoveryError("mock OpenRGB unavailable")
         host["restored_modes"] = {name: data["mode"] for name, data in devices.items()}
+        host["restored_colors"] = {name: data["colors"] for name, data in devices.items()}
     elif step == "start_mock_persistence":
         if host.get("restored_modes") != {name: data["mode"] for name, data in devices.items()}:
             raise RecoveryError("mock modes have not been restored")
