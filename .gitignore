@@ -343,3 +343,5 @@
 !experiments/native-rgb/test_rgb_pilot_preflight.py
 !experiments/native-rgb/rgb_handoff_model.py
 !experiments/native-rgb/test_rgb_handoff_model.py
+!experiments/native-rgb/rgb_pilot_guardian.py
+!experiments/native-rgb/test_rgb_pilot_guardian.py

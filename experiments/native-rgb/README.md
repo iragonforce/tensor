@@ -167,3 +167,29 @@ python3 -m unittest discover -s experiments/native-rgb -p 'test_rgb_*.py' -v
 **Hardware writes remain blocked** until a separately supervised watchdog,
 exclusive ownership lease, live fresh-snapshot validation, service transition
 and full rollback are implemented and independently tested.
+
+## Stage 7: independent process guardian, mock recovery
+
+\`rgb_pilot_guardian.py\` is an actual independent Python process monitor.
+It validates a private (0700 directory, 0600 file) atomic journal and
+records \`RECOVERY_REQUESTED\` if the recorded owner process dies, its Linux
+PID/start-time identity changes, or its monotonic lease expires. The
+separate-process regression test kills its own disposable sleeping Python
+owner and confirms that the guardian still writes the recovery request.
+Additional tests cover normal close, timeout, PID reuse, symlink and
+permission rejection, and invalid state.
+
+**Recovery action is still a mock.** The guardian never runs systemctl,
+opens an I2C/HID device, restores RGB, interacts with OpenRGB, or changes
+cooling. It is not installed or supervised by systemd. Passing these tests
+proves failure detection in a short-lived independent test process, **not**
+reliable restoration of a real desktop service.
+
+\`\`\`sh
+make -C experiments/native-rgb check
+\`\`\`
+
+Next: add a separate systemd-supervised recovery executor with a
+fresh-snapshot protocol and dry-run restore verification. Test the executor
+using fake systemctl/OpenRGB backends and injected process failures before
+any real service migration or raw RGB frame.

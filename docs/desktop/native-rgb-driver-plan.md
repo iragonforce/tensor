@@ -134,3 +134,17 @@ added to specify ordering of the guardian, standby exclusion before a fresh snap
 OpenRGB shutdown, single-frame writer, and rollback. This model performs NO
 host actions and is NOT a crash-safe executor. Real hardware gate stays
 blocked.
+
+## Stage 7: process-exit and deadline guardian prototype
+
+\`experiments/native-rgb/rgb_pilot_guardian.py\` monitors the owning
+process's PID plus Linux start time and a monotonic lease deadline,
+persisted in a private atomic test journal. Its separate-process
+fault-injection tests kill a disposable owner process, verify a recovery
+request survives, and cover timeout, normal closure and invalid journals.
+
+This is **not** an operational recovery executor: it does not restart
+OpenRGB, restore Rain or protect against its own termination. No systemd
+supervision/rollback or live hardware access has been implemented.
+The next gate is a systemd-supervised independent recovery executor and
+fresh snapshot/restore integration with the live RGB services.
