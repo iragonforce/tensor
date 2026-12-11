@@ -15,6 +15,11 @@ Rectangle {
     property var entries: []
     property var savedOrder: []
     property bool ready: false
+    // Shared normalized artwork cache, refreshed only when the unique app
+    // set changes, not on every Hyprland raw event.
+    property var normalizedIcons: ({})
+    property string iconBatchSignature: ""
+    property string pendingIconBatch: ""
 
     implicitWidth: buttons.implicitWidth + 14
     implicitHeight: 42
@@ -60,6 +65,32 @@ Rectangle {
                 add(localPath);
         }
         return sources;
+    }
+
+    function scheduleIconNormalization() {
+        const unique = {};
+        for (const workspace of root.entries) {
+            for (const app of (workspace.apps || [])) {
+                if (!unique[app.key]) {
+                    unique[app.key] = {
+                        key: app.key,
+                        className: app.className,
+                        candidates: WorkspaceApps.candidates(app),
+                        sources: root.appIconSources(app)
+                    };
+                }
+            }
+        }
+        const keys = Object.keys(unique).sort();
+        if (keys.length === 0)
+            return;
+        const signature = JSON.stringify(keys.map(key => [key,
+            unique[key].candidates, unique[key].sources]));
+        if (signature === root.iconBatchSignature)
+            return;
+        root.iconBatchSignature = signature;
+        root.pendingIconBatch = JSON.stringify(keys.map(key => unique[key]));
+        iconBatchDelay.restart();
     }
 
     function nextFreeId() {
@@ -110,6 +141,53 @@ Rectangle {
             apps: WorkspaceApps.visibleApps(windows, ws.id, root.outputName)
         }));
         root.ready = true;
+        root.scheduleIconNormalization();
+    }
+
+    // One batch subprocess for all distinct apps, debounced and cached.
+    // A second process never starts while one is running.
+    Timer {
+        id: iconBatchDelay
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (!root.pendingIconBatch)
+                return;
+            if (iconNormalizer.running) {
+                restart();
+                return;
+            }
+            const batch = root.pendingIconBatch;
+            root.pendingIconBatch = "";
+            iconNormalizer.exec([
+                "/usr/bin/python3",
+                Quickshell.env("HOME") + "/.config/quickshell/tensor/scripts/normalize-workspace-icons.py",
+                "--batch-json", batch
+            ]);
+        }
+    }
+
+    Process {
+        id: iconNormalizer
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const parsed = JSON.parse(this.text);
+                    if (parsed.icons) {
+                        const next = Object.assign({}, root.normalizedIcons);
+                        for (const key of Object.keys(parsed.icons))
+                            next[key] = parsed.icons[key];
+                        root.normalizedIcons = next;
+                    }
+                } catch (error) {
+                    console.warn("Workspace icon normalization output:", error);
+                }
+            }
+        }
+        onExited: {
+            if (root.pendingIconBatch)
+                iconBatchDelay.restart();
+        }
     }
 
     Timer {
@@ -178,9 +256,9 @@ Rectangle {
                 readonly property var apps: workspace.apps || []
                 readonly property int appCount: apps.length
                 readonly property int shownCount: Math.min(appCount, 3)
-                // App icons are 25px; empty workspaces stay compact.
+                // Consistent 28px icon badges; empty workspaces stay compact.
                 width: appCount === 0 ? 37
-                    : Math.max(37, 14 + shownCount * 25
+                    : Math.max(37, 14 + shownCount * 28
                         + Math.max(0, shownCount - 1) * 3
                         + (appCount > 3 ? 23 : 0))
                 height: 34
@@ -224,9 +302,11 @@ Rectangle {
                             required property var modelData
                             iconSources: root.appIconSources(modelData)
                             appName: WorkspaceApps.displayName(modelData)
+                            normalizedInfo: root.normalizedIcons[modelData.key] || ({})
                             tint: workspaceButton.selected ? "#FFFFFF" : "#CEDBE7"
-                            width: 25
-                            height: 25
+                            selected: workspaceButton.selected
+                            width: 28
+                            height: 28
                         }
                     }
 
@@ -237,7 +317,7 @@ Rectangle {
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 10
                         font.bold: true
-                        height: 25
+                        height: 28
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
