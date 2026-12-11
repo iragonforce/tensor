@@ -320,3 +320,6 @@
 
 # Reviewed media routing setup and restoration notes
 !docs/desktop/2026-12-08-qubit-media-routing.md
+
+# Verified screenshot / OBS double-press helper
+!user/.local/bin/tensor-obs-launch
