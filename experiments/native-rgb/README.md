@@ -193,3 +193,41 @@ Next: add a separate systemd-supervised recovery executor with a
 fresh-snapshot protocol and dry-run restore verification. Test the executor
 using fake systemctl/OpenRGB backends and injected process failures before
 any real service migration or raw RGB frame.
+
+## Stage 8: independent mock recovery executor
+
+\`rgb_pilot_recovery.py\` is a **separate executable Python process**.
+It requires a guardian journal marked \`RECOVERY_REQUESTED\`, a private
+synthetic snapshot and private simulated host state. It validates
+session identity, a snapshot age of at most 30 seconds, RGB values and
+the expected 10/10/4/13 LED counts before acting on the mock host.
+
+The recovery steps (all **mock JSON changes**, not actual commands) are:
+
+1. Stop the simulated native RGB writer.
+2. Start simulated OpenRGB.
+3. Restore original simulated effects including Rain on both DDR5 sticks.
+4. Start simulated RGB persistence.
+5. Release simulated standby exclusion; only then close the journal.
+
+Progress is atomically checkpointed after each stage. A second invocation
+resumes at the next unfinished step, or returns \`ALREADY_RESTORED\` when
+done. An advisory lock prevents simultaneous mock executors. Fault
+injection covers failures after every checkpoint. Tests launch actual
+separate guardian and recovery subprocesses and kill a disposable
+sleeping owner to check the interface end to end.
+
+**Limitations:** The guardian records a request, and the tests dispatch
+the recovery subprocess. There is **no installed systemd supervisor,
+automatic live dispatch, fresh real OpenRGB snapshot, restoration of
+actual per-LED hardware state, or functioning service adapter**.
+The executor cannot run \`systemctl\`, access hardware or alter cooling.
+The two files are isolated experimental code; no live service is changed.
+
+\`\`\`sh
+python3 -m unittest discover -s experiments/native-rgb -p 'test_rgb_*.py' -v
+\`\`\`
+
+Next: add a narrowly scoped mock systemd supervisor/activation experiment,
+then separately build a real guarded recovery adapter and test it without
+enabling any native RGB writer.

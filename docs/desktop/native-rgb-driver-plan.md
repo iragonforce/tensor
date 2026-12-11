@@ -148,3 +148,20 @@ OpenRGB, restore Rain or protect against its own termination. No systemd
 supervision/rollback or live hardware access has been implemented.
 The next gate is a systemd-supervised independent recovery executor and
 fresh snapshot/restore integration with the live RGB services.
+
+## Stage 8 — executable MOCK rollback checkpoints
+
+The separate \`rgb_pilot_recovery.py\` consumes the guardian's private
+\`RECOVERY_REQUESTED\` test journal and validates a private synthetic
+snapshot, 30-second monotonic age, four device LED counts and matching
+session before applying simulated rollback steps. It checkpoints each
+step atomically and can resume after an injected executor interruption.
+An advisory lock refuses concurrent mock recovery attempts.
+
+Tests launch guardian and executor as separate processes after killing
+the disposable test owner, exercise lease expiry, failures at each
+checkpoint, stale or corrupt snapshots, session mismatch and recovery
+idempotence. The outputs mutate only temporary JSON fixtures. Real
+OpenRGB service control, persisted snapshots, independent systemd
+supervision, genuine per-LED restoration and hardware writes are STILL
+BLOCKED. OpenLinkHub and cooling remain completely untouched.
