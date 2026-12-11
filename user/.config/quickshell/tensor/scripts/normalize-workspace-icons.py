@@ -251,9 +251,25 @@ def normalize(im: Image.Image, class_name: str) -> tuple[Image.Image, str]:
                              (SIZE - cropped.height) // 2))
         return out, "mask"
 
-    bbox = im.getchannel("A").getbbox()
+    original_alpha = im.getchannel("A")
+    bbox = original_alpha.getbbox()
     if not bbox:
         raise ValueError("image is entirely transparent")
+    cropped_alpha = original_alpha.crop(bbox)
+    # A transparent stroke-only logo may safely be normalized as white ink.
+    # A solid round/square icon plate is not a logo mask: preserve its details.
+    has_exterior_transparency = original_alpha.getextrema()[0] < 32
+    coverage = sum(count for level, count in enumerate(cropped_alpha.histogram())
+                   if level >= 128) / (cropped_alpha.width * cropped_alpha.height)
+    if has_exterior_transparency and 0.015 <= coverage < 0.58:
+        cropped_alpha.thumbnail((OPTICAL, OPTICAL), Image.Resampling.LANCZOS)
+        foreground = Image.new("RGBA", cropped_alpha.size, (245, 248, 252, 255))
+        foreground.putalpha(cropped_alpha)
+        out = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+        out.alpha_composite(foreground,
+                            ((SIZE - cropped_alpha.width) // 2,
+                             (SIZE - cropped_alpha.height) // 2))
+        return out, "mask"
     trimmed = im.crop(bbox)
     gray = ImageOps.grayscale(trimmed.convert("RGB"))
     enhanced = ImageOps.autocontrast(gray, cutoff=1)
