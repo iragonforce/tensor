@@ -25,6 +25,11 @@ class WorkspaceAppsTests(unittest.TestCase):
         self.assertIn("WorkspaceApps.cachedGameIconPaths(", source)
         self.assertIn("if (!game)", source)
         self.assertIn("iconSources: root.appIconSources(modelData)", source)
+        self.assertIn("normalizedInfo: root.normalizedIcons[modelData.key]", source)
+        self.assertIn("root.scheduleIconNormalization();", source)
+        self.assertIn("iconBatchDelay", source)
+        self.assertIn("onStreamFinished:", source)
+        self.assertIn("normalize-workspace-icons.py", source)
 
     def test_icons_are_monochrome_and_retry_sources(self):
         source = ICON.read_text()
@@ -32,14 +37,18 @@ class WorkspaceAppsTests(unittest.TestCase):
         self.assertIn("MultiEffect {", source)
         self.assertIn("saturation: -1.0", source)
         self.assertIn("contrast: 0.65", source)
+        self.assertIn("normalizedInfo", source)
+        self.assertIn("width: 26", source)
+        self.assertIn("mipmap: true", source)
+        self.assertIn("radius: 7", source)
         self.assertNotIn("brightness: 1.0", source)
         self.assertNotIn("colorization: 1.0", source)
         self.assertIn("sourceIndex++;", source)
         self.assertIn("onIconSourcesChanged: sourceIndex = 0", source)
         self.assertIn("sourceIcon.status !== Image.Ready", source)
-        self.assertIn("width: 25", source)
-        self.assertIn("height: 25", source)
-        self.assertIn("scale: 1.07", source)
+        self.assertIn("width: 28", source)
+        self.assertIn("height: 28", source)
+        self.assertNotIn("scale: 1.07", source)
 
     def test_workspace_interactions_and_honest_empty_state(self):
         source = STRIP.read_text()
@@ -48,7 +57,7 @@ class WorkspaceAppsTests(unittest.TestCase):
         self.assertIn("workspaceButton.appCount === 0", source)
         self.assertIn("text: String(workspaceButton.workspace.id)", source)
         self.assertIn("WorkspaceIcons.add", source)
-        self.assertIn("shownCount * 25", source)
+        self.assertIn("shownCount * 28", source)
         self.assertIn("workspaceButton.apps.slice(0, 3)", source)
         self.assertIn("workspaceButton.appCount - 3", source)
 
