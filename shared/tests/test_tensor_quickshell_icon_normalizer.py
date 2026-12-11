@@ -48,6 +48,17 @@ class IconNormalizerTests(unittest.TestCase):
         self.assertLess(bbox[2], 96)
         self.assertEqual(out.getpixel((48, 48))[3], 0)
 
+    def test_transparent_stroke_logo_becomes_white_mask(self):
+        im = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.line((80, 80, 176, 176), fill=(30, 70, 190, 255), width=12)
+        out, mode = normalizer.normalize(im, "symbolic")
+        self.assertEqual(mode, "mask")
+        foreground = out.getpixel((48, 48))
+        self.assertGreater(foreground[0], 230)
+        self.assertGreater(foreground[3], 200)
+        self.assertEqual(out.getpixel((0, 0))[3], 0)
+
     def test_white_plate_removal_creates_neutral_logo(self):
         im = Image.new("RGBA", (256, 256), "white")
         d = ImageDraw.Draw(im)
