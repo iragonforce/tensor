@@ -15,6 +15,16 @@ The binding uses a Lua timer and an incrementing generation token to cancel the 
 
 **Scope:** Double-press **opens/focuses OBS**, but does **not** start/stop recording, choose between monitor and area capture, or control recording through OBS WebSocket. Those are separate features pending implementation. For whole-screen/window captures OBS can use PipeWire sources; an arbitrary rectangle requires an explicit crop workflow.
 
+## OBS recording profile (recommended; not yet machine-verified)
+
+The intended recording destination is `/home/iragonforce/screenshots` (the same folder used for Omasnap PNGs). The recommended **Recording Format** is **Hybrid MP4 (.mp4)**: a crash-resilient MP4 option with broad playback compatibility. For the RTX 5070, prefer **NVIDIA NVENC AV1** when supported by the playback/editing workflow, or **NVENC H.264** for wider compatibility. For high-quality local desktop captures, `CQP` with a CQ value around `18–20` is a reasonable starting point.
+
+Set these manually in **OBS → Settings → Output → Recording** (switch Output Mode to Advanced where needed). These values are **recommendations**, not a verified export of the live OBS profile. Do not claim they are installed until checked in OBS.
+
+Validation: perform a short recording and use **File → Show Recordings** to inspect its output path and extension.
+
+**Security:** OBS profile data under `~/.config/obs-studio/` can include service details and private settings. Do **not** publish an entire profile/configuration tree from Tensor to this public GitHub repository without explicit sanitization and review.
+
 ## Files
 
 - `user/.config/hypr/hyprland.lua`: the one binding for `Print`, with the single/double press handler.
