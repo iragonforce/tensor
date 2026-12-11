@@ -49,12 +49,21 @@ def read_private(path: Path) -> dict:
     return value
 
 
-def validate_snapshot(snapshot: dict, session: str) -> dict:
+def validate_snapshot(snapshot: dict, session: str, *, admission: bool = False) -> dict:
+    """A fresh snapshot is required at pilot admission, never age out rollback.
+
+    A later recovery must accept a matching protected snapshot even if more
+    than 30 seconds elapsed. Real recovery additionally needs boot/session
+    binding, not implemented here.
+    """
     if snapshot.get("session") != session:
         raise RecoveryError("snapshot session mismatch")
     stamp = snapshot.get("captured_monotonic_ns")
-    if type(stamp) is not int or not 0 <= time.monotonic_ns() - stamp <= SNAPSHOT_MAX_AGE_NS:
-        raise RecoveryError("mock snapshot is stale")
+    age_ns = time.monotonic_ns() - stamp if type(stamp) is int else -1
+    if age_ns < 0:
+        raise RecoveryError("invalid mock snapshot capture timestamp")
+    if admission and age_ns > SNAPSHOT_MAX_AGE_NS:
+        raise RecoveryError("snapshot too old for pilot admission")
     devices = snapshot.get("devices")
     if not isinstance(devices, dict) or set(devices) != set(LED_COUNTS):
         raise RecoveryError("mock snapshot device list mismatch")
