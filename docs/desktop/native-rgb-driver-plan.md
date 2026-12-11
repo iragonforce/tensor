@@ -181,3 +181,14 @@ It is NOT installed or enabled, and is strictly limited to mock JSON
 file operations. Real systemd supervision and genuine service
 recovery are pending, as are fresh on-host pilot snapshots, a
 standby-safe ownership handoff and any native DDR5 writes.
+
+### Snapshot lifetime correction
+
+A protected rollback snapshot must be fresh at the **handoff admission**,
+but must NOT expire during recovery. The mock executor now checks that the
+capture timestamp is valid and not from the future, and only an explicit
+\`admission=True\` validation rejects snapshots older than 30 seconds.
+Tests verify that a pending rollback succeeds even when the saved
+snapshot is over 30 seconds old. Before any real restoration adapter,
+this needs boot-id/session binding plus a guaranteed snapshot created
+under the original RGB owner and standby exclusion.

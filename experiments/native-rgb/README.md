@@ -199,8 +199,12 @@ any real service migration or raw RGB frame.
 \`rgb_pilot_recovery.py\` is a **separate executable Python process**.
 It requires a guardian journal marked \`RECOVERY_REQUESTED\`, a private
 synthetic snapshot and private simulated host state. It validates
-session identity, a snapshot age of at most 30 seconds, RGB values and
-the expected 10/10/4/13 LED counts before acting on the mock host.
+session identity, a valid capture timestamp, RGB values and the
+expected 10/10/4/13 LED counts before acting on the mock host.
+The 30-second **freshness** check applies when authorizing a new mock
+pilot, not when recovering from a crash: a session-bound rollback
+snapshot must remain usable after the lease deadline expires. Real
+cross-boot validation and recovery are not implemented.
 
 The recovery steps (all **mock JSON changes**, not actual commands) are:
 
