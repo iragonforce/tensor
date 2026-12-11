@@ -31,7 +31,7 @@ class SystemdMockTrialTest(unittest.TestCase):
         self.assertIn("--user", command)
         self.assertIn("--wait", command)
         self.assertIn("--collect", command)
-        self.assertIn("Restart=on-failure", command)
+        self.assertIn("--property=Restart=on-failure", command)
         self.assertIn("--property=PrivateDevices=yes", command)
         self.assertIn("--property=ProtectSystem=strict", command)
         self.assertIn("--property=NoNewPrivileges=yes", command)
