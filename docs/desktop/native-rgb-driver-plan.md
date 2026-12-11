@@ -165,3 +165,19 @@ idempotence. The outputs mutate only temporary JSON fixtures. Real
 OpenRGB service control, persisted snapshots, independent systemd
 supervision, genuine per-LED restoration and hardware writes are STILL
 BLOCKED. OpenLinkHub and cooling remain completely untouched.
+
+## Stage 9 — mock service supervisor
+
+\`rgb_pilot_supervisor.py\` dispatches \`rgb_pilot_guardian.py\` as one
+process and \`rgb_pilot_recovery.py\` as another once the guardian
+records a recovery request. Failures return nonzero; a restarted
+supervisor can recover from the durable journal. Regression tests kill
+an independent disposable owner, expire a lease, interrupt dispatch,
+inject a recovery checkpoint fault and verify idempotent restarts.
+
+A sample \`mock-rgb-pilot-supervisor@.service\` has
+\`Restart=on-failure\`, \`PrivateDevices=yes\` and no \`[Install]\`.
+It is NOT installed or enabled, and is strictly limited to mock JSON
+file operations. Real systemd supervision and genuine service
+recovery are pending, as are fresh on-host pilot snapshots, a
+standby-safe ownership handoff and any native DDR5 writes.

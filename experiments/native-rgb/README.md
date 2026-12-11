@@ -231,3 +231,37 @@ python3 -m unittest discover -s experiments/native-rgb -p 'test_rgb_*.py' -v
 Next: add a narrowly scoped mock systemd supervisor/activation experiment,
 then separately build a real guarded recovery adapter and test it without
 enabling any native RGB writer.
+
+## Stage 9: automatic MOCK recovery dispatch and systemd template
+
+\`rgb_pilot_supervisor.py\` runs **independently of the test owner**.
+It starts the separate guardian process, waits for owner failure or
+lease timeout, and then invokes the distinct mock recovery process.
+No one must manually trigger the second executable during its tests.
+
+A mock-only \`mock-rgb-pilot-supervisor@.service\` template illustrates
+\`Type=exec\` with \`Restart=on-failure\`, private devices, a limited
+writable fixture directory, and **no [Install] section**. It is neither
+installed nor started, and its command line contains *only* mock
+fixture paths. CI validates the template's safety-critical fields but
+**does not test a real systemd user manager**.
+
+The supervisor can be interrupted after the guardian records a request,
+or after a simulated restoration checkpoint. Starting another independent
+supervisor process finishes recovery using the durable journal. Tests also
+cover owner death, timeout, duplicate invocation and invalid mock states.
+
+\`\`\`sh
+make -C experiments/native-rgb check
+\`\`\`
+
+These tests verify independent **process dispatch** and durable mocked
+recovery. They do not demonstrate protection against a real session
+shutdown, machine reboot or supervisor crash. No OpenRGB/OLH services,
+RGB colours, fan/pump settings or kernel devices are changed.
+
+**Remaining gate:** independently systemd-supervise an isolated test
+worker under a *real* user manager, validate journal retention across
+manager restarts and create a separate reviewed recovery adapter that
+restores fresh OpenRGB snapshots without enabling a native writer.
+Until then the hardware-write gate remains **BLOCKED**.

@@ -347,3 +347,6 @@
 !experiments/native-rgb/test_rgb_pilot_guardian.py
 !experiments/native-rgb/rgb_pilot_recovery.py
 !experiments/native-rgb/test_rgb_pilot_recovery.py
+!experiments/native-rgb/rgb_pilot_supervisor.py
+!experiments/native-rgb/test_rgb_pilot_supervisor.py
+!experiments/native-rgb/mock-rgb-pilot-supervisor@.service
