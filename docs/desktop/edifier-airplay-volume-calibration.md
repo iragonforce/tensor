@@ -1,24 +1,20 @@
-# Edifier AirPlay volume calibration (proposed; not deployed)
+# Edifier AirPlay volume calibration and exact-zero mute
 
-## Scope and ownership
+## Status (December 12, 2026)
 
-This document records a **proposed** manual configuration for Tensor's Shairport Sync 5.6.3 (NQPTP 1.2.9 / `smi11`). The public `iragonforce/tensor` repository is a reviewed snapshot; `iragonforce/ops` owns shared infrastructure. **Do not auto-deploy from this repo.** Inspect live state and the authoritative private configuration before applying. Do not copy credentials or complete private configs into this public repository.
+**Calibration works; zero-volume mute is still broken in the live configuration.** This public repository contains a **proposed and unit-testable correction, not a deployed or end-to-end verified fix.** `iragonforce/ops` remains authoritative for infrastructure; never auto-deploy this public snapshot.
 
-## Evidence from December 12, 2026
+On Tensor:
+- Shairport Sync `5.6.3`, NQPTP `1.2.9`, PipeWire `1.6.12`.
+- AirPlay stream routes correctly to Edifier S/PDIF; Beyerdynamic remains the default desktop sink.
+- `mixer_type = "sink"` changes the PipeWire Edifier sink volume when the iPhone slider moves.
+- User reported the calibrated range was **much better**, but at iPhone 0% music remains audible.
+- MQTT reports `-144.00` when the iPhone requests silence; Shairport does not reliably reflect this as `Mute: yes` on the Edifier sink.
+- Do not treat `-144` as ordinary `-30` dB: the first is a separate mute event.
 
-- PipeWire 1.6.12, Shairport Sync 5.6.3, NQPTP 1.2.9, all running.
-- User service `shairport-sync`; system services `nqptp`, `avahi-daemon`.
-- Default desktop sink (Beyerdynamic): `alsa_output.usb-Generic_USB_Audio-00.HiFi__Speaker__sink`.
-- AirPlay sink (Edifier S/PDIF): `alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink`.
-- `pipewire.mixer_type = "sink"` causes the iPhone volume to modify the Edifier PipeWire sink volume.
-- With `volume_range_db` omitted and `volume_control_profile = "flat"`, iPhone volume changes mapped roughly between −90 dB and near 0 dB. The user observed levels around −48.15 dB at iPhone midpoint, and sound was nearly inaudible at low settings.
-- MQTT topic `shairport/tensor/edifier/volume` included `-144.00` (AirPlay mute) and non-mute volume changes; PipeWire stream remained correctly routed to Edifier.
-- The user requests a narrower, safe audible range: just above mute about **−63 dB**, midpoint about **−44 dB**, maximum at 100% iPhone slider **−25 dB**. At *exactly zero*, audio must be silent.
-- Neither the proposed limits nor zero-volume behavior after recalibration have been tested.
+## Verified preferred non-muted curve
 
-## Proposed Shairport configuration
-
-Retain existing AirPlay 2, output, MQTT, metadata, and general settings. Add/update **only** these keys in the existing `general` block:
+Retain the original `general` settings, including:
 
 ```ini
 volume_control_profile = "flat";
@@ -26,46 +22,42 @@ volume_range_db = 38;
 volume_max_db = -25.0;
 ```
 
-Keep these keys unchanged in the existing `pipewire` block:
+And retain the original `pipewire` settings:
 
 ```ini
 sink_target = "alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink";
 mixer_type = "sink";
 ```
 
-The intended non-muted dB range is **−63 through −25**, computed as `max − range = −25 − 38 = −63`. A flat midpoint is nominally `−44` dB. iPhone slider position is not guaranteed to map linearly in percent; measure actual readings. The AirPlay `−144 dB` event is a separate mute signal and should make **zero-volume playback silent** even if the system sink reports a nonzero volume percentage. Actual sink mute state and audible silence must be validated separately.
+Target endpoints: iPhone just above mute ~−63 dB; midpoint ~−44 dB; maximum ~−25 dB. Those are requested targets, not exact proven numerical readings. The curve changed user-perceived loudness for the better. Do **not** change those values while investigating zero-volume silence.
 
-Reference: https://github.com/mikebrady/shairport-sync/blob/master/scripts/shairport-sync.conf (upstream documents `volume_range_db`, `volume_max_db` and `volume_control_profile`).
+## Targeted zero-mute hook
 
-## Manual deployment requirements
+Shairport Sync supports a built-in `general.run_this_when_volume_is_set` event (see [upstream Events documentation](https://github.com/mikebrady/shairport-sync/blob/master/ADVANCED%20TOPICS/Events.md)). The configured command receives the raw AirPlay volume appended to its command string, and requires a **trailing space** after its command path. The upstream config describes `-144.0` as mute.
 
-1. Stop AirPlay playback. Lower the physical speaker level for the initial test.
-2. Inspect current live `/etc/shairport-sync.conf`, check its `general` and `pipewire` blocks, verify the correct Edifier sink, and preserve a permission-restricted rollback copy outside the public Git repository. Do **not** overwrite unrelated settings.
-3. Add `volume_max_db = -25.0;` and `volume_range_db = 38;` to the `general` block, retaining `volume_control_profile = "flat";` and the existing `pipewire` block. Note that `volume_max_db` requires a decimal point.
-4. Restart **only** the Shairport Sync user service (`systemctl --user restart shairport-sync`) and verify it is active. Do not restart PipeWire, NQPTP, Home Assistant, or Authentik for calibration.
-5. Reconnect iPhone AirPlay; test first at 0% (must be silent), then incrementally at low, midpoint, and maximum *only if safe*. Monitor `pactl get-sink-volume` and `pactl get-sink-mute` for the Edifier sink. Confirm Beyerdynamic remains default.
+This branch contains:
+- `user/.local/libexec/edifier-airplay-mute.py`: a minimal command-line handler to set **only** Edifier sink mute using `/usr/bin/pactl`; it never changes gain or routing. At `-144`, set mute to `1`; at `-30..0`, set mute to `0`; reject malformed values and non-finite numbers.
+- `tests/test_edifier_airplay_mute.py`: mocked `pactl` tests covering exact mute, unmute, malformed data, subprocess errors and timeout.
+- `scripts/diagnostics/airplay-audio-path.sh`: preexisting read-only complete signal-path diagnostic.
 
-If 0% remains audible or mapping exceeds the planned maximum, **stop playback**, restore the preserved configuration and restart the Shairport Sync user service. Do not attempt to fix by increasing PipeWire gain. Do not use speaker-volume writes above the previously established 25% assistant-driven testing limit.
+After reviewing and installing the Python helper to:
 
-## Read-only diagnostics
+`/home/iragonforce/.local/libexec/edifier-airplay-mute.py`
 
-Run the existing `scripts/diagnostics/airplay-audio-path.sh` script (review before executing) with iPhone playing through Edifier. It reports service state, selected non-secret configuration, streams, route, sink volume/mute, and MQTT volume messages. It must not change volume or restart services.
+the proposed addition **inside the existing `general` block** is:
 
-Or sample sink state directly:
-
-```bash
-sink='alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink'
-pactl get-sink-volume "$sink"
-pactl get-sink-mute "$sink"
-pactl get-default-sink
+```ini
+run_this_when_volume_is_set = "/usr/bin/python3 /home/iragonforce/.local/libexec/edifier-airplay-mute.py ";
 ```
 
-## Open verification
+**The final space immediately before the closing quote matters.** Do not add another event service or MQTT listener unless the built-in hook is found inadequate.
 
-- Does iPhone **0%** produce silence even if PipeWire does not indicate `Mute: yes`?
-- Does the lowest non-muted AirPlay setting produce approximately −63 dB?
-- Is midpoint near −44 dB and maximum at or below −25 dB?
-- Does the Edifier stream continue to play, while Beyerdynamic remains the default?
-- Does MQTT/Home Assistant continue reporting playback?
+## Manual validation and rollback
 
-All remain **unverified** for this proposed calibration; record real outputs before considering this configuration a working snapshot.
+1. Stop iPhone playback and lower the physical speaker level. Verify the current live config and preserve a root-readable, permission-restricted local backup (not in public Git).
+2. Fetch and review the helper and its unit tests from a *pinned GitHub commit*, run the mock tests, and install the helper under the indicated user's home.
+3. Insert exactly one hook into the existing `general` section while preserving AirPlay, MQTT, PipeWire, `volume_range_db = 38`, `volume_max_db = -25.0`, and `mixer_type = "sink"`. Restart only the Shairport Sync **user** service.
+4. At iPhone 0%, `pactl get-sink-mute alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink` must report `yes` and Edifier must be silent. On a low nonzero iPhone level, it should report `no` and sound should return; Shairport should still adjust Edifier gain according to the calibrated curve. Beyerdynamic must stay the default. Do not jump to maximum volume as a test.
+5. If the hook fails, stop playback, restore the original `/etc/shairport-sync.conf` from the immediately preceding backup, restart the Shairport user service, and test the original behavior. Do not erase unrelated settings or stage private config in public Git.
+
+Do not claim successful muting merely because the config loads or because the helper's unit tests pass. The *user's* live iPhone playback verification is required. The old assistant-driven 25% sink volume testing limit remains applicable to any automated volume writes; this helper writes mute only.
