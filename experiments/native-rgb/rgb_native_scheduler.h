@@ -45,6 +45,11 @@ int tensor_rgb_scheduler_add_sink(tensor_rgb_scheduler *scheduler,
                                   unsigned max_fps, tensor_rgb_sink_write write,
                                   void *context);
 int tensor_rgb_scheduler_run(tensor_rgb_scheduler *scheduler);
+typedef struct {
+    const rgb_layout *layout;
+    const rgb_scene *scene;
+} tensor_rgb_scene_ctx;
+
 int tensor_rgb_scene_provider(void *context, uint64_t elapsed_ns,
                               rgb_pixel *pixels, size_t count);
 #endif
