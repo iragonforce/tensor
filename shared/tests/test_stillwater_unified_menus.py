@@ -51,6 +51,15 @@ class StillwaterMenusTests(unittest.TestCase):
                        "Gdk.KEY_Escape", "Gtk.main()"):
             self.assertIn(marker, audio)
 
+    def test_walker_blur_correction_is_version_guarded(self):
+        script = (ROOT / "scripts/deploy-stillwater-walker-blur.sh").read_text()
+        self.assertIn("require Walker >=2.17.2", script)
+        self.assertIn("require gtk4 >=4.24", script)
+        self.assertIn("preserve unknown Walker edits", script)
+        self.assertNotIn("systemctl", script)
+        self.assertNotIn("hyprctl", script)
+        self.assertNotIn("pkill", script)
+
     def test_deployment_guard_does_not_modify_other_desktop_services(self):
         script = (ROOT / "scripts/deploy-stillwater-menus.sh").read_text()
         self.assertIn("preserve unknown live edits", script)

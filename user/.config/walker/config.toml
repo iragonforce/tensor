@@ -1,4 +1,5 @@
 theme = "expanded"
+ext_background_effect_blur = true # Walker >=2.17.2; rounded region follows .box-wrapper on GTK >=4.24
 
 [providers.actions]
 runner = [

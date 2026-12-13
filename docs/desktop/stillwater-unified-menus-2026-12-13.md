@@ -17,7 +17,7 @@ These styles target Tensor's current Quickshell top bar visual hierarchy: dark n
 
 ## Limits
 
-GTK CSS cannot execute the existing Quickshell QML refraction shader; `backdrop-filter` would not be reliable here. True background blur comes from separately verified Hyprland layer rules; these files intentionally do not edit the live Hyprland Lua, Quickshell service or GPU capture pipeline. These styles render translucent rather than physically refractive material.
+GTK CSS cannot execute the existing Quickshell QML refraction shader; GTK 4.24+ supports `backdrop-filter: blur(20px)` together with the Wayland `ext-background-effect-v1` protocol, so Walker can explicitly request compositor blur behind its rounded box. This is version-dependent and still does **not** provide Quickshell prism/rim refraction. Older GTK/Walker releases need compatibility checks; these files intentionally do not edit the live Hyprland Lua, Quickshell service or GPU capture pipeline. These styles render translucent rather than physically refractive material.
 
 ## Before deployment
 
@@ -30,3 +30,9 @@ GTK CSS cannot execute the existing Quickshell QML refraction shader; `backdrop-
 No host-side changes are performed by committing this branch.
 
 Walker now explicitly selects the existing `expanded` theme through `theme = "expanded"`. Its prior `[providers.actions]` runner bindings are retained verbatim; existing `expanded/layout.xml` is included as a tested reference without changing the live layout. The hash-guarded deploy also checks Walker's existing `config.toml` preimage and refuses unknown edits.
+
+## 2026-12-13 — Walker blur correction
+
+Visual review of the installed GTK theme showed clear transparency without actual blur. The first attempt at a Hyprland Lua `hl.layer_rule({match={namespace="^walker$"}, blur=true})` returned `ok` but made no visible difference. Re-evaluation of GTK 4.24's `ext-background-effect-v1` showed that the client must explicitly request background blur. Walker v2.17.2 includes `ext_background_effect_blur=true` and uses the rounded `.box-wrapper` CSS radius. The staged fix sets that flag and `backdrop-filter: blur(20px)` on `.box-wrapper`. No Quickshell QML changes are involved, and the result must be observed in Walker on the host; do not claim it is equal to the prismatic Quickshell shader.
+
+Compatibility: `gtk4 >=4.24` and `Walker >=2.17.2` (older Walker versions can mishandle GTK blur). The dedicated installer checks those versions, validates the original or previously-staged file hashes, changes only the two Walker files, and does not restart a daemon or touch session start. Test by reopening Walker; if it runs as a persistent background service, restart it manually after verifying no other active launches. Existing `theme = expanded`, providers and shortcuts are unchanged.

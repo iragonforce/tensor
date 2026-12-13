@@ -1,6 +1,6 @@
-/* Stillwater | Walker: GTK4-compatible optical material.
-   GTK CSS provides translucent tint, rim, shadows and motion; it cannot
-   run Quickshell refraction shaders. Actual backdrop blur is compositor-owned. */
+/* Stillwater | Walker: GTK4.24+ requests compositor background blur via
+   backdrop-filter. Walker ext_background_effect_blur selects the rounded
+   .box-wrapper region. Quickshell prismatic refraction remains native QML. */
 * {
     font-family: "JetBrainsMono Nerd Font";
     color: #F1F6F8;
@@ -10,7 +10,8 @@ window, window.background, .window {
     background: transparent;
 }
 .box-wrapper {
-    background-color: rgba(16, 21, 29, 0.68);
+    backdrop-filter: blur(20px);
+    background-color: rgba(16, 21, 29, 0.54);
     background-image: linear-gradient(155deg,
         rgba(255, 255, 255, 0.13) 0%,
         rgba(255, 255, 255, 0.028) 18%,
