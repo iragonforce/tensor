@@ -56,7 +56,7 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 - [x] Verify two 10-LED RAM sticks at `/dev/i2c-8`, addresses `0x19` and `0x1B`; never touch SPD `0x51` or `0x53`.
 - [x] Implement own SMBus CRC-8 packet, Linux direct transport, and 20-LED native scheduler sink in `rgb_native_ram_cli.c`.
 - [x] Commit `try-native-ram.sh`: temporarily stop OpenRGB/RGB persistence, restore them automatically, and keep OpenLinkHub cooling active.
-- [ ] **REAL HARDWARE VALIDATION:** run a five-second yellow-to-green transition and visually confirm RAM lighting on BOTH sticks.
+- [ ] **REAL HARDWARE VALIDATION — PARTIAL / RESTORE BLOCKER:** native DDR5 pilot submitted 100 frames each to `0x19` and `0x1B`, with no transport errors; user observed **one RAM stick yellow after the trial**. This does not establish both sticks animated, and normal lighting restoration was not verified. Do not rerun until normal RGB state is restored and the exit path is fixed.
 - [ ] Record the actual physical outcome and correct driver/protocol details if the RAM does not respond.
 
 **M1 complete only when:** the physical RAM LEDs visibly respond to our native Linux I/O, not an SDK/bridge.
@@ -120,4 +120,4 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 4. Keep the device mapping and protocol notes in the repository.
 5. Return the single next Tensor command/observation, rather than proposing unrelated stages.
 
-**Immediate work item:** run `bash experiments/native-rgb/try-native-ram.sh` after `git pull --ff-only` and visually confirm two RAM sticks turn yellow/green; report output. Then tackle LINK and Commander Core fan RGB with direct USB/HID and independent safe cooling ownership, before returning to GPU/motherboard lighting.
+**Immediate work item:** restore the stuck yellow RAM LED state using the already-installed `rgb-default` utility while OpenRGB is active, then obtain visual confirmation; fix and verify the RAM pilot's state restoration before another hardware run. Then tackle LINK/Commander RGB and cooling ownership, ahead of GPU/motherboard lighting.
