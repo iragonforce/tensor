@@ -6,6 +6,7 @@
 **Repository:** iragonforce/tensor  
 **Branch:** test/unified-rgb-20261209  
 **Tensor worktree:** ~/tensor-rgb-test  
+**Priority: RAM → fan/AIO RGB → GPU and motherboard RGB → 146-LED scheduler → retire old services.**  
 **Goal:** direct control of **all 146 RGB LEDs, 15 logical zones**, from a self-owned native C implementation. OpenRGB/OpenLinkHub are protocol references and temporary fallback services, **not RGB runtime dependencies in the final design**.
 
 > Read this document at the beginning of every RGB session. Complete the first unfinished milestone and update its evidence. Do not introduce new mock-only “stages”, SDK bridges, UI features, or unrelated inputs in place of the hardware-driver work.
@@ -49,30 +50,18 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 
 ## 4. Ordered implementation milestones
 
-### M1 — First physically confirmed direct RGB hardware write
-**STATUS: IN PROGRESS.**
+### M1 — Direct RGB control of Corsair Vengeance DDR5 RAM (20 LEDs)
+**STATUS: IN PROGRESS — PRIORITY 1.**
 
-- [ ] Read exact native endpoints from Tensor Linux (device sysfs, udev, i2c adapter list, USB VID/PID/interfaces) without guessing bus numbers or issuing unsafe commands.
-- [x] Confirm ENE GPU RGB firmware and true bus/address: `/dev/i2c-11`, `0x67`, `AUMA0-E6K5-1107`, four decorative LEDs (reported directly by native I²C identification).
-- [x] Temporarily stop OpenRGB and RGB persistence, retain OpenLinkHub cooling, and report restoration after direct trial. User command completed without error. Verify service state again if any unexpected lighting/cooling behaviour occurs.
-- [ ] **VISUAL CONFIRMATION PENDING:** own I²C backend submitted 60 colour updates in the 5-second run and returned `restore=OK`, but user has not yet reported whether the four decorative LEDs visibly changed. Do not mark done until a colour change and restoration are observed. No TCP SDK/REST used for LED writes.
-- [ ] Record actual Linux device node, protocol details, permissions, before/after lighting and exact outcome.
+- [x] Verify two 10-LED RAM sticks at `/dev/i2c-8`, addresses `0x19` and `0x1B`; never touch SPD `0x51` or `0x53`.
+- [x] Implement own SMBus CRC-8 packet, Linux direct transport, and 20-LED native scheduler sink in `rgb_native_ram_cli.c`.
+- [x] Commit `try-native-ram.sh`: temporarily stop OpenRGB/RGB persistence, restore them automatically, and keep OpenLinkHub cooling active.
+- [ ] **REAL HARDWARE VALIDATION:** run a five-second yellow-to-green transition and visually confirm RAM lighting on BOTH sticks.
+- [ ] Record the actual physical outcome and correct driver/protocol details if the RAM does not respond.
 
-**Done =** actual hardware LEDs change through our own Linux I/O and revert safely. Compilation, a mock test, SDK success and simulated frames do not qualify.
-
-### M2 — All 37 non-Corsair LEDs under native drivers
-**STATUS: NOT STARTED.**
-
-- [ ] Both RAM sticks: 10 + 10 direct SMBus LEDs.
-- [ ] GPU: four decorative LEDs, including solving the earlier failure to change their colour.
-- [ ] ASUS motherboard and addressable header: identify the real interface(s) and implement all 13 LEDs (may need multiple native sinks).
-- [ ] Drive all 37 LEDs from a single shared scheduler timebase with measured packet cadence and no OpenRGB running during ownership.
-- [ ] Verify restoration, errors, standby and reboot-safe fallback.
-
-**Done =** each of 37 LEDs responds directly, no OpenRGB SDK or process handling the RGB packet.
-
-### M3 — Native Corsair USB/HID RGB, with cooling preserved
-**STATUS: NOT STARTED.**
+**M1 complete only when:** the physical RAM LEDs visibly respond to our native Linux I/O, not an SDK/bridge.
+### M2 — Native Corsair USB/HID RGB, with cooling preserved
+**STATUS: NEXT — PRIORITY 2, FANS AND AIO RGB.**
 
 - [ ] Extract real LINK and Commander USB report framing, endpoint IDs, LED ordering, chunking and protection behaviours from upstream source plus exact Tensor USB descriptors.
 - [ ] Implement RGB packet writers in C: 32 LINK + 77 Commander LEDs. No SDK/REST bridge.
@@ -81,6 +70,17 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 - [ ] Visually validate each Corsair controller and verify cooling telemetry and operation throughout the handoff.
 
 **Done =** all 109 Corsair RGB LEDs physically controlled through our direct HID path with safe, continuous ownership of all 11 cooling channels.
+
+### M3 — Finish all 37 non-Corsair RGB LEDs (RAM + ASUS GPU + motherboard)
+**STATUS: AFTER FAN RGB — PRIORITY 3.**
+
+- [ ] Both RAM sticks: reuse the direct SMBus RAM driver from M1.
+- [ ] GPU: four decorative LEDs; the previous ENE `0x67` direct test submitted 100 frames but visibly did NOT change lighting; investigate after RAM/fans.
+- [ ] ASUS motherboard and addressable header: identify the real interface(s) and implement all 13 LEDs (may need multiple native sinks).
+- [ ] Drive all 37 LEDs from a single shared scheduler timebase with measured packet cadence and no OpenRGB running during ownership.
+- [ ] Verify restoration, errors, standby and reboot-safe fallback.
+
+**Done =** each of 37 LEDs responds directly, no OpenRGB SDK or process handling the RGB packet.
 
 ### M4 — One stable 146-LED native scheduler/daemon
 **STATUS: NOT STARTED.**
@@ -120,4 +120,4 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 4. Keep the device mapping and protocol notes in the repository.
 5. Return the single next Tensor command/observation, rather than proposing unrelated stages.
 
-**Immediate work item:** pull the direct ENE register readback instrumentation and run the same short guarded direct RGB command; inspect `ENE AFTER: direct=... expected_first=... actual_first=... match=...`, observe whether LEDs respond, and diagnose the ENE direct-mode state versus hardware output. The prior native controller identity is VERIFIED, but GPU LED output is visually **NOT WORKING**. The next code step after visual confirmation is DDR5 native RGB sink; the 146-LED goal and Corsair cooling protections are unchanged.
+**Immediate work item:** run `bash experiments/native-rgb/try-native-ram.sh` after `git pull --ff-only` and visually confirm two RAM sticks turn yellow/green; report output. Then tackle LINK and Commander Core fan RGB with direct USB/HID and independent safe cooling ownership, before returning to GPU/motherboard lighting.
