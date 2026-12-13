@@ -41,12 +41,24 @@ static int rgb_server_running(void)
     close(fd);
     return alive;
 }
+typedef struct {
+    tensor_gpu *device;
+    rgb_pixel last_first_led;
+    int has_last;
+} gpu_sink_context;
+
 static int gpu_sink(void *ctx, const rgb_pixel *pixels, size_t count,
                     uint64_t elapsed_ns)
 {
     (void)elapsed_ns;
-    if (count != 4) return -1;
-    return tensor_gpu_frame(ctx,pixels);
+    gpu_sink_context *sink = ctx;
+    if (!sink || count != 4) return -1;
+    int rc = tensor_gpu_frame(sink->device, pixels);
+    if (!rc) {
+        sink->last_first_led = pixels[0];
+        sink->has_last = 1;
+    }
+    return rc;
 }
 static void help(void)
 {
@@ -102,6 +114,17 @@ int main(int argc, char **argv)
         tensor_gpu_close(&gpu);
         return 0;
     }
+    unsigned char original_direct = 0;
+    rgb_pixel original_color = {0};
+    rc = tensor_gpu_read_status(&gpu,&original_direct,&original_color);
+    if (rc) {
+        fprintf(stderr,"BLOCKED: ENE RGB register readback failed (%d)\n",rc);
+        tensor_gpu_close(&gpu);
+        return 2;
+    }
+    printf("ENE BEFORE: direct=%u first_led=%02X%02X%02X\n",
+           original_direct,original_color.red,original_color.green,
+           original_color.blue);
     rgb_scene scene={
         .effect=RGB_MORPH,
         .primary={255,255,0},.secondary={0,255,0},
@@ -110,9 +133,10 @@ int main(int argc, char **argv)
     };
     tensor_rgb_scheduler scheduler;
     tensor_rgb_scene_ctx source={.layout=&scheduler.layout,.scene=&scene};
+    gpu_sink_context sink = {.device=&gpu,.has_last=0};
     if (tensor_rgb_scheduler_init(&scheduler,tensor_rgb_scene_provider,&source) ||
         tensor_rgb_scheduler_add_sink(&scheduler,"asus-tuf-5070",20,4,20,
-                                      gpu_sink,&gpu)) {
+                                      gpu_sink,&sink)) {
         fputs("GPU scheduler configuration refused\n",stderr);
         tensor_gpu_close(&gpu);
         return 2;
@@ -127,6 +151,25 @@ int main(int argc, char **argv)
     rc=tensor_gpu_begin(&gpu);
     int running=-1;
     if (!rc) running=tensor_rgb_scheduler_run(&scheduler);
+    unsigned char observed_direct = 0;
+    rgb_pixel observed_color = {0};
+    int readback = rc ? rc :
+        tensor_gpu_read_status(&gpu,&observed_direct,&observed_color);
+    int matches = readback == 0 && sink.has_last &&
+                  observed_direct == 1 &&
+                  observed_color.red == sink.last_first_led.red &&
+                  observed_color.green == sink.last_first_led.green &&
+                  observed_color.blue == sink.last_first_led.blue;
+    if (!readback && sink.has_last) {
+        printf("ENE AFTER: direct=%u expected_first=%02X%02X%02X actual_first=%02X%02X%02X match=%s\n",
+               observed_direct,sink.last_first_led.red,
+               sink.last_first_led.green,sink.last_first_led.blue,
+               observed_color.red,observed_color.green,observed_color.blue,
+               matches?"YES":"NO");
+    } else {
+        printf("ENE READBACK ERROR: %d; submitted=%d\n",
+               readback,sink.has_last);
+    }
     int restored=tensor_gpu_end(&gpu);
     printf("DIRECT ENE GPU: frames=%llu dropped=%llu output=%llu"
            " restore=%s\n",
@@ -137,5 +180,8 @@ int main(int argc, char **argv)
     if (rc) fprintf(stderr,"Direct mode request failed: %d\n",rc);
     if (restored) fprintf(stderr,"GPU DIRECT MODE RESTORATION ERROR: %d\n",restored);
     tensor_gpu_close(&gpu);
-    return !rc && !running && !restored ? 0 : 1;
+    if (!matches)
+        fputs("WARNING: physical ENE registers did not confirm the requested RGB colour\n",
+              stderr);
+    return !rc && !running && !restored && matches ? 0 : 1;
 }
