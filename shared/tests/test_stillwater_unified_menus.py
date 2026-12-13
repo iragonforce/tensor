@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import unittest
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -31,6 +32,9 @@ class StillwaterMenusTests(unittest.TestCase):
         for cls in ("item-box", "item-text"):
             self.assertIn("." + cls, css)
         self.assertIn("child:selected .item-box", css)
+        config = tomllib.loads((ROOT / "user/.config/walker/config.toml").read_text())
+        self.assertEqual(config["theme"], "expanded")
+        self.assertEqual(config["providers"]["actions"]["runner"][0]["bind"], "Return")
 
     def test_swaync_toast_and_center_selectors(self):
         css = (ROOT / "user/.config/swaync/style.css").read_text()

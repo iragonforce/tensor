@@ -25,6 +25,7 @@ while IFS='|' read -r path approved; do
     echo "PASS $path"
 done <<'APPROVED'
 user/.config/walker/themes/expanded/style.css|569ad2dbb6306eb9d219c5d183db5dca75e5730a
+user/.config/walker/config.toml|50ff1c818027f219b116744825b6e011b978176c
 user/.config/swaync/style.css|8e27acdb5d778ca36f3c9330e778c03bcc7a23cd a4449ba16c7146957705fc7c702b03ea95ffaef2
 user/.config/hypr/scripts/audio-switcher.sh|83452604edeb2964a594ff80fd4f9ed6054e4199
 APPROVED
@@ -32,6 +33,7 @@ bash -n "$root/user/.config/hypr/scripts/audio-switcher.sh"
 python3 "$root/shared/tests/test_stillwater_unified_menus.py"
 echo "=== INSTALL STYLE ONLY ==="
 install -m 0644 "$root/user/.config/walker/themes/expanded/style.css" "$HOME/.config/walker/themes/expanded/style.css"
+install -m 0644 "$root/user/.config/walker/config.toml" "$HOME/.config/walker/config.toml"
 install -m 0644 "$root/user/.config/swaync/style.css" "$HOME/.config/swaync/style.css"
 install -m 0755 "$root/user/.config/hypr/scripts/audio-switcher.sh" "$HOME/.config/hypr/scripts/audio-switcher.sh"
 if command -v swaync-client >/dev/null 2>&1; then

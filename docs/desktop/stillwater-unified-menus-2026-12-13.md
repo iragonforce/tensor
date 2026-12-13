@@ -8,7 +8,7 @@ These styles target Tensor's current Quickshell top bar visual hierarchy: dark n
 
 | Surface | Tracked file | What changes | What remains |
 | --- | --- | --- | --- |
-| Walker | `user/.config/walker/themes/expanded/style.css` | translucent frame, highlighted edge, focus/search/selection | `layout.xml`, `config.toml`, provider commands and shortcut bindings |
+| Walker | `user/.config/walker/themes/expanded/style.css` and `user/.config/walker/config.toml` | translucent frame, highlighted edge, focus/search/selection | `layout.xml`, `config.toml`, provider commands and shortcut bindings |
 | Toast notifications | `user/.config/swaync/style.css` | compact translucent cards, legibility, hover/action states | notification daemon, action semantics, rules and timeouts |
 | Notification center | same SwayNC stylesheet | full-size glass panel, DND, clear button, card hierarchy | `config.json`, screen selection and widgets |
 | Backup GTK audio output chooser | `user/.config/hypr/scripts/audio-switcher.sh` | same translucent card and output tiles | exact sink IDs, stream moves, volume, SwAYOSD actions and keyboard shortcuts |
@@ -28,3 +28,5 @@ GTK CSS cannot execute the existing Quickshell QML refraction shader; `backdrop-
 - If a style fails, restore the corresponding exact previous Git blob; do not restart unrelated desktop services.
 
 No host-side changes are performed by committing this branch.
+
+Walker now explicitly selects the existing `expanded` theme through `theme = "expanded"`. Its prior `[providers.actions]` runner bindings are retained verbatim; existing `expanded/layout.xml` is included as a tested reference without changing the live layout. The hash-guarded deploy also checks Walker's existing `config.toml` preimage and refuses unknown edits.

@@ -1,0 +1,7 @@
+theme = "expanded"
+
+[providers.actions]
+runner = [
+  { action = "runterminal", default = true, bind = "Return" },
+  { action = "run", label = "Run silently", bind = "shift Return" },
+]
