@@ -35,6 +35,25 @@ No final LED write may pass through OpenRGB SDK TCP 6742, OpenLinkHub RGB SDK TC
 
 **Next immediate action:** run capture-tool inventory (no writes and no service changes), then select one Corsair LINK and one Commander Core bus/device for short targeted colour-change USB captures. Keep RAM state restoration incident documented but **do not attempt legacy profile repair**; proceed with native driver extraction.
 
+### Native Corsair USB/HID implementation — source-derived, now committed
+
+The previous capture of USB device 8 contained 894 packets from LINK, but the user did **not** change the lights during recording. That capture was useful for identifying the USB report envelope and routine telemetry, **not proof of RGB output**; do not request more blind captures.
+
+Read the OpenLinkHub device source directly: `src/devices/lsh/lsh.go`, `src/devices/cc/cc.go`, `src/common/common.go`, and `src/rgb/rgb.go` (GPL-3.0). The independent implementation is `experiments/native-rgb/rgb_corsair_native_hid.{c,h}`.
+
+**Exact wire framing in the new native C driver:**
+
+| Controller | VID:PID | HID report | Header | Max RGB packet fragment | LEDs / packets |
+| --- | --- | --- | --- | ---: | --- |
+| iCUE LINK System Hub | 1b1c:0c3f | 513 bytes | report ID 00, byte 1 = 00, byte 2 = 01, RGB opcode at bytes 3–4 = 06 00 | 508 bytes | 32 LEDs / 1 packet |
+| Commander Core | 1b1c:0c32 | 65 bytes | report ID 00, byte 1 = 08, RGB opcode at bytes 2–3 = 06 00 | 61 bytes | 77 LEDs / 4 packets |
+
+Logical RGB body is **little-endian (LED count x 3 + 2)** in two bytes; two reserved bytes; datatype `12 00`; then R-G-B triplets. For LINK: `62 00 00 00 12 00` plus 96 colour bytes. For Commander: `e9 00 00 00 12 00` plus 231 colour bytes, split 61+61+61+54. Subsequent HID report chunks use opcode `07 00`. Endpoint initialization, separated from colour frames, is software mode `01 03 00 02`, close RGB endpoint `05 01 01 22`, then open RGB endpoint `0d 00 22`; this also affects controller ownership, not a no-risk read.
+
+The library includes a **real Linux hidraw writer**: sysfs HID_ID allowlist, direct `open()`/`write()`/`poll()`/`read()`, bounded responses, and `tensor_corsair_rgb_sink` as a callback to the native 146-LED scheduler. This is independent of OpenLinkHub and OpenRGB. The inspect-only CLI `build/rgb-corsair-native --devices` and `--packet link|commander` prints devices and source-protocol packets without touching lighting or cooling; `make check` validates frames with GCC and Clang.
+
+**Status:** native RGB packet format and Linux direct writer **implemented and tested in CI; not physically executed**. The old OpenLinkHub currently controls the same USB devices and their cooling channels. Do **not** send those writes concurrently or switch hubs into software mode until verified safe cooling takeover/failsafe is established. Its normal `Stop()` code sends the hardware-mode command `01 03 00 01`, but that source alone does **not** prove all 11 fans/pump channels remain spinning safely in hardware mode. Next: identify actual `hidraw` nodes, validate cooling failover, then conduct a short monitored LINK-only direct RGB trial with automatic recovery; later do Commander and its AIO pump.
+
 ## 2. Verified physical LED layout
 
 | Offset | Device / logical zone | LEDs | Direct transport target |
@@ -134,4 +153,4 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 4. Keep the device mapping and protocol notes in the repository.
 5. Return the single next Tensor command/observation, rather than proposing unrelated stages.
 
-**Immediate work item:** pull repo and run `bash experiments/native-rgb/capture-hardware-traffic.sh inventory`, identify exact Corsair LINK/Commander USB addresses, then collect targeted 10-second USB RGB-change traces. Follow the protocol-capture-first section; do not repair legacy services or profiles. Keep fan/pump cooling supported throughout.
+**Immediate work item:** build and inspect native LINK/Commander HID driver using `make -C experiments/native-rgb build/rgb-corsair-native && experiments/native-rgb/build/rgb-corsair-native --devices`. Determine exact hidraw identities, then validate independent cooling failsafe and proceed to bounded physical LINK RGB test. No further blind USB captures or legacy profile repairs.
