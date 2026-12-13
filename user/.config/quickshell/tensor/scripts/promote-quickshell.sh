@@ -8,7 +8,7 @@ root="$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)"
 pinned="${2:?Pass the exact new baseline commit SHA}"
 old="c49dda79916946377e25ccf5e88d82a0345edfaf"
 [[ "$(git -C "$root" rev-parse HEAD)" == "$pinned" ]] || { echo "STOP: Checkout not at pinned baseline" >&2; exit 2; }
-git -C "$root" cat-file -e "$old^{commit}" || { echo "STOP: Historical Waybar Git commit missing; clone with --depth 2" >&2; exit 2; }
+git -C "$root" cat-file -e "$old^{commit}" || { echo "STOP: Historical Waybar commit missing; clone with sufficient Git history (depth 10)" >&2; exit 2; }
 [[ -n "${WAYLAND_DISPLAY:-}" ]] || { echo "STOP: Need a live Wayland graphical session" >&2; exit 2; }
 command -v qs >/dev/null && command -v hyprctl >/dev/null && command -v systemctl >/dev/null
 [[ -d "$HOME/.config/quickshell/tensor" ]] || { echo "STOP: Quickshell live config absent" >&2; exit 2; }
