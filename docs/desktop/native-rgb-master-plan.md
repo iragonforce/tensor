@@ -21,6 +21,18 @@ The renderer's provider interface must be general enough to accept future colour
 
 No final LED write may pass through OpenRGB SDK TCP 6742, OpenLinkHub RGB SDK TCP 6743, OpenLinkHub REST, or an OpenRGB-controlled bridge. Upstream source may be read for packet facts and attributed where appropriate.
 
+## Protocol-capture-first implementation method (confirmed 13 Dec 2026)
+
+**Do not repair or modify OpenRGB/OpenLinkHub profiles, services or current restoration helpers.** Existing applications are **temporary protocol oracles**: cause one deliberate colour change through the application, record the **actual kernel hardware transactions**, identify physical USB device address/endpoint or I2C bus/address/register, independently implement the matching packet in C, and verify visually without the application forwarding colour frames. After each confirmed native driver, transfer ownership and eventually stop the corresponding legacy app. The installed historical service `tensor-rgb-persistence.service` is not the final name: deploy a single **`rgb.service`** for the native scheduler once replacement is ready.
+
+- **Corsair fan/AIO RGB:** capture per-device USB URBs from OpenLinkHub with Linux `usbmon` / `tcpdump`; select the exact Bus/Device from `lsusb -d 1b1c:`, match HID endpoints, colour frames, chunking, device-identity commands, and observed safe command rates. Prefer pre/post known static colours. Tool: `bash experiments/native-rgb/capture-hardware-traffic.sh inventory`, followed by `usb BUS DEVICE 10`. Filter PCAP to the chosen USB address before sharing; bus-level captures can include other USB devices.
+- **Corsair DDR5 RAM / other SMBus RGB:** capture OpenRGB-generated SMBus `i2c:smbus_write`, `i2c:smbus_reply`, `i2c:smbus_result` kernel tracepoints and correlate the exact target bus/addresses, colour command/CRC and any required mode/init sequence. Tool: `bash experiments/native-rgb/capture-hardware-traffic.sh smbus 10`; filter the local output for i2c-8 RGB targets `0x19`/`0x1b`. Captures alone never guarantee LEDs physically changed.
+- **Implementation:** use the captured bytes **and upstream driver source** to implement native HID/SMBus transports, test packet equivalence, then physically validate while old RGB packet owner is released. No SDK/TCP/REST bridge in final daemon.
+- **Cooling:** OpenLinkHub owns **11 fan/pump cooling channels** and may share USB endpoints with lighting. The user permits stopping both apps, but we must **first establish real fan/pump hardware failsafe behavior or bring up a reliable independently owned cooling driver**. Until then, keep it running during capture. Never send competing raw HID writes, change fan curves or blindly shut off a controller that may control the AIO pump.
+- **Capture privacy:** raw USB captures remain local under `~/.local/state/tensor-native-rgb/captures` (0700); USB captures may contain unrelated bus traffic. Do not commit PCAP/trace data to public GitHub. Share only device-filtered data when possible.
+
+**Next immediate action:** run capture-tool inventory (no writes and no service changes), then select one Corsair LINK and one Commander Core bus/device for short targeted colour-change USB captures. Keep RAM state restoration incident documented but **do not attempt legacy profile repair**; proceed with native driver extraction.
+
 ## 2. Verified physical LED layout
 
 | Offset | Device / logical zone | LEDs | Direct transport target |
@@ -120,4 +132,4 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 4. Keep the device mapping and protocol notes in the repository.
 5. Return the single next Tensor command/observation, rather than proposing unrelated stages.
 
-**Immediate work item:** restore the stuck yellow RAM LED state using the already-installed `rgb-default` utility while OpenRGB is active, then obtain visual confirmation; fix and verify the RAM pilot's state restoration before another hardware run. Then tackle LINK/Commander RGB and cooling ownership, ahead of GPU/motherboard lighting.
+**Immediate work item:** pull repo and run `bash experiments/native-rgb/capture-hardware-traffic.sh inventory`, identify exact Corsair LINK/Commander USB addresses, then collect targeted 10-second USB RGB-change traces. Follow the protocol-capture-first section; do not repair legacy services or profiles. Keep fan/pump cooling supported throughout.
