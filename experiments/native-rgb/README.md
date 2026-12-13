@@ -610,3 +610,53 @@ profile identification and read-back of speed maps. A transient
 scratch-profile save that changes the original active profile's
 \`Path\` is NOT acceptable. The AIO pump and fans must remain under
 OpenLinkHub's existing speed control throughout.
+
+## Stage 16 — read-only on-disk original profiles and exact-byte backups
+
+The live 146-LED topology, 109 Corsair LED locations, and both active
+\`default\` profile names have been verified. Upstream OpenLinkHub
+\`ChangeDeviceProfile\` *writes the previous active profile and
+reapplies speed profiles*, and \`SaveUserProfile\` aliases the live
+\`DeviceProfile\` pointer while replacing its path. It is therefore
+unsafe to blindly enable OpenRGB integration on a user's active
+default profile or assume a profile switch is strictly RGB-only.
+
+Before any live trial, use \`rgb_olh_profile_backup.py\` to verify
+original **on-disk bytes** (not only the REST representation):
+
+\`\`\`sh
+# READ-ONLY: does not create files or write to any service
+python3 experiments/native-rgb/rgb_olh_profile_backup.py --audit
+
+# EXPLICIT OPT-IN: copy exact original JSON files into private user snapshots
+python3 experiments/native-rgb/rgb_olh_profile_backup.py --backup
+\`\`\`
+
+The audit checks that OpenRGB, persistence and OpenLinkHub are active;
+each hub matches its known serial suffix; the saved and live active
+profile paths agree; each original path points to a non-symlink
+\`database/profiles/<serial>.json\` or
+\`database/profiles/<serial>-<name>.json\`; each original JSON contains
+the expected serial, path, disabled integration/cluster flags and
+the **same cooling speed map** as the running service. Missing or
+unreadable original files are a hard stop: do not workaround by
+blindly enabling LEDs or disabling any cooling unit.
+
+\`--backup\` adds **no OpenLinkHub writes**. It creates a new random
+subdirectory under
+\`~/.local/state/tensor-control/olh-profile-safety/\`, with 0700
+directory permissions and 0600 exact-byte profile copies plus an
+fsynced SHA-256 manifest. This is independent durable source data for
+a future recovering service; it does not by itself restore profiles
+on a crash or authorize live fan writes. No existing user file is
+overwritten. Offline Python tests verify original bytes remain
+unchanged, backup permissions, SHA-256 tampering and malformed
+profiles. If the OpenLinkHub profile directory is not readable to
+the invoking user, report the error and stop; do not modify its
+ownership or permissions.
+
+Next: supervised, **restartable real REST recovery** which keeps the
+OpenLinkHub process and all 11 fan/pump speed channels in place, and
+a validated scratch-profile strategy that does not corrupt the
+original. The first physical trial is a short 30-FPS gradient with
+explicit authorization after safe rollback is in place.

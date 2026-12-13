@@ -348,3 +348,24 @@ active user profile, an external systemd recovery adapter must remain
 restarted independently of the animation client, and real speed
 settings must be rechecked on every handoff. Live fan writes remain
 BLOCKED. The nominal 146 LED layout is ready offline.
+
+## Stage 16 — exact original profile file audit, no mutations
+
+Source review confirms **both** LINK and Commander Core
+\`ChangeDeviceProfile\` save the old active profile to disk and
+reapply cooling profiles on switching. The \`SaveUserProfile\`
+methods assign the live \`DeviceProfile\` pointer to a local alias,
+then mutate its path before writing the temporary file.
+\`ProcessSetOpenRgbIntegration\` also immediately saves the
+currently active profile. Thus using the active \`default\` profile
+for a temporary test is unsafe.
+
+\`rgb_olh_profile_backup.py --audit\` checks current REST
+and exact original profile files using only read-only GET and
+filesystem reads. \`--backup\` optionally creates *new private
+copies* under the user’s state directory with file-level SHA-256
+and fsync, without changing OpenLinkHub or any hardware. Failure
+to find verified original profile bytes remains a BLOCK. This
+backup is a prerequisite, not the actual independent live rollback
+adapter. The current C unified executable remains read-only and
+offline only; both hub RGB integration flags remain disabled.
