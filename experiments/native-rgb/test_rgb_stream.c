@@ -100,9 +100,9 @@ static void test_render_and_parse(void)
 
     char *morph[] = {
         "rgb-stream", "--effect", "morph", "--speed", "1",
-        "--seconds", "1", "--fps", "60"
+        "--seconds", "1", "--fps", "60", "--brightness", "1"
     };
-    assert(parse_options(7, morph, &opt) == 0);
+    assert(parse_options((int)(sizeof(morph)/sizeof(morph[0])), morph, &opt) == 0);
     assert(opt.scene.effect == RGB_MORPH);
     assert(opt.scene.spatial_cycles == 0.0);
     rgb_pixel p[37] = {{0}};
