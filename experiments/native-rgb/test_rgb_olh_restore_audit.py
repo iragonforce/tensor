@@ -85,12 +85,11 @@ class RestoreAdmissionTest(unittest.TestCase):
                               return_value={"openlinkhub.service": "active",
                                             "openrgb.service": "active",
                                             "tensor-rgb-persistence.service": "active"}):
-                with patch.object(restore.os, "geteuid", return_value=1000):
-                    with patch.object(sys, "argv", [
-                        "rgb_olh_restore_audit.py", "--snapshot",
-                        str(self.snap), "--read-only"
-                    ]):
-                        self.assertEqual(restore.main(), 0)
+                with patch.object(sys, "argv", [
+                    "rgb_olh_restore_audit.py", "--snapshot",
+                    str(self.snap), "--read-only"
+                ]):
+                    self.assertEqual(restore.main(), 0)
         with patch.object(restore.plan, "read_live",
                           side_effect=AssertionError("should not GET")):
             with patch.object(sys, "argv", [
