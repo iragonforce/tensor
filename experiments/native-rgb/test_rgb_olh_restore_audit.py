@@ -42,7 +42,7 @@ class RestoreAdmissionTest(unittest.TestCase):
     def test_backed_up_file_corruption_is_rejected(self):
         first = self.snap / "hub-0.json"
         first.write_bytes(b"modified")
-        with self.assertRaises(backups.ProfileAuditError):
+        with self.assertRaises(restore.backups.ProfileAuditError):
             restore.validate_snapshot(self.snap, self.inventory)
 
     def test_change_live_cooling_map_is_rejected(self):
