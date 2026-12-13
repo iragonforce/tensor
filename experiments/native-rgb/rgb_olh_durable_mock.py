@@ -214,8 +214,10 @@ def apply(directory: Path, step: str) -> str:
         if lease["phase"] != "ARMED" or not owner_alive(lease) or \
            time.monotonic_ns() >= lease["deadline_ns"]:
             raise MockLeaseError("owner not permitted to mutate mock RGB")
-        if lease["pending"] is not None or step != STAGES[len(lease["steps"])]:
-            raise MockLeaseError("mock step out of order or uncommitted")
+        if (lease["pending"] is not None or
+                len(lease["steps"]) >= len(STAGES) or
+                step != STAGES[len(lease["steps"])]):
+            raise MockLeaseError("mock step out of order, complete or uncommitted")
         # Write intent before any state mutation, so recovery sees interrupted
         # work even if the operation fails before the checkpoint.
         lease["pending"] = step
