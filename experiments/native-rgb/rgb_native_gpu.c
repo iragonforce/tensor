@@ -162,6 +162,26 @@ int tensor_gpu_frame(tensor_gpu *dev, const rgb_pixel pixels[4])
     }
     return 0;
 }
+/* Read actual ENE state from the GPU controller, not socket/SDK
+ * acknowledgement. The SMBus register pointer writes are read selectors,
+ * not LED colour writes. R-B-G is ENE's native byte order. */
+int tensor_gpu_read_status(tensor_gpu *dev, unsigned char *direct,
+                           rgb_pixel *first_led)
+{
+    if (!dev || dev->fd < 0 || !direct || !first_led)
+        return -EINVAL;
+    int rc = reg_read(dev->fd, ENE_DIRECT, direct);
+    if (rc) return rc;
+    uint8_t r = 0, b = 0, g = 0;
+    rc = reg_read(dev->fd, ENE_DIRECT_COLORS, &r);
+    if (rc) return rc;
+    rc = reg_read(dev->fd, ENE_DIRECT_COLORS + 1u, &b);
+    if (rc) return rc;
+    rc = reg_read(dev->fd, ENE_DIRECT_COLORS + 2u, &g);
+    if (rc) return rc;
+    *first_led = (rgb_pixel){r, g, b};
+    return 0;
+}
 int tensor_gpu_end(tensor_gpu *dev)
 {
     if (!dev || dev->fd < 0) return -EINVAL;
