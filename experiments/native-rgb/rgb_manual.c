@@ -138,9 +138,15 @@ static int decode_device(const uint8_t *data, size_t n, unsigned int version,
         if (matrix_len) {
             uint32_t height = read32(&r);
             uint32_t width = read32(&r);
-            if ((uint64_t)height * (uint64_t)width != matrix_len)
+            uint64_t cells = (uint64_t)height * (uint64_t)width;
+            /* Upstream OpenRGB SDK encodes a matrix length as cell count.
+             * OpenLinkHub's target server v4 encodes its length in bytes,
+             * including the 8-byte dimensions header. Accept either
+             * explicitly, and always consume the same validated cells. */
+            if (!cells || cells > 4096 ||
+                (matrix_len != cells && matrix_len != 8u + 4u * cells))
                 return -1;
-            skip(&r, (size_t)matrix_len * 4);
+            skip(&r, (size_t)cells * 4);
         }
         if (version >= 4) {
             unsigned int segments = read16(&r);
