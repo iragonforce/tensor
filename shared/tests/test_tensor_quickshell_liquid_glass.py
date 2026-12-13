@@ -90,7 +90,7 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn('surfaceName: "right-group"', shell)
         self.assertEqual(shell.count('surfaceName: "right-group"'), 1)
         self.assertIn("implicitWidth: rightReadouts.implicitWidth + 12", shell)
-        self.assertIn("spacing: 3", shell)
+        self.assertIn("spacing: 2", shell)
         for name in ("TrayIndicator", "BluetoothIndicator", "AudioIndicator",
                      "SsdIndicator", "GpuIndicator", "NetworkIndicator", "Clock"):
             self.assertIn(name + " {", shell)
