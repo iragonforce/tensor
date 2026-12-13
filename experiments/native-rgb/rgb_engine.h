@@ -30,7 +30,9 @@ typedef enum {
     RGB_STATIC,
     RGB_RAINBOW,
     RGB_WAVE,
-    RGB_BREATHE
+    RGB_BREATHE,
+    RGB_MORPH,
+    RGB_AURORA
 } rgb_effect;
 
 typedef struct {

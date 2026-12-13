@@ -86,7 +86,7 @@ int rgb_render(const rgb_layout *layout, const rgb_scene *scene,
         scene->cycles_per_second < 0.0 || scene->cycles_per_second > 1000.0 ||
         !isfinite(scene->spatial_cycles) ||
         scene->spatial_cycles < 0.0 || scene->spatial_cycles > 1000.0 ||
-        scene->effect < RGB_OFF || scene->effect > RGB_BREATHE)
+        scene->effect < RGB_OFF || scene->effect > RGB_AURORA)
         return -1;
 
     const double seconds = (double)monotonic_ns / 1000000000.0;
@@ -113,6 +113,29 @@ int rgb_render(const rgb_layout *layout, const rgb_scene *scene,
                 pixel = scale(scene->primary,
                               0.5 + 0.5 * cos(RGB_TAU * phase));
                 break;
+            case RGB_MORPH:
+                /* Continuous, no discontinuity at the transition. */
+                pixel = blend(scene->primary, scene->secondary,
+                              0.5 - 0.5 * cos(RGB_TAU * phase));
+                break;
+            case RGB_AURORA: {
+                /* Phase-warped, spatially travelling spectral/tint layers.
+                 * No frame-count dependency, random flicker or abrupt cuts. */
+                const double warp =
+                    0.17 * sin(RGB_TAU * (0.47 * elapsed_cycles + 0.7 * spatial));
+                const rgb_pixel spectral = rainbow(phase * 0.28 + warp);
+                const double tint_phase =
+                    0.5 + 0.5 * sin(RGB_TAU *
+                                    (0.40 * elapsed_cycles - 0.75 * spatial));
+                const rgb_pixel tint =
+                    blend(scene->primary, scene->secondary, tint_phase);
+                pixel = blend(spectral, tint, 0.58);
+                const double glow = 0.75 + 0.25 *
+                    (0.5 + 0.5 * sin(RGB_TAU *
+                                    (0.67 * elapsed_cycles - 1.1 * spatial)));
+                pixel = scale(pixel, glow);
+                break;
+            }
         }
         out[i] = scale(pixel, scene->brightness);
     }

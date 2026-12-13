@@ -11,7 +11,7 @@
 static void usage(const char *name)
 {
     fprintf(stderr,
-        "Usage: %s [--effect off|static|rainbow|wave|breathe]"
+        "Usage: %s [--effect off|static|rainbow|wave|breathe|morph|aurora]"
         " [--frames 1..1000] [--fps 1..1000]"
         " [--speed 0..1000] [--brightness 0..1]"
         " [--set-led INDEX] [--set-color RRGGBB] [--bench FRAMES]\n"
@@ -71,6 +71,8 @@ int main(int argc, char **argv)
             else if (!strcmp(value, "rainbow")) scene.effect = RGB_RAINBOW;
             else if (!strcmp(value, "wave")) scene.effect = RGB_WAVE;
             else if (!strcmp(value, "breathe")) scene.effect = RGB_BREATHE;
+            else if (!strcmp(value, "morph")) scene.effect = RGB_MORPH;
+            else if (!strcmp(value, "aurora")) scene.effect = RGB_AURORA;
             else { usage(argv[0]); return 2; }
         } else if (!strcmp(key, "--fps")) {
             if (unsigned_number(value, &fps) || fps < 1 || fps > 1000) return 2;
