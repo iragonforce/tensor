@@ -227,6 +227,20 @@ int tensor_corsair_transmit(int fd, const tensor_corsair_batch *batch,
     }
     return 0;
 }
+/* Native hardware sink callback; a configured 146-LED scheduler calls
+ * this only after the higher-level cooling supervisor grants exclusivity. */
+int tensor_corsair_rgb_sink(void *context, const rgb_pixel *pixels,
+                             size_t count, uint64_t elapsed_ns)
+{
+    (void)elapsed_ns;
+    tensor_corsair_live_sink *sink=context;
+    if (!sink) return -EINVAL;
+    tensor_corsair_batch batch;
+    int rc=tensor_corsair_encode_rgb(sink->model,pixels,count,&batch);
+    if (rc) return rc;
+    return tensor_corsair_transmit(sink->fd,&batch,
+                                    sink->model,sink->timeout_ms);
+}
 void tensor_corsair_close(int fd)
 {
     if(fd>=0) (void)close(fd);
