@@ -68,5 +68,18 @@ class QuickshellProductionTests(unittest.TestCase):
         self.assertNotIn("rm -rf", script)
 
 
+    def test_recovery_handoff_targets_only_tensor_bar(self):
+        script = (Q / "scripts/finish-quickshell-handoff.sh").read_text()
+        self.assertIn('["qs", "list", "--all", "-j"]', script)
+        self.assertIn('if i.get("config_path") == target', script)
+        self.assertIn('if exe not in ("qs", "quickshell")', script)
+        self.assertIn('os.kill(pid, signal.SIGKILL)', script)
+        self.assertIn("systemctl --user enable quickshell-bar.service", script)
+        self.assertIn("systemctl --user is-active --quiet quickshell-bar.service", script)
+        self.assertNotIn('pkill -x qs', script)
+        self.assertNotIn('hyprland.lua', script.split("=== RETIRE OLD VISIBLE BARS ===")[0])
+
+
+
 if __name__ == "__main__":
     unittest.main()
