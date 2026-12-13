@@ -276,3 +276,32 @@ USB endpoints and AIO pump/fan cooling.
 ## Live fan bridge audit correction
 
 The user's port 6743 target server responds as OpenRGB protocol v4 with exactly two controllers, though the per-hub `OpenRGBIntegration` flag is false. This means merely sending colour frames to port 6743 is **not sufficient** to update physical fans. Upstream drivers' `writeColorEx` returns without writing if the integration flag is false. The probe previously misread hidden REST `LedChannels` as zero; the SDK controller/zone inventory is the correct read-only source. The corrected probe also recognizes lower-case `rgbDevices` for Commander Core and reports unknown REST counts accurately.
+
+
+## Stage 13 — 146 LED layout / transport
+
+Live OpenLinkHub SDK 6743 topology from Tensor:
+\`iCUE LINK System Hub\` 32 LEDs (4×8);
+\`iCUE COMMANDER Core\` 77 LEDs (H150i pump housing 29 + 6×8 fan zones).
+The four native OpenRGB controllers contain 37 LEDs. **146 LEDs/15
+logical zones** is the full newly verified scope, not the previous
+69-LED placeholder.
+
+\`rgb_unified.c\` renders one common 146-LED scene and divides its
+output into four OpenRGB 6742 and two OpenLinkHub 6743 protocol-v4
+LED frames. It performs read-only metadata validation on the hub
+interface, and has a dry-run renderer; frame write logic is accessible
+only to separate socketpair-based unit tests, not in the user CLI.
+The \`rgb_manual.c\` SDK device parser now recognizes the upstream
+OpenLinkHub quirk of reporting matrix payload length in **bytes**
+(including dimension header), vs OpenRGB's count of cells. Unit
+tests cover both encodings.
+
+Live fan streaming still **BLOCKED** because OpenLinkHub's saved
+OpenRGBIntegration flag remains false on both hubs. Directly changing
+this flag persists a user profile change and forces a reset of the
+RGB-generation worker. We must snapshot and reapply exact hub
+profiles/integration state, independently supervise restoration, and
+verify standby/persistence exclusivity before any 6743 lighting
+writes. Fan speeds and AIO pump must remain solely under
+OpenLinkHub; no native HID transfers or speed APIs are permitted.

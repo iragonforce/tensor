@@ -4,7 +4,7 @@ LDLIBS ?= -lm
 BIN_DIR ?= build
 
 .PHONY: all check clean
-all: $(BIN_DIR)/rgb-sim $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/rgb-manual $(BIN_DIR)/rgb-stream
+all: $(BIN_DIR)/rgb-sim $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/rgb-manual $(BIN_DIR)/rgb-stream $(BIN_DIR)/rgb-unified
 
 $(BIN_DIR):
 	mkdir -p $@
@@ -41,8 +41,16 @@ $(BIN_DIR)/rgb-stream: rgb_stream.c rgb_manual.c rgb_engine.c rgb_engine.h | $(B
 $(BIN_DIR)/test-rgb-stream: test_rgb_stream.c rgb_stream.c rgb_manual.c rgb_engine.c rgb_engine.h | $(BIN_DIR)
 	$(CC) $(CFLAGS) -o $@ test_rgb_stream.c rgb_engine.c $(LDLIBS)
 
-check: $(BIN_DIR)/test-rgb-stream $(BIN_DIR)/rgb-stream $(BIN_DIR)/test-rgb-manual $(BIN_DIR)/rgb-manual $(BIN_DIR)/test-rgb-engine $(BIN_DIR)/rgb-sim $(BIN_DIR)/test-ddr5-packet $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/test-ddr5-transport $(BIN_DIR)/rgb_ddr5_linux_enabled.o
+$(BIN_DIR)/rgb-unified: rgb_unified.c rgb_manual.c rgb_engine.c rgb_engine.h | $(BIN_DIR)
+	$(CC) $(CFLAGS) -o $@ rgb_unified.c rgb_engine.c $(LDLIBS)
+
+$(BIN_DIR)/test-rgb-unified: test_rgb_unified.c rgb_unified.c rgb_manual.c rgb_engine.c rgb_engine.h | $(BIN_DIR)
+	$(CC) $(CFLAGS) -o $@ test_rgb_unified.c rgb_engine.c $(LDLIBS)
+
+check: $(BIN_DIR)/test-rgb-unified $(BIN_DIR)/rgb-unified $(BIN_DIR)/test-rgb-stream $(BIN_DIR)/rgb-stream $(BIN_DIR)/test-rgb-manual $(BIN_DIR)/rgb-manual $(BIN_DIR)/test-rgb-engine $(BIN_DIR)/rgb-sim $(BIN_DIR)/test-ddr5-packet $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/test-ddr5-transport $(BIN_DIR)/rgb_ddr5_linux_enabled.o
 	python3 -m unittest discover -s . -p 'test_rgb_*.py' -v
+	./$(BIN_DIR)/test-rgb-unified
+	./$(BIN_DIR)/rgb-unified --dry-run
 	./$(BIN_DIR)/test-rgb-stream
 	./$(BIN_DIR)/rgb-stream --effect aurora --fps 120 --seconds 1
 	./$(BIN_DIR)/test-rgb-manual

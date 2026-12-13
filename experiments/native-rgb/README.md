@@ -482,3 +482,54 @@ The corrected probe prints `REST LEDs: NOT EXPOSED (not zero)` and now also uses
 ```
 
 **Next gate:** confirm the live two-controller SDK RGB topology, then design a scoped temporary OpenRGBIntegration RGB-only ownership toggle with an automatic restore of the user's saved hub profiles. Do not enable it blindly because the current flag is false; OpenLinkHub must keep controlling Corsair cooling.
+
+
+## Stage 13 — verified 146-LED unified scene, first safe transport
+
+**Real hardware inventory supplied on Tensor** (OpenRGB SDK + OpenLinkHub
+SDK, both read-only):
+
+- Native OpenRGB 6742: RAM A/B 10+10, GPU 4, motherboard+ARGB 13 = **37**.
+- LINK System Hub on 6743: 4 × RX RGB fans × 8 = **32**.
+- COMMANDER Core on 6743: H150i ELITE CAPELLIX XT **29** LEDs,
+  6 × eight-LED fan lighting zones = **77**.
+- **146 RGB LEDs, 15 zones total**. This replaces the old simulation's
+  incomplete 69-LED / nine-zone topology. Number of physically installed
+  RGB LEDs reflects the two distinct live SDK inventories.
+
+\`rgb_unified.c\` now renders **all 146 LEDs from one phase/timestamp** and
+splits a frame into six binary OpenRGB SDK per-controller packets:
+four sent through the native OpenRGB channel, plus two fan-hub packets
+through the OpenLinkHub bridge. An offline test uses two separate local
+AF_UNIX socketpairs to verify every packet's RGB bytes and LED count,
+including 29-LED AIO and 77-LED Commander frames. This is the transport
+foundation for custom fast morphs and gradients across all devices.
+
+**No physical fan streaming has been enabled yet.** The executable exposes
+only read-only \`--inventory\` (checks port 6743 protocol v4 and exactly
+two named 32/77-LED controllers) and offline \`--dry-run\`. Its actual
+frame-packet function accepts only injected file descriptors inside
+the tests; there is deliberately **no live RGB write CLI** yet.
+
+\`\`\`sh
+make -C experiments/native-rgb build/rgb-unified
+./experiments/native-rgb/build/rgb-unified --inventory
+./experiments/native-rgb/build/rgb-unified --dry-run
+\`\`\`
+
+On Tensor, both Corsair hubs currently report
+\`OpenRGBIntegration: False\` in REST. OpenLinkHub source code's
+\`writeColorEx()\` checks that flag, so port 6743 RGB packet submission
+will not modify the fans until the flag is enabled. Enabling the
+bridge persists an OpenLinkHub profile change, restarts its RGB
+generator, and may briefly blank its LEDs. It does **not** transfer
+fan-speed or AIO pump control, but requires an independent fail-safe
+rollback process and exact saved profile restoration before any trial.
+The existing \`rgb-default\` resets the OpenRGB Integration flag but
+also changes saved hub/speed profiles; do not use it as the only crash
+rollback mechanism.
+
+Next: an independently supervised, short-lived **RGB-only** ownership
+lease for both Corsair hubs with exact active-profile snapshot, TTL
+and verified rollback. Validate in mock mode and on the real systemd
+user manager before the first 5-second live fan gradient.
