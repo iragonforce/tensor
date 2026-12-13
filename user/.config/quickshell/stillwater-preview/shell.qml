@@ -1,7 +1,8 @@
 //@ pragma ShellId stillwater-visual-test-v11
 // A standalone, non-autostart native Qt Quick material test.
 // No Hyprland dispatch, SwayNC D-Bus registration, Walker exec, or writes.
-// Browser-style backdrop filters / real behind-window refraction are NOT used.
+// Live rim refraction is optional and local-only; off unless explicitly enabled.
+// The sample widgets are not connected to OS controls.
 import Quickshell
 import QtQuick
 
@@ -13,6 +14,7 @@ Scope {
     property int workspace: 2
     property bool notificationShown: true
     property bool simulatedDnd: false
+    property bool opticsEnabled: false
     readonly property bool reducedMotion: motion === "reduced"
     readonly property int durationMs: reducedMotion ? 0 : motion === "quiet" ? 130 : 235
     readonly property bool lightBackdrop: backdrop === "white" || backdrop === "split"
@@ -65,6 +67,25 @@ Scope {
                     lightBackdrop: demo.lightBackdrop
                     reducedMotion: demo.reducedMotion
                     sheenEnabled: false
+
+                    // Draw from the live Wayland screen only on explicit OPTICS
+                    // activation, and only while LIVE backdrop is selected.
+                    // Samples outside this surface's edge to avoid self-feedback.
+                    OpticalRefraction {
+                        screen: overlay.screen
+                        effectEnabled: demo.opticsEnabled && demo.backdrop === "live"
+                        radius: frame.radius
+                        strength: 1
+                        windowX: overlay.screen ? overlay.screen.width - overlay.width - 24 : 0
+                        windowY: 146
+                    }
+                    OpticalEdge {
+                        radius: frame.radius
+                        effectEnabled: true
+                        reducedMotion: demo.reducedMotion
+                        restIntensity: 0.08
+                        hoverIntensity: 0.85
+                    }
 
                     Column {
                         anchors.fill: parent
@@ -454,7 +475,8 @@ Scope {
                                             font.pixelSize: 11
                                         }
                                         Text {
-                                            text: "— Live refraction: pending"
+                                            text: demo.opticsEnabled && demo.backdrop === "live"
+                                                ? "✓ Live capture: enabled" : "— Live capture: opt-in"
                                             color: "#E8C6A7"
                                             font.pixelSize: 11
                                         }
@@ -521,6 +543,27 @@ Scope {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: demo.motion = modelData
                                         }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 96
+                                    height: 29
+                                    radius: 10
+                                    border.width: 1
+                                    border.color: demo.opticsEnabled ? "#B7F0FF" : "#65C8D9E3"
+                                    color: demo.opticsEnabled ? "#509EBFCF" : "#1DFFFFFF"
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: demo.opticsEnabled ? "OPTICS ON" : "OPTICS OFF"
+                                        color: "#EFF7F9"
+                                        font.pixelSize: 10
+                                        font.bold: demo.opticsEnabled
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: demo.opticsEnabled = !demo.opticsEnabled
                                     }
                                 }
                             }
