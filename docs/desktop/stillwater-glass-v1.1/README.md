@@ -133,3 +133,17 @@ The test-branch importer now performs the following operations without relaxing 
 4. Push to the test branch; **never** write to `~/.config`, restart user services, or deploy the frozen snapshot.
 
 The new QML edits (including WorkspaceStrip changes after 15:00 local) are **not included** in the v2 Git baseline. Reconcile against current live configuration before writing or deploying any new Quickshell behavior. Do not confuse archived baseline import with the user's visual approval of Stillwater.
+
+### 2026-12-13 — Editorial Mono / Liquid Glass as the native implementation reference
+
+User selected `sudarshanmg/liquid-glass` (MIT, upstream revision `e1dffd3`) as the **technical baseline**, under the design direction **“Apple-like, not Apple”**. See [liquid-glass-reference.md](liquid-glass-reference.md) for source-level analysis, adaptation decisions, existing Tensor constraints and the five-stage rollout.
+
+An **opt-in native optics pilot** is committed under `user/.config/quickshell/stillwater-preview/`:
+- MIT upstream sources `shaders/chromeedge.frag` and `shaders/refract.frag` with the original `LICENSE.upstream`.
+- Local QML adapters `OpticalEdge.qml` and `OpticalRefraction.qml`.
+- The isolated preview now has an **OPTICS ON/OFF** button; live screencopy only activates in LIVE mode while ON, and edge lighting uses the native shader.
+- `scripts/stillwater-visual-test.sh` compiles `.qsb` shader binaries locally in a throwaway runtime directory and launches the independent shell. Requires `qsb` and Quickshell Wayland screencopy support.
+
+**State:** source committed and static brace/structure checks passed; Qt shader compilation and live appearance remain **unverified on Tensor**. The pilot does **not** replace Waybar, SwayNC, Walker, hyprlock, Ghostty, Keycue or Hyprland configuration. The source is attributed under MIT, not branded as an Apple product.
+
+**Next verification:** launch the opt-in DP-5 optical pilot, confirm native QML errors are absent, test LIVE/BLACK/WHITE/SPLIT, measure FPS and observe what happens when OPTICS is switched off. Only then expand to bottom capsule, shared global light, launcher and control-center motion.
