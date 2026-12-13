@@ -228,3 +228,23 @@ Avoid describing this as all 69 LEDs or as a native physical transport.
 Initial SDK payload-format assumptions need an actual read-only list
 probe before any manual changes. Frame throughput must be measured
 on hardware rather than inferred from CPU simulation.
+
+## Stage 11 — persistent real-time C animation pipeline
+
+\`rgb_stream.c\` implements a continuous colour frame pipeline with the
+existing native \`rgb_engine\` renderer. It has user-definable aurora,
+morph, wave, rainbow and breathe scenes, RGB palette endpoints, speed,
+spatial variation, brightness, duration and target OpenRGB device.
+The TCP connection is persistent across all frame updates and custom
+mode is requested once, not once per packet. The frame scheduler uses
+absolute CLOCK_MONOTONIC deadlines, caps output at 120 target fps and
+drops overdue frames. Live mode is explicitly requested by \`--live\`;
+otherwise all computation is offline. Real mode reuses standby/RGB
+locks and verified inventory and never opens raw I2C/HID or the two
+Corsair cooling hubs. SIGINT/SIGTERM stop the C loop.
+
+Offline C tests exercise 37-LED topology, colour continuity, packet
+format, device isolation and parameter bounds using an AF_UNIX
+socketpair. Submission time counters cannot be used as measured LED
+hardware refresh rate. We must benchmark actual visible updates
+before raising rates or swapping to native low-level transports.

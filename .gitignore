@@ -354,3 +354,5 @@
 !experiments/native-rgb/test_rgb_systemd_mock_trial.py
 !experiments/native-rgb/rgb_manual.c
 !experiments/native-rgb/test_rgb_manual.c
+!experiments/native-rgb/rgb_stream.c
+!experiments/native-rgb/test_rgb_stream.c

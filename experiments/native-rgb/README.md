@@ -358,3 +358,67 @@ renderer/transport for synchronized animations is a separate stage.
 Use \`list\` first and share the output before performing initial
 live colour changes; the write path must not be used until the actual
 OpenRGB SDK inventory parses correctly on Tensor.
+
+## Real-time colour morphs: persistent C animation stream
+
+\`rgb_stream.c\` reuses the native C manual client's verified OpenRGB
+device mapping and holds **one persistent TCP connection** for the whole
+animation. It initializes custom/manual mode once per selected device
+and sends successive complete per-LED frames, rather than reconnecting
+and rediscovering controllers every frame. It reuses the existing
+monotonic-time C renderer with two new effects:
+
+- \`morph\`: continuous colour interpolation between any two hex colours,
+  with the spatial phase normally disabled.
+- \`aurora\`: phase-warped spectral and two-colour tint layers drifting
+  smoothly across the verified OpenRGB LEDs.
+
+\`rainbow\`, \`wave\`, \`breathe\`, \`static\`, and \`off\` are also available.
+The C renderer is a **future custom-effects foundation**: new effects
+are pure CPU functions that fill an RGB array independently of the
+transport, so effects can later drive the Corsair LED groups as well.
+
+The first implementation is deliberately rate-bounded to 1–120 target
+frames/s for at most 30 seconds per invocation. It schedules on an
+absolute monotonic clock; when a frame runs behind, it **skips**
+outdated frames rather than building a hardware backlog. A SIGINT or
+SIGTERM stops the stream. Output includes frames submitted, skipped,
+per-device packets sent, and mean/max local socket-submission times.
+
+\`\`\`sh
+make -C experiments/native-rgb build/rgb-stream
+
+# Default OFFLINE. No OpenRGB connection and no physical RGB change.
+./experiments/native-rgb/build/rgb-stream \
+  --effect aurora --fps 120 --seconds 1
+
+# LIVE OpenRGB control; first try 30 or 60 fps:
+./experiments/native-rgb/build/rgb-stream \
+  --effect aurora --fps 30 --seconds 5 --live
+
+# Smooth morph between two user-defined colours on the RAM:
+./experiments/native-rgb/build/rgb-stream \
+  --effect morph --color FF0080 --color2 0088FF \
+  --speed 0.35 --fps 60 --seconds 5 --target ram-a --live
+
+# Restore previous native and Corsair profile choices:
+rgb-default
+\`\`\`
+
+**Live mode is opt-in** (\`--live\`). Before sending, it takes the existing
+visual-standby and RGB locks, checks that standby is not active, and
+re-discovers the exact four OpenRGB controllers. It **never opens
+hardware devices** or connects to OpenLinkHub. Real RGB rendering is
+confined to the 37 LEDs of the two DDR5 sticks, GPU and motherboard/ARGB
+header; the 32 Corsair LINK fan LEDs are still controlled by OpenLinkHub
+and the COMMANDER LEDs remain unenumerated.
+
+**Performance qualification:** Local socket submission time and CPU
+simulation throughput do **not** establish the physical LED update rate,
+which depends on OpenRGB's backend and the SMBus/USB implementation.
+The console does not claim physical refresh measurements. Persistent
+socket removes per-command setup overhead but **does not speed up
+hardware bus bandwidth**. A later verified physical benchmark needs
+software acknowledgments / external light observation and bounded
+device-specific throughput measurements. The initial practical target
+is 30 fps, then 60 fps if visually and thermally stable.
