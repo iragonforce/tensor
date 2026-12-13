@@ -422,3 +422,51 @@ hardware bus bandwidth**. A later verified physical benchmark needs
 software acknowledgments / external light observation and bounded
 device-specific throughput measurements. The initial practical target
 is 30 fps, then 60 fps if visually and thermally stable.
+
+## Corsair LINK fan colours: actual controller boundary
+
+The measured 250 animation frames / 1,000 SDK packets were sent
+**only to the four OpenRGB controllers (37 LEDs)**. They do not reach
+the Corsair LINK fans. Zero fan colour change during that test is
+expected; physical RGB bandwidth is still unmeasured.
+
+Upstream OpenLinkHub implements a separate OpenRGB-compatible SDK
+**target server** (usually TCP 6743) and REST device inventory on
+127.0.0.1:27003. The SDK target server is disabled by default in
+OpenLinkHub configuration. The fan RGB write worker has a 20 ms
+queue pacing interval and can drop frames when its queue fills, so
+30 FPS is a reasonable initial test target; 60+ FPS cannot be
+assumed physically sustainable.
+
+Before any configuration or lighting changes, run the read-only probe:
+
+\`\`\`sh
+python3 experiments/native-rgb/rgb_olh_probe.py
+\`\`\`
+
+The probe queries only /api/devices/ and (if reachable) protocol
+version/controller count from the separate target server. It reports
+LINK/Commander RGB channel counts, whether OpenRGB integration is on,
+whether the target server is enabled and its configured port.
+It does **not** enable OpenRGB integration, edit configuration,
+POST REST endpoints, start/stop services or issue any lighting,
+fan-speed or pump commands. Unit tests mock all network replies.
+
+A later RGB-only fan streaming backend must:
+1. Validate the **live** Corsair hub identity, controller inventory
+   and per-channel LED count; never treat the 69-LED simulation as
+   verified hardware placement.
+2. Verify the OpenLinkHub target server is enabled and exposes the
+   controllers; do not silently change the system config or
+   enable its RGB bridge.
+3. Under the same standby and persistence locks, snapshot hub RGB
+   profiles and ensure crash-time restoration **before** transferring
+   RGB effect generation to a separate persistent port-6743 client.
+4. Preserve OpenLinkHub's exclusive USB/hub hardware and fan/pump
+   cooling control at every step.
+5. Rate-limit per-hub RGB traffic and measure visible, physical
+   colour changes, not only socket submission time.
+
+The normal \`rgb-default\` command currently loads the default hub
+profile and **disables** its OpenRGB integration; it should remain
+the restoration path, not be replaced with an unverified fan sender.

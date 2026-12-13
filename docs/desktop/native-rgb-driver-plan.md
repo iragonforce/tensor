@@ -248,3 +248,27 @@ format, device isolation and parameter bounds using an AF_UNIX
 socketpair. Submission time counters cannot be used as measured LED
 hardware refresh rate. We must benchmark actual visible updates
 before raising rates or swapping to native low-level transports.
+
+## Stage 12 — LINK fan RGB discovery before bridge activation
+
+The 250-frame \`native-all\` stream submitted 1,000 OpenRGB packets,
+but **zero fan packets** because it only covers 37 LEDs owned by
+the local OpenRGB server on TCP 6742. The other 32 simulated LINK fan
+LEDs belong to OpenLinkHub, and Commander Core topology is not yet
+verified.
+
+Upstream OpenLinkHub has a *separate* OpenRGB-compatible target server
+(default TCP 6743, \`enableOpenRGBTargetServer=false\` by default)
+and per-controller \`OpenRGBIntegration\` RGB ownership flag. Its
+native RGB worker has 20 ms pacing / bounded queue, so nominal
+host-side FPS does not prove physical fan FPS.
+
+\`experiments/native-rgb/rgb_olh_probe.py\` reads real device/channel
+inventory and the bridge version/count if running, without making
+a single service, profile, light or cooling change. Offline tests
+cover inventory parsing and ensure SDK probes send only protocol
+version and controller count requests. Do not enable the bridge
+or send any fan packets until observed inventory and recovery plan
+have been reviewed. The intended design is a parallel C socket to
+OpenLinkHub while OpenLinkHub remains the exclusive owner of
+USB endpoints and AIO pump/fan cooling.

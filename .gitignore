@@ -356,3 +356,5 @@
 !experiments/native-rgb/test_rgb_manual.c
 !experiments/native-rgb/rgb_stream.c
 !experiments/native-rgb/test_rgb_stream.c
+!experiments/native-rgb/rgb_olh_probe.py
+!experiments/native-rgb/test_rgb_olh_probe.py
