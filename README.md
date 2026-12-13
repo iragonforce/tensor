@@ -8,17 +8,18 @@ source for infrastructure management and deployment.
 
 **Do not automatically deploy this repository to a live host.**
 
-## Active Quickshell migration handoff
+## Quickshell production baseline
 
-The current preview migration status, exact file hashes, uninstalled implementation
-checkpoint, and prioritized next steps are documented in the
-[2026-12-13 Quickshell handoff](docs/desktop/quickshell-migration-handoff-2026-12-13.md).
-**Do not auto-deploy** these preview files: inspect the handoff and live tensor state first.
+The [2026-12-13 production baseline](docs/desktop/quickshell-production-baseline-2026-12-13.md)
+is the current reviewed cutover candidate and records retirement decisions, safe installation,
+state migration, startup and verification; host-side success remains to be confirmed.
+The former [Quickshell preview handoff](docs/desktop/quickshell-migration-handoff-2026-12-13.md)
+is historical and no longer defines the deployment target. Do not auto-deploy this repository.
 
 ## Contents
 
 - Arch Linux system configuration, networking and systemd units
-- Hyprland, Waybar, Rofi and desktop configuration
+- Hyprland, Quickshell, Rofi and desktop configuration
 - Omasnap screenshot configuration; [installation, shortcuts, and rendering notes](docs/desktop/2026-12-08-omasnap-screenshots.md)
 - PipeWire, WirePlumber, Sunshine and Shairport Sync
 - Shell, Ghostty, tmux and Neovim configuration

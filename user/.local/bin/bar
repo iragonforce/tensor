@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launch Quickshell bar without qt6ct platform-theme warnings.
-# Preview-only: not wired into Hyprland or systemd startup.
+# Production launcher invoked by quickshell-bar.service at graphical login.
 set -euo pipefail
 
 exec env -u QT_QPA_PLATFORMTHEME \

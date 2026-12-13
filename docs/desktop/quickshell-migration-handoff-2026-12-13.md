@@ -1,6 +1,6 @@
 # Tensor Quickshell migration — full handoff (2026-12-13)
 
-**Read this first when starting a new conversation.** This document is the latest status and next-action queue for the long Tensor Quickshell migration project. Do not confuse **committed**, **installed**, **unit-tested**, and **visually confirmed**. Begin with Task 1 below.
+**HISTORICAL PREVIEW HANDOFF — superseded by [the 2026-12-13 Quickshell production baseline](quickshell-production-baseline-2026-12-13.md).** This document is the latest status and next-action queue for the long Tensor Quickshell migration project. Do not confuse **committed**, **installed**, **unit-tested**, and **visually confirmed**. Begin with Task 1 below.
 
 ## Goal, sources and constraints
 

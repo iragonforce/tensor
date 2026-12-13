@@ -1,4 +1,4 @@
-// One shared left-hand pill, matching Waybar's group/pill-left.
+// One shared left-hand production pill, Arch logo plus active window.
 // The tested logo and active-title components remain independently reusable.
 import QtQuick
 import "glass"
@@ -9,7 +9,7 @@ Rectangle {
     signal powerMenuRequested()
     property var glassScreen: null
     property real glassWindowX: 8
-    property real glassWindowY: 69
+    property real glassWindowY: 8
 
     implicitWidth: contents.implicitWidth + 14
     implicitHeight: 42

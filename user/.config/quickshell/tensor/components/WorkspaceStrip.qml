@@ -15,7 +15,7 @@ Rectangle {
     property string outputName: "DP-5"
     property var glassScreen: null
     property real glassWindowX: 0
-    property real glassWindowY: 69
+    property real glassWindowY: 8
     property var entries: []
     property var savedOrder: []
     property bool ready: false
@@ -219,7 +219,7 @@ Rectangle {
 
     FileView {
         id: orderFile
-        path: Quickshell.env("HOME") + "/.local/state/waybar-workspaces/order.json"
+        path: Quickshell.env("HOME") + "/.local/state/quickshell/workspace-order.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()

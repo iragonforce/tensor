@@ -40,10 +40,6 @@ hl.monitor({ ["output"] = "", ["mode"] = "preferred", ["position"] = "auto", ["s
 --## MY PROGRAMS ###
 --##################
 
-hl.layer_rule({ ["name"] = "migrated-1", ["blur"] = true, ["match"] = { ["namespace"] = "waybar" } })
-hl.layer_rule({ ["name"] = "migrated-2", ["ignore_alpha"] = 0, ["match"] = { ["namespace"] = "waybar" } })
-hl.layer_rule({ ["name"] = "workspace-strip-blur", ["blur"] = true, ["match"] = { ["namespace"] = "waybar-workspaces" } })
-hl.layer_rule({ ["name"] = "workspace-strip-alpha", ["ignore_alpha"] = 0, ["match"] = { ["namespace"] = "waybar-workspaces" } })
 hl.layer_rule({ ["name"] = "migrated-3", ["blur"] = true, ["match"] = { ["namespace"] = "rofi" } })
 hl.layer_rule({ ["name"] = "migrated-4", ["ignore_alpha"] = 0, ["match"] = { ["namespace"] = "rofi" } })
 hl.layer_rule({ ["name"] = "migrated-5", ["blur"] = true, ["match"] = { ["namespace"] = "hyprlock" } })
@@ -219,7 +215,7 @@ hl.device({ name = "xp-pen-eraser", output = "DP-5", active_area_size = { 119, 5
 -- All binds use $mainMod = SUPER for Command key behavior
 
 
--- Session-start script launches wallpaper, Waybar, Hypridle, startup apps, etc.
+-- Session-start script launches Wallpaper Engine, Quickshell, Hypridle, startup apps.
 
 --######################
 --## APPLICATION KEYS ###
@@ -623,7 +619,6 @@ bind_cmd("XF86AudioRaiseVolume", up, { repeating = true })
 -- Do not blur the whole Waybar layer. The layer spans the full monitor width, so compositor
 -- layer blur creates a visible full-width strip behind the three bubbles.
 -- The bubbles themselves are rendered by Waybar CSS.
--- layerrule = match:namespace ^(waybar)$, blur 1, ignore_alpha 0.01
 
 --#############################
 --## WINDOWS AND WORKSPACES ###

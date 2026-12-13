@@ -1,4 +1,4 @@
-// Recreates Waybar's date and time formatting and SwayNC time-click action.
+// Production date/time capsule with SwayNC time-click action.
 import QtQuick
 import QtQuick.Controls
 import Quickshell
@@ -12,7 +12,7 @@ Rectangle {
     property bool glassEmbedded: false
     property var glassScreen: null
     property real glassWindowX: 0
-    property real glassWindowY: 69
+    property real glassWindowY: 8
 
     implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 18 : 28)
     implicitHeight: 42

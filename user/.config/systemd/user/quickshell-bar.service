@@ -1,0 +1,15 @@
+[Unit]
+Description=Quickshell permanent desktop bar
+Documentation=https://github.com/iragonforce/tensor
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/bar
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=graphical-session.target

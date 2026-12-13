@@ -12,7 +12,7 @@ OPS_USAGE_TEXT
 fi
 set -euo pipefail
 
-# Hyprland session bootstrap.
+# Hyprland session bootstrap; Quickshell is the sole production status bar.
 # This script is the single place that launches long-running desktop helpers and startup apps.
 # Hyprland launches this once from its active configuration.
 
@@ -85,10 +85,9 @@ sleep 0.2
 run_once eww-daemon eww daemon
 sleep 0.2
 
-# Waybar launcher script handles output detection and bar startup.
-if ! pgrep -u "$USER" -x waybar >/dev/null 2>&1; then
-  nohup ~/.config/hypr/scripts/start-waybar.sh >>"$LOGDIR/waybar.log" 2>&1 &
-fi
+# Quickshell is the sole permanent bar; systemd supervises exactly one copy.
+# Graphical environment was imported above before starting the user unit.
+systemctl --user start quickshell-bar.service >>"$LOGDIR/quickshell-bar.log" 2>&1
 sleep 0.2
 
 sleep 0.2

@@ -1,6 +1,6 @@
 //@ pragma UseQApplication
-// Incremental preview: app tray, Bluetooth, audio, SSD, RAM, CPU, GPU, network, clock and workspaces.
-// Intentionally does not replace Waybar or participate in session autostart.
+// Production Tensor bar: native tray, system metrics, clock and workspace navigation.
+// Sole permanent bar on DP-5; launched by quickshell-bar.service on login.
 import Quickshell
 import QtQuick
 import "components"
@@ -24,9 +24,9 @@ Scope {
                 right: true
             }
 
-            // Waybar currently occupies y=8..57; keep this pilot beneath it.
+            // Permanent production row, 8px from the display top.
             margins {
-                top: 69
+                top: 8
                 right: 8
             }
 
@@ -54,7 +54,7 @@ Scope {
                     target: rightPreview
                     screen: rightPanel.screen
                     windowX: rightPanel.screen.width - rightPanel.implicitWidth - 8
-                    windowY: 69
+                    windowY: 8
                     radius: rightPreview.radius
                     captureEnabled: rightGlassEdge.hovered
                 }
@@ -97,9 +97,9 @@ Scope {
                 left: true
             }
 
-            // Stay beneath Waybar until migration is complete.
+            // Align with the center and right production sections.
             margins {
-                top: 69
+                top: 8
                 left: 8
             }
 
@@ -115,13 +115,12 @@ Scope {
                 anchors.fill: parent
                 glassScreen: modelData
                 glassWindowX: 8
-                glassWindowY: 69
+                glassWindowY: 8
                 onPowerMenuRequested: shellRoot.powerMenuOpen = !shellRoot.powerMenuOpen
             }
         }
     }
-    // Native center switcher preview. The existing GTK workspace-strip remains
-    // running above this (at y=8); preview only, no exclusive zone.
+    // Native center switcher: reserve room for all three top capsules.
     Variants {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
@@ -133,11 +132,13 @@ Scope {
                 top: true
             }
             margins {
-                top: 69
+                top: 8
             }
 
             color: "transparent"
-            exclusionMode: ExclusionMode.Ignore
+            // One top-anchored surface reserves the entire 50px bar strip.
+            // Other capsules float at y=8 with ExclusionMode.Ignore.
+            exclusiveZone: 50
             focusable: false
 
             implicitWidth: workspacePreview.implicitWidth
@@ -149,12 +150,12 @@ Scope {
                 outputName: "DP-5"
                 glassScreen: modelData
                 glassWindowX: Math.round((modelData.width - workspacePreview.implicitWidth) / 2)
-                glassWindowY: 69
+                glassWindowY: 8
             }
         }
     }
 
-    // Centered menu is independent of the Waybar preview surfaces.
+    // Centered menu is independent of the production bar surfaces.
     // On click-away or Escape, release only its own focus grab.
     Variants {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")

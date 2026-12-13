@@ -125,11 +125,15 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("root.enableSurface && root.displayAwake",
                       (GLASS / "Refraction.qml").read_text())
 
-    def test_pilot_not_full_desktop_cutover(self):
+    def test_production_bar_single_reserved_top_row(self):
         shell = (ROOT / "shell.qml").read_text()
         self.assertIn('screen.name === "DP-5"', shell)
         self.assertIn("margins {", shell)
-        self.assertIn("top: 69", shell)
+        self.assertIn("top: 8", shell)
+        self.assertIn("exclusiveZone: 50", shell)
+        self.assertEqual(shell.count("ExclusionMode.Ignore"), 2)
+        self.assertNotIn("top: 69", shell)
+        self.assertNotIn("Waybar", shell)
         self.assertIn("ExclusionMode.Ignore", shell)
         self.assertIn("glassWindowX: 8", shell)
         self.assertIn("glassWindowX: Math.round(", shell)
