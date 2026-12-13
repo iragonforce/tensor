@@ -72,7 +72,15 @@ int send_unified_frame(const int fd[2],
                               const Device native[4], const Device hubs[2],
                               const rgb_pixel pixels[TOTAL_LEDS])
 {
-    if (!fd || !native || !hubs || !pixels) return -1;
+    if (!fd || !native || !hubs || !pixels || fd[0] < 0 || fd[1] < 0)
+        return -1;
+    /* Validate ALL controllers before emitting even the first frame.
+     * Never partially update native devices with mismatched hub topology. */
+    for (int i = 0; i < NATIVE_COUNT; i++)
+        if (native[i].leds != expected_leds[i]) return -1;
+    for (int i = 0; i < 2; i++)
+        if (strcmp(hubs[i].name, hub_names[i]) ||
+            hubs[i].leds != hub_leds[i]) return -1;
     size_t offset = 0;
     for (int i = 0; i < NATIVE_COUNT; i++) {
         if (native[i].leds != expected_leds[i] ||
