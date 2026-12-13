@@ -15,11 +15,13 @@
 
 static volatile sig_atomic_t interrupted = 0;
 
+#ifndef RGB_STREAM_TEST
 static void stop_signal(int unused)
 {
     (void)unused;
     interrupted = 1;
 }
+#endif
 
 typedef struct {
     rgb_scene scene;
@@ -195,6 +197,7 @@ static int parse_uint(const char *text, unsigned int *value,
     return 0;
 }
 
+#ifndef RGB_STREAM_TEST
 static void stream_help(void)
 {
     puts("Tensor RGB real-time C renderer (37 OpenRGB LEDs; cooling untouched)");
@@ -206,6 +209,7 @@ static void stream_help(void)
     puts("Default = DRY RUN. --live changes lighting using existing OpenRGB.");
     puts("Restore saved effects manually afterward using rgb-default.");
 }
+#endif
 
 static int parse_options(int argc, char **argv, StreamOptions *options)
 {
