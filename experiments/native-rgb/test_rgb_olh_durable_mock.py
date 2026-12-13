@@ -223,6 +223,11 @@ class DurableHubMockTest(unittest.TestCase):
         for stage in mock.STAGES:
             result = self.command("--mock-step", stage, "--session", self.root)
             self.assertEqual(result.returncode, 0, result.stderr)
+        # Once all staged operations are committed, additional writes
+        # must fail closed rather than indexing past the checkpoint list.
+        extra = self.command("--mock-step", "stream_mock_frames",
+                             "--session", self.root)
+        self.assertEqual(extra.returncode, 2)
         lease, snap, state = mock.inspect(self.root)
         self.assertEqual(lease["phase"], "ARMED")
         for hub in state["hubs"].values():
