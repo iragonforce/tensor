@@ -9,6 +9,7 @@
  */
 #define _POSIX_C_SOURCE 200809L
 #include "rgb_corsair_native_hid.h"
+#include "rgb_corsair_report_descriptor.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -160,6 +161,28 @@ static int sysfs_id(const char *name, unsigned int *vid,
     fclose(fp);
     return rc;
 }
+/* The /sys/.../report_descriptor attribute advertises the exact output
+ * report length. sysfs 'stat' often shows a synthetic 4096-byte file size:
+ * read actual contents instead and parse HID Report Size/Count.
+ */
+static int sysfs_output_wire_bytes(const char *name, size_t *result)
+{
+    char path[192];
+    if (!name || !result) return -EINVAL;
+    if (snprintf(path,sizeof(path),
+                 "/sys/class/hidraw/%s/device/report_descriptor",name)
+        >= (int)sizeof(path)) return -ENAMETOOLONG;
+    FILE *f=fopen(path,"rb");
+    if(!f) return -errno;
+    uint8_t buf[8192];
+    size_t n=fread(buf,1,sizeof(buf),f);
+    int fail=ferror(f), eof=feof(f);
+    fclose(f);
+    if(fail) return -EIO;
+    if(!n || (n==sizeof(buf) && !eof)) return -EOVERFLOW;
+    return tensor_hid_output_wire_size(buf,n,result);
+}
+
 int tensor_corsair_list_devices(void)
 {
     DIR *d=opendir("/sys/class/hidraw");
@@ -171,9 +194,15 @@ int tensor_corsair_list_devices(void)
         unsigned int vid=0,pid=0;
         if (sysfs_id(entry->d_name,&vid,&pid)!=0 ||
             vid!=0x1b1c || (pid!=0x0c3f && pid!=0x0c32)) continue;
-        printf("/dev/%s ID %04x:%04x %s\n",
+        const tensor_corsair_model model = pid==0x0c3f ?
+            TENSOR_CORSAIR_LINK : TENSOR_CORSAIR_COMMANDER;
+        size_t actual=0;
+        int rc=sysfs_output_wire_bytes(entry->d_name,&actual);
+        int match=rc==0 && actual==report_bytes(model);
+        printf("/dev/%s ID %04x:%04x %s output_report=%zu bytes %s\n",
                entry->d_name,vid,pid,
-               pid==0x0c3f?"LINK fan hub":"Commander Core AIO/fan hub");
+               pid==0x0c3f?"LINK fan hub":"Commander Core AIO/fan hub",
+               actual, match?"RGB-CANDIDATE":"NOT-RGB-REPORT");
         ++total;
     }
     closedir(d);
@@ -190,6 +219,10 @@ int tensor_corsair_open_verified(const char *hidraw_path,
     if (rc) return rc;
     if (vid!=0x1b1c || pid!=(unsigned int)expected_pid(model))
         return -ENODEV;
+    size_t actual=0;
+    rc=sysfs_output_wire_bytes(name,&actual);
+    if (rc) return rc;
+    if (actual!=report_bytes(model)) return -EPROTO;
     int fd=open(hidraw_path,O_RDWR|O_NOFOLLOW|O_CLOEXEC);
     if (fd<0) return -errno;
     struct stat st;
@@ -208,6 +241,31 @@ int tensor_corsair_transmit(int fd, const tensor_corsair_batch *batch,
         return -EINVAL;
     struct stat st;
     if (fstat(fd,&st)!=0 || !S_ISCHR(st.st_mode)) return -EPERM;
+    /* Never issue reports on an arbitrary fd. Require matching physical
+     * device identity AND matching HID report width at every send. */
+    DIR *d=opendir("/sys/class/hidraw");
+    if(!d) return -errno;
+    int matched=0;
+    struct dirent *entry;
+    while((entry=readdir(d))!=NULL) {
+        if(strncmp(entry->d_name,"hidraw",6)) continue;
+        char devpath[96];
+        if(snprintf(devpath,sizeof(devpath),"/dev/%s",entry->d_name)
+            >=(int)sizeof(devpath)) continue;
+        struct stat candidate;
+        if(stat(devpath,&candidate)!=0 ||
+           !S_ISCHR(candidate.st_mode) ||
+           st.st_rdev!=candidate.st_rdev) continue;
+        unsigned int vid=0,pid=0;
+        size_t actual=0;
+        if(sysfs_id(entry->d_name,&vid,&pid)==0 &&
+           sysfs_output_wire_bytes(entry->d_name,&actual)==0 &&
+           vid==0x1b1c && pid==(unsigned int)expected_pid(model) &&
+           actual==report_bytes(model)) matched=1;
+        break;
+    }
+    closedir(d);
+    if(!matched) return -EPERM;
     for (size_t i=0;i<batch->count;i++) {
         const tensor_corsair_report *r=&batch->report[i];
         if (r->length!=report_bytes(model) || r->data[0]!=0)
