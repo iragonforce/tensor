@@ -30,6 +30,11 @@ for path in "${updated[@]}"; do
   src="$root/$path"
   [[ -f "$src" && -f "$dst" && ! -L "$src" && ! -L "$dst" ]] || { echo "STOP: Missing/symlinked $path" >&2; exit 2; }
   before="$(git -C "$root" rev-parse "$old:$path")"
+  # Exact locally verified live startup is archived in Git before cutover.
+  # Other paths still require their original tracked preimages.
+  if [[ "$path" == "user/.config/hypr/scripts/session-start.sh" ]]; then
+    before="fff952c8837a8bc08e7f306ab3d5425846338c6b"
+  fi
   after="$(git -C "$root" rev-parse "$pinned:$path")"
   [[ "$(git hash-object "$src")" == "$after" ]] || { echo "STOP: Staged source changed: $path" >&2; exit 2; }
   actual="$(git hash-object "$dst")"

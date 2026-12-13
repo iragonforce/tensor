@@ -12,7 +12,7 @@ OPS_USAGE_TEXT
 fi
 set -euo pipefail
 
-# Hyprland session bootstrap; Quickshell is the sole production status bar.
+# Hyprland production startup, with Quickshell as the only status bar.
 # This script is the single place that launches long-running desktop helpers and startup apps.
 # Hyprland launches this once from its active configuration.
 
@@ -47,6 +47,30 @@ run_shell_once() {
     return 0
   fi
   nohup bash -lc "$*" >>"$LOGDIR/${name}.log" 2>&1 &
+}
+
+# Attach placement to the startup launch, not to every window of that class.
+# Commands are literals from this script (never external input).
+run_in_workspace() {
+  local workspace="$1" name="$2" command="$3" class="${4:-}" timeout="${5:-60}"
+  local launch="hl.exec_cmd([==[$command >>\"$LOGDIR/${name}.log\" 2>&1]==], { workspace = '$workspace silent', focus_on_activate = false })"
+  hyprctl eval "$launch" >>"$LOGDIR/${name}-placement.log" 2>&1 || return
+  [[ -n "$class" ]] || return 0
+  # Electron can detach from the launch PID. Move its first startup window
+  # once, if needed, without leaving a rule that catches later launches.
+  (
+    local deadline=$((SECONDS + timeout)) address
+    while (( SECONDS < deadline )); do
+      address=$(hyprctl -j clients | jq -r --arg class "$class" \
+        'first(.[] | select((.initialClass | ascii_downcase) == $class) | .address) // empty')
+      if [[ "$address" =~ ^0x[0-9a-fA-F]+$ ]]; then
+        hyprctl dispatch "hl.dsp.window.move({ workspace='$workspace', window='address:$address', follow=false })"
+        exit
+      fi
+      sleep 1
+    done
+    printf 'Timed out waiting for %s\n' "$class"
+  ) >>"$LOGDIR/${name}-placement.log" 2>&1 &
 }
 
 # Export the live graphical-session variables so systemd user services and DBus-activated apps
@@ -85,8 +109,8 @@ sleep 0.2
 run_once eww-daemon eww daemon
 sleep 0.2
 
-# Quickshell is the sole permanent bar; systemd supervises exactly one copy.
-# Graphical environment was imported above before starting the user unit.
+# One supervised Quickshell bar at graphical login. Keep the independent
+# Keycue overlay and GPU-admitted application startup below unchanged.
 systemctl --user start quickshell-bar.service >>"$LOGDIR/quickshell-bar.log" 2>&1
 sleep 0.2
 
@@ -103,19 +127,36 @@ run_shell_once focus-daemon 'python3 ~/.config/eww/scripts/focus_daemon.py'
 sleep 0.5
 
 # RGB and fan profile persistence starts through openrgb.service.
-$HOME/.local/bin/xppentablet --background >/dev/null 2>&1 || true
+run_in_workspace 5 xppentablet '"$HOME/.local/bin/xppentablet" --background'
 
 sleep 0.5
 
-# Ultrawide startup workspaces: 1 zsh, 2 Obsidian, 3 Zen, 4 Steam.
-# Other app windows are routed to workspace 5 by the compositor rules.
-run_once ghostty-main ghostty -e /usr/bin/zsh -l
-run_once obsidian "$HOME/.local/bin/obsidian-gpu"
-run_once zen-browser zen-browser
-run_shell_once steam 'env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia DRI_PRIME=1 DISPLAY="${DISPLAY:-:0}" steam'
+# BEGIN Keycue overlay startup
+# Separate Quickshell instance; does not replace the existing desktop bar.
+keycue_qml="$HOME/src/keycue/keycue/qml/shell.qml"
+
+if [[ -r "$keycue_qml" ]] && command -v qs >/dev/null 2>&1; then
+  if ! pgrep -u "$USER" -f "qs -p $HOME/src/keycue/keycue/qml/shell\\.qml" >/dev/null 2>&1; then
+    nohup env       KEYCUE_DEMO=0       PYTHONPATH="$HOME/src/keycue${PYTHONPATH:+:$PYTHONPATH}"       /usr/bin/qs -p "$keycue_qml"       >>"$LOGDIR/keycue.log" 2>&1 &
+  fi
+fi
+# END Keycue overlay startup
+
+# Startup apps are suppressed while a GPU lease or standby marker is active.
+# Ultrawide startup: 1 zsh, 2 Obsidian, 3 Zen, 4 Steam, 5 ChatGPT, 6 Hermes.
+if /usr/bin/python3 -B "$HOME/.local/share/tensor-control/gpu-app-restore.py" --startup-admit; then
+run_in_workspace 1 ghostty-main 'ghostty -e /usr/bin/zsh -l'
+run_in_workspace 2 obsidian '"$HOME/.local/bin/obsidian-gpu"'
+run_in_workspace 3 zen-browser 'zen-browser'
+run_in_workspace 4 steam 'env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia DRI_PRIME=1 DISPLAY="${DISPLAY:-:0}" steam'
+run_in_workspace 5 chatgpt '/usr/bin/chatgpt' 'chatgpt'
+run_in_workspace 6 hermes-desktop '"$HOME/.local/bin/hermes" desktop' 'com.nousresearch.hermes' 600
 # Launch the Wallpaper Engine picker after Steam; native wallpapers start earlier above.
-run_once wallpaper-engine-browser "$HOME/.local/bin/wallpaper-engine-browser"
-run_once tailscale-gui tailscale-gui
-run_once bambu-studio flatpak run com.bambulab.BambuStudio
+run_in_workspace 5 wallpaper-engine-browser '"$HOME/.local/bin/wallpaper-engine-browser"'
+run_in_workspace 5 tailscale-gui 'tailscale-gui'
+run_in_workspace 5 bambu-studio 'flatpak run com.bambulab.BambuStudio'
 # Only btop launches on the secondary monitor, on workspace 10.
 /usr/bin/python3 /home/iragonforce/.local/share/tensor-control/desktop.py btop >>"$LOGDIR/btop-placement.log" 2>&1 &
+else
+  printf '%s\n' 'GPU lease or standby active: skipping automatic app startup' >>"$LOGDIR/gpu-autostart.log"
+fi

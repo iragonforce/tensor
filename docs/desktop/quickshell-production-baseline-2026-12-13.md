@@ -32,3 +32,11 @@
 - Production candidate lives on `feat/quickshell-liquid-glass-preview-20261213` and is pinned by the explicit command used in the cutover.
 - Git history is the sole source of retired legacy scripts and unit files. Rollback intentionally requires reintroducing those reviewed old blobs from the historical commit; no local `.bak` files exist.
 - Public `iragonforce/tensor` is a reviewed snapshot, not an unattended deploy source. Host-side installation is user initiated, and authoritative Ops mappings require synchronization.
+
+## Reconciled live session startup (2026-12-13)
+
+The first cutover attempt stopped **before installing anything**, because the local `~/.config/hypr/scripts/session-start.sh` blob was `fff952c8837a8bc08e7f306ab3d5425846338c6b` rather than the old public baseline. This is **not discardable drift**: it includes `run_in_workspace` precise placement, Keycue's independent Quickshell overlay, and `gpu-app-restore.py --startup-admit` guarding the startup of Ghostty, Obsidian, Zen, Steam, ChatGPT, Hermes, Wallpaper Engine, Tailscale, and Bambu Studio.
+
+Its exact original content is now retained in the published `archive/tensor-pre-quickshell-session-20261213` branch, commit `2edf479f21ad00142ea6662cc85737dbc1a1cdb3` (blob `fff952c8837a8bc08e7f306ab3d5425846338c6b`). The new production `session-start.sh` **starts from that verified live version** and changes only the Waybar-launching block to `systemctl --user start quickshell-bar.service`, plus a nonfunctional comment. The deployment preflight explicitly permits only that exact archived live SHA for this file; unexpected newer edits still stop safely. Source changes are committed in Git, not stored as extra files on the workstation.
+
+Because the previous migration halted in the source-hash preflight, the old Waybar and standalone GTK workspace strip remained active and `quickshell-bar.service` was absent at the latest user-provided diagnostic. Host-side cutover and post-login acceptance remain pending.
