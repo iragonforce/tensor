@@ -25,7 +25,8 @@ static void add_str(uint8_t *buf, size_t *pos, const char *s)
     *pos += n;
 }
 static size_t make_device(uint8_t *buf, const char *name,
-                          const char *loc, unsigned int leds)
+                          const char *loc, unsigned int leds,
+                          unsigned int version, int matrix_bytes)
 {
     size_t pos = 0;
     add32(buf, &pos, 0); /* fill in total length */
@@ -48,7 +49,8 @@ static size_t make_device(uint8_t *buf, const char *name,
     add32(buf, &pos, 0);    /* min LEDs */
     add32(buf, &pos, 100);  /* max LEDs */
     add32(buf, &pos, leds);
-    add16(buf, &pos, 2);    /* two cells, NOT two bytes */
+    add16(buf, &pos, (uint16_t)(matrix_bytes ? 16 : 2));
+    /* two cells; OpenLinkHub 4 reports length in bytes (8+2*4) */
     add32(buf, &pos, 1);    /* height */
     add32(buf, &pos, 2);    /* width */
     add32(buf, &pos, 0);    /* first cell */
@@ -58,7 +60,7 @@ static size_t make_device(uint8_t *buf, const char *name,
     add32(buf, &pos, 1);    /* segment type */
     add32(buf, &pos, 0);    /* segment first LED */
     add32(buf, &pos, leds); /* segment LED count */
-    add32(buf, &pos, 0);    /* zone flags (protocol v5) */
+    if (version >= 5) add32(buf, &pos, 0); /* zone flags v5 */
     add16(buf, &pos, (uint16_t)leds);
     for (unsigned int i = 0; i < leds; ++i) {
         add_str(buf, &pos, "LED");
@@ -67,8 +69,10 @@ static size_t make_device(uint8_t *buf, const char *name,
     add16(buf, &pos, (uint16_t)leds);
     memset(buf + pos, 0, (size_t)leds * 4);
     pos += (size_t)leds * 4;
-    add16(buf, &pos, 0); /* v5 alternative LED display names */
-    add32(buf, &pos, 0); /* v5 controller flags */
+    if (version >= 5) {
+        add16(buf, &pos, 0); /* v5 alternative LED display names */
+        add32(buf, &pos, 0); /* v5 controller flags */
+    }
     put32(buf, (uint32_t)pos);
     return pos;
 }
@@ -84,7 +88,7 @@ int main(void)
     };
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i) {
         Device dev = {0};
-        size_t n = make_device(frame, cases[i].name, cases[i].location, cases[i].leds);
+        size_t n = make_device(frame, cases[i].name, cases[i].location, cases[i].leds, 5, 0);
         assert(decode_device(frame, n, 5, &dev) == 0);
         assert(dev.leds == cases[i].leds);
         assert(!strcmp(dev.mode, "Rain"));
@@ -95,11 +99,19 @@ int main(void)
     {
         Device invalid = {0};
         size_t n = make_device(frame, "Corsair Vengeance RGB DDR5",
-                               "I2C: PIIX4 (/dev/i2c-8), address 0x51", 10);
+                               "I2C: PIIX4 (/dev/i2c-8), address 0x51", 10, 5, 0);
         assert(decode_device(frame, n, 5, &invalid) == 0);
         assert(role(&invalid) == -1); /* SPD address is never a target */
         put32(frame, (uint32_t)(n + 1)); /* corrupted declared length */
         assert(decode_device(frame, n, 5, &invalid) != 0);
+    }
+    {
+        Device olh = {0};
+        size_t n = make_device(frame, "iCUE LINK System Hub",
+                               "HID: /dev/hidraw4", 32, 4, 1);
+        assert(decode_device(frame, n, 4, &olh) == 0);
+        assert(olh.leds == 32);
+        assert(!strcmp(olh.name, "iCUE LINK System Hub"));
     }
     uint8_t rgb[3];
     assert(parse_hex("FF8000", rgb) == 0);
