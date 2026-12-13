@@ -17,7 +17,7 @@ static void get_packet(int fd, unsigned int want_id, unsigned int want_count,
     uint8_t bytes[6 + COMMANDER_LEDS * 4] = {0};
     assert(read_all(fd, bytes, 6 + 4 * want_count) == 0);
     assert(get32(bytes) == 6u + 4u * want_count);
-    assert((bytes[4] | (bytes[5] << 8)) == want_count);
+    assert(((unsigned int)bytes[4] | ((unsigned int)bytes[5] << 8)) == want_count);
     for (unsigned int i = 0; i < want_count; i++) {
         assert(bytes[6 + 4 * i] == want[i].red);
         assert(bytes[7 + 4 * i] == want[i].green);
