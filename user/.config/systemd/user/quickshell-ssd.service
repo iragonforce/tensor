@@ -1,5 +1,5 @@
 [Unit]
-Description=Tensor SSD activity collector for Quickshell preview
+Description=Quickshell SSD activity collector for Quickshell preview
 Documentation=https://github.com/iragonforce/tensor
 After=default.target
 

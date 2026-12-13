@@ -1,5 +1,5 @@
 [Unit]
-Description=Tensor network throughput collector for Quickshell preview
+Description=Quickshell network throughput collector for Quickshell preview
 Documentation=https://github.com/iragonforce/tensor
 After=default.target
 

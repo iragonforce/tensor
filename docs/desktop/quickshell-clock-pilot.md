@@ -303,8 +303,8 @@ which had already appeared on screen, potentially skipping valid nested
 accounting groups and short-lived activity.
 
 - Run `scripts/ssd-status.py --state-file %t/tensor-ssd-status.json`
-  as `systemd --user` service `tensor-ssd-monitor.service`.
-  Start it **manually** using `systemctl --user start tensor-ssd-monitor`;
+  as `systemd --user` service `quickshell-ssd.service`.
+  Start it **manually** using `systemctl --user start quickshell-ssd`;
   do **not** enable login autostart in this pilot. It continues sampling every
   500 ms when the SSD popup is hidden or Quickshell `bar` is stopped.
   Store live snapshots in the user's runtime directory (tmpfs) using an
@@ -331,9 +331,9 @@ accounting groups and short-lived activity.
   user service unit change in this step. Other pills, Waybar, and Hyprland
   startup remain untouched.
 
-Acceptance: `systemctl --user start tensor-ssd-monitor` starts one service,
+Acceptance: `systemctl --user start quickshell-ssd` starts one service,
 its snapshot has both SSDs and a 500 ms cadence, the popup updates through
-FileView without warnings, and `systemctl --user stop tensor-ssd-monitor`
+FileView without warnings, and `systemctl --user stop quickshell-ssd`
 can stop background monitoring without stopping the bar. Leave it running
 after testing to build a history; the rankings survive closing/restarting
 `bar` but reset if the monitor service itself restarts.
@@ -371,7 +371,7 @@ also showed spurious huge unsigned values when failed reads were included.
   a root-owned snapshot under `/run/tensor-ssd-vfs/`, restricted to
   the desktop user's primary group. No permanent root unit or login
   autostart is installed in this pilot.
-- The existing unprivileged `tensor-ssd-monitor.service` continues
+- The existing unprivileged `quickshell-ssd.service` continues
   collecting physical SSD rates and disk usage; it reads the root
   tracer's summarized snapshot when fresh and merges matching
   `os.stat(mount).st_dev` logical filesystem rankings into its own
@@ -413,7 +413,7 @@ Do not invoke `findmnt` every 500 ms. If a mount cannot be verified,
 show no guessed VFS attribution for that drive. The physical SSD
 throughput and volume usage remain unchanged. No privileged tracer,
 popup QML, or user service unit modifications are required. Restart
-only `tensor-ssd-monitor.service` after installing the collector;
+only `quickshell-ssd.service` after installing the collector;
 leave `tensor-ssd-vfs.service` running to preserve its cumulative
 process history.
 
@@ -491,11 +491,11 @@ which targets the exact `qs --path ~/.config/quickshell/tensor` process.
   current up/down speed, link status, interface name, lifetime
   rx/tx packet/error/drop counters, and data totals for the currently
   selected interface since selection.
-- A new opt-in `tensor-network-monitor.service` runs the collector as
+- A new opt-in `quickshell-network.service` runs the collector as
   `systemd --user`. Start it manually with
-  `systemctl --user start tensor-network-monitor.service`, but do **not**
+  `systemctl --user start quickshell-network.service`, but do **not**
   enable login startup in this preview. It continues to run after `bar`
-  is closed, analogous to `tensor-ssd-monitor.service`.
+  is closed, analogous to `quickshell-ssd.service`.
 - `components/NetworkIndicator.qml` reads the snapshot through a
   Quickshell.Io `FileView` and uses the existing translucent 42px pill
   theme. The glyph `󰀂` is from Waybar's `icon.sh net`; a two-line
@@ -542,7 +542,7 @@ available until parity is confirmed.
   runtime before making this a permanent session service.
 - Keep 120 samples = 60 seconds of user/system CPU and total RAM
   percentage; atomic snapshots in `%t/tensor-system-status.json`.
-  `tensor-system-monitor.service` is **manual start only** during
+  `quickshell-system.service` is **manual start only** during
   validation. The bar reads those snapshots and never spawns the
   /proc scan itself. No root permission or persistent data files.
 - `SystemIndicator.qml` is reused twice with `kind: "memory"` and
@@ -586,7 +586,7 @@ available until parity is confirmed.
 Install the new Python collector, shared QML/JS components, user service,
 and revised `shell.qml` from one pinned Git revision after verifying
 Git blob SHAs. Run unit tests first. Start
-`systemctl --user start tensor-system-monitor.service` manually,
+`systemctl --user start quickshell-system.service` manually,
 verify a fresh snapshot and 500 ms sampling while `bar` is stopped,
 then explicitly launch `capture bar` for visual testing.
 
@@ -638,7 +638,7 @@ icons beside Bluetooth and temperatures for both CPU and GPU.
 
 Acceptance: fetch all pinned revisions, run system Python tests, install
 the QML and revised user collector, restart only
-`tensor-system-monitor.service`, then manually `capture bar`.
+`quickshell-system.service`, then manually `capture bar`.
 Confirm app tray icons next to Bluetooth (where available), CPU die
 temperature displayed with CPU%, GPU die temperature + utilization
 without GPU wake during DPMS standby, and workspace icon parity with

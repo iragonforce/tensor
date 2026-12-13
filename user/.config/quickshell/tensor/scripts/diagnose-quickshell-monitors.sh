@@ -4,7 +4,7 @@ set -u
 runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 printf '=== QUICKSHELL COLLECTOR STATUS (READ ONLY) ===\n'
 printf 'user=%s runtime=%s\n' "$(id -un)" "$runtime"
-for unit in tensor-system-monitor.service tensor-ssd-monitor.service tensor-network-monitor.service; do
+for unit in quickshell-system.service quickshell-ssd.service quickshell-network.service; do
   printf '\n[%s]\n' "$unit"
   systemctl --user is-active "$unit" 2>&1 || true
   systemctl --user --no-pager show "$unit" -p LoadState -p ActiveState -p SubState -p ExecMainStatus -p Result || true
@@ -49,6 +49,6 @@ for path in "$HOME/.config/quickshell/tensor/shell.qml" "$HOME/.config/quickshel
 done
 printf '\n=== LAST 15 SERVICE MESSAGES ===\n'
 journalctl --user --no-pager -n 15 \
-    -u tensor-system-monitor.service \
-    -u tensor-ssd-monitor.service \
-    -u tensor-network-monitor.service 2>&1 || true
+    -u quickshell-system.service \
+    -u quickshell-ssd.service \
+    -u quickshell-network.service 2>&1 || true

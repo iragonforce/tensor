@@ -1,5 +1,5 @@
 [Unit]
-Description=Tensor CPU and RAM monitor for Quickshell preview
+Description=Quickshell CPU and RAM monitor for Quickshell preview
 Documentation=https://github.com/iragonforce/tensor
 After=default.target
 

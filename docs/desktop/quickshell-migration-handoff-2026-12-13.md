@@ -16,9 +16,9 @@
 | Feature | Status and evidence | Files / behavior |
 | --- | --- | --- |
 | Shell foundation | **Installed and user-verified**: clock, combined Arch logo + active title pill, left-click native power menu, outside-click/Escape dismissal, Bluetooth and audio indicators. Power menu was migrated from Eww for the preview. Earlier Qt mismatch and stray Qt6ct / `mtx` font warnings were investigated and preview subsequently loaded without warning. | `shell.qml`; `components/{Clock,LeftPill,ArchLogo,ActiveWindow,PowerMenu,BluetoothIndicator,AudioIndicator}.qml` |
-| SSD | **Installed, user-verified** two NVMe drives, 500 ms refresh, physical read/write and top-five per-process VFS read/write rankings. | `components/SsdIndicator.qml`; `scripts/{ssd-status.py,ssd-vfs-collector.py,ssd-vfs-trace.bt}`; user `tensor-ssd-monitor.service` and a root-owned VFS tracer `tensor-ssd-vfs.service`. Recheck live status before assuming active. |
-| Network | **Installed** traffic metrics, 500 ms, stable compact upload/download layout; final traffic-spike no-jitter acceptance not conclusively documented. Went from too-wide 184px/144px pills to tight fixed subcolumns for arrow/number/`Kb/s`-`Mb/s`-`Gb/s`. | `components/NetworkIndicator.qml`; `scripts/network-status.py`; `tensor-network-monitor.service`. Avoid reintroducing excessive blank space or bar width changes. |
-| CPU/RAM | **Installed, tests passed**. CPU sampled ~500ms with 60s graph and top 10 process CPU rates; memory includes available/used/swap, top 10 by proportional PSS where accessible (RSS fallback clearly labeled), costly process scan ~5 s. User reported CPU 31.7% and 56.4°C on installation. | `components/SystemIndicator.qml`, `scripts/system-status.py`, `tensor-system-monitor.service`. |
+| SSD | **Installed, user-verified** two NVMe drives, 500 ms refresh, physical read/write and top-five per-process VFS read/write rankings. | `components/SsdIndicator.qml`; `scripts/{ssd-status.py,ssd-vfs-collector.py,ssd-vfs-trace.bt}`; user `quickshell-ssd.service` and a root-owned VFS tracer `tensor-ssd-vfs.service`. Recheck live status before assuming active. |
+| Network | **Installed** traffic metrics, 500 ms, stable compact upload/download layout; final traffic-spike no-jitter acceptance not conclusively documented. Went from too-wide 184px/144px pills to tight fixed subcolumns for arrow/number/`Kb/s`-`Mb/s`-`Gb/s`. | `components/NetworkIndicator.qml`; `scripts/network-status.py`; `quickshell-network.service`. Avoid reintroducing excessive blank space or bar width changes. |
+| CPU/RAM | **Installed, tests passed**. CPU sampled ~500ms with 60s graph and top 10 process CPU rates; memory includes available/used/swap, top 10 by proportional PSS where accessible (RSS fallback clearly labeled), costly process scan ~5 s. User reported CPU 31.7% and 56.4°C on installation. | `components/SystemIndicator.qml`, `scripts/system-status.py`, `quickshell-system.service`. |
 | GPU | **Installed, verified readings** of RTX 5070 temperature/utilization/VRAM; user reported GPU 33% and 51.7°C. | `components/GpuIndicator.qml`; system collector queries `nvidia-smi` no more than every 5s **only when Hyprland verifies display awake**. Never defeat GPU/VRAM visual standby with extra polling. |
 | Native tray | **Installed and verified** background app StatusNotifier icons next to Bluetooth, activation and context menus. These are icons of apps exposing a tray entry, not all processes. | `TrayIndicator.qml` and `//@ pragma UseQApplication` in `shell.qml`. |
 | Unified hardware glyphs | **Installed** Material Design Icons backed by Nerd Fonts for CPU/RAM/SSD/GPU/network/audio/Bluetooth. | `components/Icons.js` shared registry, consistent ~18px. Do not replace authentic app tray icons. |
@@ -120,9 +120,14 @@ if [ -f ~/.config/quickshell/tensor/scripts/normalize-workspace-icons.py ]; then
 else
   echo "normalizer absent"
 fi
-systemctl --user is-active tensor-ssd-monitor.service tensor-network-monitor.service tensor-system-monitor.service || true
+systemctl --user is-active quickshell-ssd.service quickshell-network.service quickshell-system.service || true
 systemctl is-active tensor-ssd-vfs.service || true
 hyprctl -j clients | jq -r '.[] | select(.workspace.id > 0) | "WS \(.workspace.id) \(.class) monitor=\(.monitor)"'
 ```
 
 **Source provenance:** GitHub files and branch baseline verified 2026-12-13; live process/screenshot states come from user's earlier diagnostics. No claim of direct SSH access or installation of `f3c1e76c`.
+
+
+### Service naming update (2026-12-13)
+
+Collector service filenames have been renamed to `quickshell-{system,ssd,network}.service` on the liquid-glass preview branch. The original handoff predated the rename; follow the latest preview branch and the Git-pinned migration process when installing units. Snapshot filenames and collectors are intentionally unchanged.
