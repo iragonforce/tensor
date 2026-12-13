@@ -132,8 +132,16 @@ static int decode_device(const uint8_t *data, size_t n, unsigned int version,
         char scratch[256] = {0};
         read_string(&r, scratch, sizeof(scratch));
         skip(&r, 16);
+        /* zone_matrix_len counts 32-bit matrix cells, not bytes.
+         * Nonempty matrices carry height + width + that many cells. */
         unsigned int matrix_len = read16(&r);
-        skip(&r, matrix_len);
+        if (matrix_len) {
+            uint32_t height = read32(&r);
+            uint32_t width = read32(&r);
+            if ((uint64_t)height * (uint64_t)width != matrix_len)
+                return -1;
+            skip(&r, (size_t)matrix_len * 4);
+        }
         if (version >= 4) {
             unsigned int segments = read16(&r);
             if (segments > 128) return -1;
