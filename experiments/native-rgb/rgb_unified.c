@@ -1,0 +1,210 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Tensor 146-LED unified scene / transport demonstrator.
+ * All frame packet output currently goes ONLY to explicitly injected test
+ * sockets. There is deliberately NO executable live LED-write mode.
+ * OpenLinkHub stays the exclusive USB/cooling owner.
+ */
+#define _POSIX_C_SOURCE 200809L
+#define main rgb_manual_embedded_main
+#include "rgb_manual.c"
+#undef main
+#include "rgb_engine.h"
+#include <inttypes.h>
+#include <time.h>
+
+enum { NATIVE_LEDS = 37, LINK_LEDS = 32, COMMANDER_LEDS = 77,
+       TOTAL_LEDS = NATIVE_LEDS + LINK_LEDS + COMMANDER_LEDS };
+enum { NATIVE_ZONES = 4, LINK_ZONES = 4, COMMANDER_ZONES = 7,
+       TOTAL_ZONES = NATIVE_ZONES + LINK_ZONES + COMMANDER_ZONES };
+
+static const unsigned int hub_leds[2] = {LINK_LEDS, COMMANDER_LEDS};
+static const char *hub_names[2] = {
+    "iCUE LINK System Hub", "iCUE COMMANDER Core"
+};
+
+/* Verified from read-only port 6743 zone enumeration on Tensor. */
+static const unsigned int zone_counts[TOTAL_ZONES] = {
+    10, 10, 4, 13, 8, 8, 8, 8, 29, 8, 8, 8, 8, 8, 8
+};
+static const char *zone_names[TOTAL_ZONES] = {
+    "ram-a", "ram-b", "rtx-5070", "asus-board",
+    "link-rx-1", "link-rx-2", "link-rx-3", "link-rx-4",
+    "commander-aio", "commander-fan-1", "commander-fan-2",
+    "commander-fan-3", "commander-fan-4",
+    "commander-fan-5", "commander-fan-6"
+};
+
+static int unified_layout(rgb_layout *layout)
+{
+    if (!layout) return -1;
+    memset(layout, 0, sizeof(*layout));
+    size_t offset = 0;
+    for (size_t i = 0; i < TOTAL_ZONES; i++) {
+        layout->zones[i] = (rgb_zone){zone_names[i], offset, zone_counts[i]};
+        offset += zone_counts[i];
+    }
+    layout->zone_count = TOTAL_ZONES;
+    layout->led_count = offset;
+    return offset == TOTAL_LEDS ? 0 : -1;
+}
+
+static int payload_frame(int fd, uint32_t id,
+                         const rgb_pixel *pixels, unsigned int count)
+{
+    if (fd < 0 || !pixels || count == 0 || count > COMMANDER_LEDS)
+        return -1;
+    uint8_t payload[6 + COMMANDER_LEDS * 4] = {0};
+    put32(payload, 6u + count * 4u);
+    put16(payload + 4, (uint16_t)count);
+    for (unsigned int j = 0; j < count; j++) {
+        payload[6 + j * 4] = pixels[j].red;
+        payload[7 + j * 4] = pixels[j].green;
+        payload[8 + j * 4] = pixels[j].blue;
+    }
+    return send_packet(fd, id, SDK_SET_LEDS,
+                       payload, 6u + count * 4u);
+}
+
+/* Shared gradient rendered at one timestamp, split into separate SDK
+ * packet streams. fd[0] belongs to OpenRGB and fd[1] to OpenLinkHub,
+ * but ONLY mock socketpairs are passed in this version. */
+static int send_unified_frame(const int fd[2],
+                              const Device native[4], const Device hubs[2],
+                              const rgb_pixel pixels[TOTAL_LEDS])
+{
+    if (!fd || !native || !hubs || !pixels) return -1;
+    size_t offset = 0;
+    for (int i = 0; i < NATIVE_COUNT; i++) {
+        if (native[i].leds != expected_leds[i] ||
+            payload_frame(fd[0], native[i].id, pixels + offset,
+                          native[i].leds)) return -1;
+        offset += native[i].leds;
+    }
+    for (int i = 0; i < 2; i++) {
+        if (strcmp(hubs[i].name, hub_names[i]) ||
+            hubs[i].leds != hub_leds[i] ||
+            payload_frame(fd[1], hubs[i].id, pixels + offset,
+                          hubs[i].leds)) return -1;
+        offset += hubs[i].leds;
+    }
+    return offset == TOTAL_LEDS ? 0 : -1;
+}
+
+static int connect_port(uint16_t port)
+{
+    if (port != 6743) return -1; /* ONLY known read-only target probe */
+    int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return -1;
+    struct timeval timeout = {2, 0};
+    (void)setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    (void)setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+    struct sockaddr_in address = {0};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(port);
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, (struct sockaddr *)&address, sizeof(address)) != 0) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+static int inventory_hubs(int fd, Device hubs[2])
+{
+    uint8_t buffer[SDK_MAX] = {0}, request[4] = {0};
+    uint32_t n = 0, version = 0, count = 0;
+    int seen[2] = {0};
+    put32(request, 4);
+    if (send_packet(fd, 0, SDK_VERSION_CMD, request, 4) ||
+        response(fd, SDK_VERSION_CMD, buffer, sizeof(buffer), &n) ||
+        n != 4 || (version = get32(buffer)) != 4)
+        return -1;
+    if (send_packet(fd, 0, SDK_COUNT, NULL, 0) ||
+        response(fd, SDK_COUNT, buffer, sizeof(buffer), &n) ||
+        n != 4 || (count = get32(buffer)) != 2)
+        return -1;
+    for (uint32_t id = 0; id < count; id++) {
+        put32(request, version);
+        if (send_packet(fd, id, SDK_DATA, request, 4) ||
+            response(fd, SDK_DATA, buffer, sizeof(buffer), &n))
+            return -1;
+        Device d = {0};
+        if (decode_device(buffer, n, version, &d)) return -1;
+        int role = -1;
+        for (int i = 0; i < 2; i++)
+            if (!strcmp(d.name, hub_names[i])) role = i;
+        if (role < 0 || seen[role] || d.leds != hub_leds[role]) return -1;
+        d.id = id;
+        hubs[role] = d;
+        seen[role] = 1;
+    }
+    return seen[0] && seen[1] ? 0 : -1;
+}
+
+static uint64_t monotonic_ns(void)
+{
+    struct timespec t = {0};
+    if (clock_gettime(CLOCK_MONOTONIC, &t)) return 0;
+    return (uint64_t)t.tv_sec * UINT64_C(1000000000) +
+           (uint64_t)t.tv_nsec;
+}
+
+static int dry_run(unsigned int fps, unsigned int seconds, rgb_effect effect)
+{
+    rgb_layout layout;
+    if (!fps || fps > 120 || !seconds || seconds > 30 ||
+        unified_layout(&layout)) return -1;
+    rgb_scene scene = {
+        .effect = effect,
+        .primary = {255, 0, 135}, .secondary = {0, 130, 255},
+        .brightness = 0.65, .cycles_per_second = 0.12,
+        .spatial_cycles = 0.7
+    };
+    rgb_pixel pixels[TOTAL_LEDS] = {{0}};
+    uint64_t checksum = 0;
+    for (uint64_t frame = 0; frame < (uint64_t)fps * seconds; frame++) {
+        uint64_t time_ns = frame * UINT64_C(1000000000) / fps;
+        if (rgb_render(&layout, &scene, time_ns, pixels, TOTAL_LEDS))
+            return -1;
+        checksum ^= rgb_checksum(pixels, TOTAL_LEDS);
+    }
+    printf("OFFLINE: %u frames, %u LEDs, %u zones, target %u FPS, checksum=%" PRIu64 "\n",
+           fps * seconds, TOTAL_LEDS, TOTAL_ZONES, fps, checksum);
+    printf("Routing: OpenRGB 37, LINK 32, Commander 77; NO hardware packets sent\n");
+    return 0;
+}
+
+#ifndef RGB_UNIFIED_TEST
+int main(int argc, char **argv)
+{
+    if (argc == 2 && !strcmp(argv[1], "--inventory")) {
+        int fd = connect_port(6743);
+        if (fd < 0) {
+            fputs("BLOCKED: OpenLinkHub target port 6743 unavailable\n", stderr);
+            return 2;
+        }
+        Device hubs[2] = {{0}};
+        int result = inventory_hubs(fd, hubs);
+        close(fd);
+        if (result) {
+            fputs("BLOCKED: SDK topology or protocol differs; no LED writes made\n",
+                  stderr);
+            return 2;
+        }
+        for (int i = 0; i < 2; i++)
+            printf("READ-ONLY: %s: %u LEDs (SDK controller %u)\n",
+                   hubs[i].name, hubs[i].leds, hubs[i].id);
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--help")) {
+        puts("rgb-unified --inventory   # read-only check of OpenLinkHub SDK :6743");
+        puts("rgb-unified --dry-run     # 146 LED virtual morph; no service changes");
+        puts("No live mode is compiled: bridge ownership and crash rollback are pending");
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--dry-run"))
+        return dry_run(30, 5, RGB_MORPH) == 0 ? 0 : 2;
+    fputs("BLOCKED: only --inventory, --dry-run, and --help are supported\n", stderr);
+    return 2;
+}
+#endif
