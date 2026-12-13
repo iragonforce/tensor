@@ -42,7 +42,23 @@ static size_t make_device(uint8_t *buf, const char *name,
     memset(buf + pos, 0, 48);
     pos += 48;
     add16(buf, &pos, 0);  /* mode colors */
-    add16(buf, &pos, 0);  /* zones */
+    add16(buf, &pos, 1);  /* a real zone with a matrix and one segment */
+    add_str(buf, &pos, "Test zone");
+    add32(buf, &pos, 1);    /* type */
+    add32(buf, &pos, 0);    /* min LEDs */
+    add32(buf, &pos, 100);  /* max LEDs */
+    add32(buf, &pos, leds);
+    add16(buf, &pos, 2);    /* two cells, NOT two bytes */
+    add32(buf, &pos, 1);    /* height */
+    add32(buf, &pos, 2);    /* width */
+    add32(buf, &pos, 0);    /* first cell */
+    add32(buf, &pos, 1);    /* second cell */
+    add16(buf, &pos, 1);    /* one segment (protocol v4+) */
+    add_str(buf, &pos, "Segment");
+    add32(buf, &pos, 1);    /* segment type */
+    add32(buf, &pos, 0);    /* segment first LED */
+    add32(buf, &pos, leds); /* segment LED count */
+    add32(buf, &pos, 0);    /* zone flags (protocol v5) */
     add16(buf, &pos, (uint16_t)leds);
     for (unsigned int i = 0; i < leds; ++i) {
         add_str(buf, &pos, "LED");
@@ -96,7 +112,7 @@ int main(void)
     uint8_t word[4] = {0};
     put32(word, 0x00123456);
     assert(word[0] == 0x56 && word[1] == 0x34 && word[2] == 0x12 && word[3] == 0);
-    puts("PASS: OpenRGB protocol v5 device parsing, four exact targets, SPD excluded");
+    puts("PASS: OpenRGB SDK v5 controllers, matrices, segments, four targets, SPD excluded");
     puts("PASS: colour and LED-index validation; NO hardware access");
     return 0;
 }
