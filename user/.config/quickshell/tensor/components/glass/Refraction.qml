@@ -35,12 +35,12 @@ Item {
     visible: captureAllowed && capture.hasContent
 
     Component.onCompleted: {
-        console.info("tensor.glass:", surfaceName,
+        console.info("glass:", surfaceName,
                      "refraction component initialized; waiting for DPMS/capture");
         Hyprland.refreshMonitors();
     }
     onCaptureAllowedChanged: {
-        console.info("tensor.glass:", surfaceName,
+        console.info("glass:", surfaceName,
                      captureAllowed ? "display awake; capture enabled"
                                     : "capture disabled (DPMS/visibility)");
     }
@@ -61,12 +61,12 @@ Item {
         // becomes valid; calling captureFrame() here races initialization.
         onHasContentChanged: {
             if (hasContent)
-                console.info("tensor.glass:", root.surfaceName,
+                console.info("glass:", root.surfaceName,
                              "screen frame ready",
                              capture.sourceSize.width, "x", capture.sourceSize.height);
         }
         onStopped: {
-            console.warn("tensor.glass:", root.surfaceName,
+            console.warn("glass:", root.surfaceName,
                          "screencopy stream stopped by compositor");
         }
     }
