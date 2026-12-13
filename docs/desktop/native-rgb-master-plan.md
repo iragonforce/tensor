@@ -2,6 +2,7 @@
 
 **Authoritative project direction — 13 December 2026**
 
+**GitHub master tracker:** https://github.com/iragonforce/tensor/issues/2  
 **Repository:** iragonforce/tensor  
 **Branch:** test/unified-rgb-20261209  
 **Tensor worktree:** ~/tensor-rgb-test  
