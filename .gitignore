@@ -360,3 +360,12 @@
 !user/.config/quickshell/stillwater-preview/GlassSurface.qml
 !user/.config/quickshell/stillwater-preview/shell.qml
 !scripts/stillwater-visual-test.sh
+
+# Stillwater native optics experiment (MIT source + QML adapters).
+!user/.config/quickshell/stillwater-preview/OpticalEdge.qml
+!user/.config/quickshell/stillwater-preview/OpticalRefraction.qml
+!user/.config/quickshell/stillwater-preview/shaders/
+!user/.config/quickshell/stillwater-preview/shaders/LICENSE.upstream
+!user/.config/quickshell/stillwater-preview/shaders/refract.frag
+!user/.config/quickshell/stillwater-preview/shaders/chromeedge.frag
+# Generated .qsb blobs are compiled at runtime and stay untracked.
