@@ -14,9 +14,9 @@ Rectangle {
     implicitWidth: labels.implicitWidth + 28
     implicitHeight: 42
     radius: 16
-    color: "#33BEBEBE"           // rgba(190,190,190,0.20)
+    color: "#130D151E"           // rgba(190,190,190,0.20)
     border.width: 1
-    border.color: "#29FFFFFF"    // rgba(255,255,255,0.16)
+    border.color: "#62FFFFFF"    // rgba(255,255,255,0.16)
 
     SystemClock {
         id: systemClock
@@ -29,6 +29,7 @@ Rectangle {
     }
 
     Refraction {
+        surfaceName: "clock"
         target: root
         screen: root.glassScreen
         windowX: root.glassWindowX
@@ -37,11 +38,13 @@ Rectangle {
         captureEnabled: glassEdge.hovered
     }
 
+    GlassSheen { radius: root.radius }
+
     ChromeEdge {
         id: glassEdge
         radius: root.radius
-        restIntensity: 0.28
-        hoverIntensity: 0.85
+        restIntensity: 0.82
+        hoverIntensity: 1.0
     }
 
     Row {

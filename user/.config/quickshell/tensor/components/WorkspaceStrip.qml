@@ -28,9 +28,9 @@ Rectangle {
     implicitWidth: buttons.implicitWidth + 14
     implicitHeight: 42
     radius: 16
-    color: "#33BEBEBE"
+    color: "#130D151E"
     border.width: 1
-    border.color: "#29FFFFFF"
+    border.color: "#62FFFFFF"
 
     function appIconSources(app) {
         // Prefer exact desktop-entry identities over fuzzy guesses.
@@ -238,6 +238,7 @@ Rectangle {
     Component.onCompleted: root.rebuild()
 
     Refraction {
+        surfaceName: "workspacestrip"
         target: root
         screen: root.glassScreen
         windowX: root.glassWindowX
@@ -246,11 +247,13 @@ Rectangle {
         captureEnabled: glassEdge.hovered
     }
 
+    GlassSheen { radius: root.radius }
+
     ChromeEdge {
         id: glassEdge
         radius: root.radius
-        restIntensity: 0.28
-        hoverIntensity: 0.85
+        restIntensity: 0.82
+        hoverIntensity: 1.0
     }
 
     Row {

@@ -31,3 +31,15 @@ The upstream effects are **real Qt Quick ShaderEffect rendering**:
 6. If any error appears, stop the preview and restore the **previous Git blobs** only; never create `.bak` or timestamped copies.
 
 **No automatic installation or systemd/autostart changes have been performed.** This is a separate preview experiment, not permission for production cutover.
+
+## Follow-up: V2 visible glass correction (2026-12-13)
+
+The first preview **loaded without a QML error but user reported that it looked unchanged.** This was a substantive visual defect: the initial port kept the original 20% pale-gray Rectangle backing, a faint resting edge intensity of 0.28, and only enabled background captures on hover. A faithful interpretation of the upstream dock must make glass detectable at rest.
+
+V2 adjusts only the three opt-in glass preview surfaces and their shared glass components. Each surface now has a mostly transparent neutral body (`#130D151E`), a subtle `GlassSheen`, and a more visible upstream chrome rim (rest 0.82, hover 1.0, echo 0.28). The actual original GLSL and compiled QSB binary assets are **unchanged**.
+
+The refraction now requests a **single still screencopy frame when Hyprland confirms DP-5 `dpmsStatus === true`**. The previous frame is used at rest (which can go stale if windows/wallpaper move); on hover it switches to native live screencopy. At DPMS OFF (or when DPMS information is unknown), the capture source is null and capture stops. No polling timer, screen-recording daemon, or additional GPU sensor query is added. This is specifically a bounded trade-off for visual standby, not a claim of live refraction at rest.
+
+Added diagnostic logs: `tensor.glass: ... refraction component initialized`, `display awake; capture enabled`, and `screen frame ready W x H`. The prior `battery-100` icon warning and CRLF desktop-entry parser warnings are **unrelated** to the glass render path. If these diagnostic lines are absent after installation, verify the installed Git blob hashes; if the frame-ready message is absent, check Hyprland DPMS status and the Wayland screencopy protocol. Do not change GPU standby services to work around a capture failure.
+
+**Still required:** running the staged tests on Tensor, validating that `ScreencopyView.captureFrame()` works with Tensor's Quickshell 0.3.2/Qt 6.12.1 build, checking noninterference with hover/clicks and comparing screenshots at rest and hover. V2 has not been installed or visually verified by the assistant.

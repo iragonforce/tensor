@@ -10,8 +10,8 @@ Item {
 
     property real radius: 16
     property vector4d radii: Qt.vector4d(radius, radius, radius, radius)
-    property real restIntensity: 0.28
-    property real hoverIntensity: 0.85
+    property real restIntensity: 0.82
+    property real hoverIntensity: 1.0
     property bool reduceMotion: false
     readonly property bool hovered: _hover ? _hover.hovered : false
     property HoverHandler _hover: null
@@ -57,8 +57,8 @@ Item {
         }
     }
 
-    property real bandScale: Math.min(1, Math.max(0.45,
-                                Math.min(width, height) / 160))
+    property real bandScale: Math.min(1, Math.max(0.72,
+                                Math.min(width, height) / 95))
     readonly property real _rest: -Math.PI / 4
     property real _target: _rest
     property real angle: _rest
@@ -90,7 +90,7 @@ Item {
         property real edgeOffset: -0.75
         property real bandScale: root.bandScale
         property real angle: root.angle
-        property real echo: 0
+        property real echo: 0.28
         property real bloomOut: 1
         property real intensity: root.hovered ? root.hoverIntensity : root.restIntensity
         Behavior on intensity {

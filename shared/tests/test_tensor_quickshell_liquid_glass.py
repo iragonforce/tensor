@@ -24,10 +24,15 @@ class GlassPreviewTests(unittest.TestCase):
 
     def test_screen_capture_requires_hover_and_visible_target(self):
         src = (GLASS / "Refraction.qml").read_text()
-        self.assertIn("captureEnabled && screen !== null", src)
+        self.assertIn("root.ipc.dpmsStatus === true", src)
+        self.assertIn("root.displayAwake", src)
+        self.assertIn("captureAllowed", src)
         self.assertIn("target.visible && target.opacity > 0.01", src)
-        self.assertIn("captureSource: root.wanted ? root.screen : null", src)
-        self.assertIn("live: root.wanted", src)
+        self.assertIn("captureSource: root.captureAllowed ? root.screen : null", src)
+        self.assertIn("live: root.captureAllowed && root.captureEnabled", src)
+        self.assertIn("capture.captureFrame()", src)
+        self.assertIn("onHasContentChanged:", src)
+        self.assertIn("console.info(\"tensor.glass:\"", src)
         self.assertIn("property real rimOnly: 1", src)
         self.assertNotIn("awww", src.split("import QtQuick", 1)[1])
 
@@ -38,7 +43,17 @@ class GlassPreviewTests(unittest.TestCase):
             self.assertIn("ChromeEdge {", src)
             self.assertIn("Refraction {", src)
             self.assertIn("captureEnabled: glassEdge.hovered", src)
-            self.assertIn("restIntensity: 0.28", src)
+            self.assertIn("restIntensity: 0.82", src)
+            self.assertIn("GlassSheen { radius: root.radius }", src)
+            self.assertIn('color: "#130D151E"', src)
+
+    def test_glass_body_is_clear_not_legacy_gray(self):
+        src = (GLASS / "GlassSheen.qml").read_text()
+        self.assertIn("GradientStop", src)
+        self.assertNotIn("#33BEBEBE", src)
+        chrome = (GLASS / "ChromeEdge.qml").read_text()
+        self.assertIn("property real restIntensity: 0.82", chrome)
+        self.assertIn("property real echo: 0.28", chrome)
 
     def test_pilot_not_full_desktop_cutover(self):
         shell = (ROOT / "shell.qml").read_text()
