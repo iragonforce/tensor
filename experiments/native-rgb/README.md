@@ -533,3 +533,43 @@ Next: an independently supervised, short-lived **RGB-only** ownership
 lease for both Corsair hubs with exact active-profile snapshot, TTL
 and verified rollback. Validate in mock mode and on the real systemd
 user manager before the first 5-second live fan gradient.
+
+## Stage 14 — original profile admission and mock rollback
+
+The 146-LED topology is read-only verified. The first real fan RGB
+trial remains **blocked** until a crash-safe, independent recovery
+process can restore both hubs without changing AIO/fan-speed profiles.
+
+\`rgb_olh_lease_plan.py\` performs a **GET-only** live admission audit:
+
+\`\`\`sh
+python3 experiments/native-rgb/rgb_olh_lease_plan.py \
+  --read-only --mock-faults
+\`\`\`
+
+It requires the two known hub identities, exactly one resolvable
+original active user profile per hub, no prior OpenRGBIntegration,
+RGBCluster or Timewarp takeover, and an intact, saved fan/pump
+\`SpeedProfiles\` map that matches the live map. Only original profile
+names, channel counts and shortened fingerprints are displayed.
+It does not call ANY mutating REST endpoint or create/modify any
+service; six in-memory fault-injection stages show the desired exact
+rollback invariant.
+
+**Critical upstream issue discovered:** OpenLinkHub's
+\`SaveUserProfile\` works with a pointer to \`DeviceProfile\`, then edits
+\`Path\` and \`Active\` on that object. Moreover,
+\`ProcessSetOpenRgbIntegration\` calls \`saveDeviceProfile()\` on the
+current profile. A naive 'save, toggle on, toggle off' can silently
+overwrite active profile details. The planned takeover must copy an
+original *without modifying it*, activate a separate uniquely named
+throwaway profile under controlled supervision, and independently
+restore the exact original profile on exit/crash. No such mutation is
+allowed in Stage 14.
+
+A passed read-only admission and successful in-memory mock are **not**
+a proven systemd recovery or verified physical fan update. Next is
+durable on-disk session journaling and independently restarted
+rollback that survives interruption at each profile operation, with
+the cooling daemon never stopped or replaced. Only afterward is a
+short, opt-in real RGB trial justified.

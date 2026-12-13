@@ -305,3 +305,24 @@ profiles/integration state, independently supervise restoration, and
 verify standby/persistence exclusivity before any 6743 lighting
 writes. Fan speeds and AIO pump must remain solely under
 OpenLinkHub; no native HID transfers or speed APIs are permitted.
+
+## Stage 14 — safe profile takeover admission, no writes
+
+\`rgb_olh_lease_plan.py --read-only --mock-faults\` reads the live
+OpenLinkHub inventory and verifies exact controllers/serial suffixes,
+live and persisted speed maps, a uniquely resolvable active saved
+profile and disabled OpenRGB integration / RGB cluster / timewarp.
+Tests cover six in-memory interrupt points and require exact restored
+profile/speed equality. The command only sends GET requests to the
+OpenLinkHub API; it does not perform mutations.
+
+Upstream \`SaveUserProfile\` aliases \`DeviceProfile\` and modifies its
+Path/Active fields, and enabling \`OpenRGBIntegration\` persists the
+profile on disk. Therefore **never enable the flag in the user's
+currently active original profile**. The required real architecture
+is a verified independent clone, atomically persisted original
+snapshot and session ID, dedicated restoring guardian that cannot
+be stopped by the streaming process, fault-injection across every
+actual REST transition, and a rechecked cooling baseline. The
+systemd-independent mock tests are *not* sufficient for live fan
+control; the 6743 writer remains disabled.
