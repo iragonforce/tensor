@@ -13,7 +13,10 @@ Rectangle {
     property bool glassEmbedded: false
     property var panelWindow: null
 
-    visible: SystemTray.items.count > 0
+    // Quickshell's ObjectModel exposes its reactive contents via values.
+    // `count` is not a documented property and can evaluate as undefined,
+    // permanently hiding the entire tray even while Waybar shows SNI icons.
+    visible: SystemTray.items.values.length > 0
     implicitWidth: visible ? icons.implicitWidth + 16 : 0
     implicitHeight: 42
     radius: 16

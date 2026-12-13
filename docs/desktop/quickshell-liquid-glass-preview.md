@@ -57,3 +57,9 @@ The user compared Waybar/GTK (upper screenshot row) with Quickshell (lower row).
 ## Unit renaming (2026-12-13)
 
 The three **per-user** Quickshell collectors are now named `quickshell-system.service`, `quickshell-ssd.service`, and `quickshell-network.service`. They run in the `iragonforce` user manager on whichever host runs `systemctl --user`; these files are installed on `tensor`. The old `tensor-*-monitor.service` names were redundant. The collector executables and existing JSON snapshot paths `tensor-system-status.json`, `tensor-ssd-status.json`, and `tensor-network-status.json` remain **unchanged**, so data-consumer QML and the GPU standby logic are unaffected. Existing active services must be safely migrated on-host; a Git commit does not automatically rename live systemd units.
+
+## Tray icon visibility regression (2026-12-13)
+
+Waybar showed many status-notifier icons but the Quickshell preview displayed none. In `TrayIndicator.qml`, the visibility expression was `SystemTray.items.count > 0`. Quickshell's official ObjectModel API documents `values` as the reactive list, not `count`. Changed the guard to `SystemTray.items.values.length > 0`, leaving the QML `Repeater`, existing real icons, click actions, native tray menus, and Waybar's existing D-Bus watcher untouched. If icons are still missing, inspect the running `org.kde.StatusNotifierWatcher` host and Quickshell's SNI logs; do not restart Waybar or install an alternate watcher blindly.
+
+Next deployment must use pinned Git blob staging, run workspace app, icon normalizer and liquid glass regression suites, verify no local drift and stop only the Quickshell preview. A temporary installer must delete itself only after a fully successful installation; installed runtime scripts are permanent components and are not self-deleting.

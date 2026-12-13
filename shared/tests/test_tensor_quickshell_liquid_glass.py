@@ -59,6 +59,14 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("property real restIntensity: 0.82", chrome)
         self.assertIn("property real echo: 0.28", chrome)
 
+    def test_system_tray_is_visible_when_sni_items_exist(self):
+        tray = (ROOT / "components/TrayIndicator.qml").read_text()
+        self.assertIn("visible: SystemTray.items.values.length > 0", tray)
+        self.assertNotIn("SystemTray.items.count", tray)
+        self.assertIn("model: SystemTray.items", tray)
+        self.assertIn("entry.activate()", tray)
+        self.assertIn("entry.display(root.panelWindow", tray)
+
     def test_right_hand_monolithic_glass_capsule(self):
         shell = (ROOT / "shell.qml").read_text()
         self.assertIn('import "components/glass"', shell)
