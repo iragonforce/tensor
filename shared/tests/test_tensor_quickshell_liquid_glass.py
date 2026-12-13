@@ -32,7 +32,7 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("live: root.captureAllowed && root.captureEnabled", src)
         self.assertNotIn("capture.captureFrame();", src)
         self.assertIn("onHasContentChanged:", src)
-        self.assertIn("console.info(\"tensor.glass:\"", src)
+        self.assertIn("console.info(\"glass:\"", src)
         self.assertIn("property real rimOnly: 1", src)
         self.assertNotIn("awww", src.split("import QtQuick", 1)[1])
 
