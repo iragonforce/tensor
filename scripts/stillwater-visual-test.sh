@@ -22,9 +22,14 @@ else
     echo "Quickshell not found (qs/quickshell)." >&2
     exit 1
 fi
-if ! command -v qsb >/dev/null 2>&1; then
-    echo "Qt Shader Baker 'qsb' not found. On Arch install qt6-shadertools." >&2
-    echo "No changes were made." >&2
+# Arch packages Qt Shader Baker under /usr/lib/qt6/bin, not always in PATH.
+if command -v qsb >/dev/null 2>&1; then
+    QSB="$(command -v qsb)"
+elif [[ -x /usr/lib/qt6/bin/qsb ]]; then
+    QSB="/usr/lib/qt6/bin/qsb"
+else
+    echo "Qt Shader Baker not found. Install Arch package qt6-shadertools." >&2
+    echo "Expected: /usr/lib/qt6/bin/qsb. No changes were made." >&2
     exit 1
 fi
 
@@ -42,7 +47,7 @@ for shader in refract chromeedge; do
     [[ -f "$SCRATCH/shaders/$shader.frag" ]] || {
         echo "Missing source shader: $shader"; exit 1;
     }
-    qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
+    "$QSB" --glsl "100 es,120,150" --hlsl 50 --msl 12 \
         -o "$SCRATCH/shaders/$shader.frag.qsb" \
         "$SCRATCH/shaders/$shader.frag"
 done
