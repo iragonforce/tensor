@@ -54,6 +54,21 @@ Rectangle {
         GlassPopupSurface {
             id: glassCard
             anchors.fill: parent
+            // Upstream glass: actual screen-sampled rim refraction, not only the edge glow.
+            opticalName: "networkindicator"
+            opticalScreen: networkPopup.screen
+            opticalCaptureEnabled: networkPopup.visible
+            opticalLive: true
+            opticalWindowX: {
+                void networkPopup.visible; void networkPopup.width;
+                const p = glassCard.mapToGlobal(0, 0);
+                return p.x - (networkPopup.screen ? networkPopup.screen.x : 0);
+            }
+            opticalWindowY: {
+                void networkPopup.visible; void networkPopup.height;
+                const p = glassCard.mapToGlobal(0, 0);
+                return p.y - (networkPopup.screen ? networkPopup.screen.y : 0);
+            }
 
             Column {
                 id: popupContents

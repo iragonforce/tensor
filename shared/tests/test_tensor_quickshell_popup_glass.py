@@ -15,7 +15,9 @@ class LargeGlassPopupsTests(unittest.TestCase):
                          "restIntensity: 0.82", 'color: "#A8121821"'):
             self.assertIn(required, src)
         self.assertNotIn("ScreencopyView", re.sub(r"//[^\n]*", "", src))
-        self.assertNotIn("Refraction {", src)
+        self.assertIn("Refraction {", src)
+        self.assertIn("opticalCaptureEnabled", src)
+        self.assertIn("captureEnabled: root.opticalCaptureEnabled && root.opticalLive", src)
 
     def test_all_original_native_popovers_are_larger_and_optical(self):
         widths = {
@@ -30,6 +32,11 @@ class LargeGlassPopupsTests(unittest.TestCase):
             self.assertIn(f"implicitWidth: {width}", src)
             self.assertIn("GlassPopupSurface {", src)
             self.assertIn("BackgroundEffect.blurRegion: Region { item: glassCard }", src)
+            self.assertIn("opticalScreen:", src)
+            self.assertIn("opticalWindowX:", src)
+            self.assertIn("opticalWindowY:", src)
+            self.assertIn("opticalCaptureEnabled:", src)
+            self.assertIn("opticalLive: true", src)
             self.assertNotIn("ScreencopyView {", src)
             self.assertIn("anchor.item: root", src)
         for filename in ("NetworkIndicator.qml", "SsdIndicator.qml",
@@ -44,6 +51,9 @@ class LargeGlassPopupsTests(unittest.TestCase):
         self.assertIn("implicitHeight: 210", src)
         self.assertIn("GlassPopupSurface {", src)
         self.assertIn("BackgroundEffect.blurRegion: Region { item: menu }", src)
+        self.assertIn("opticalScreen: popup.screen", src)
+        self.assertIn("opticalCaptureEnabled: popup.visible", src)
+        self.assertIn("opticalLive: true", src)
         for item in ("poweroff", "reboot", "hyprlock", "suspend",
                      "HyprlandFocusGrab", "onCleared: popup.dismissed()"):
             self.assertIn(item, src)
@@ -66,6 +76,9 @@ class LargeGlassPopupsTests(unittest.TestCase):
         for unchanged in ("swayosd-client", '/audio-output.sh", "toggle"'):
             self.assertIn(unchanged, indicator)
         self.assertNotIn("ScreencopyView", menu)
+        for optical in ("opticalScreen:", "opticalWindowX:", "opticalWindowY:",
+                        "opticalCaptureEnabled:", "opticalLive: true"):
+            self.assertIn(optical, menu)
 
     def test_existing_bar_not_repositioned(self):
         src = (C.parent / "shell.qml").read_text()
@@ -82,6 +95,21 @@ class LargeGlassPopupsTests(unittest.TestCase):
         for filename in files:
             src = (C / filename).read_text()
             self.assertEqual(src.count("{"), src.count("}"), filename)
+
+    def test_actual_shader_preview_is_separate_and_non_destructive(self):
+        demo = (ROOT / "experiments/popup-refraction-preview/shell.qml").read_text()
+        runner = (ROOT / "experiments/popup-refraction-preview/run.sh").read_text()
+        self.assertIn("PopupWindow {", demo)
+        self.assertIn("GlassPopupSurface {", demo)
+        self.assertIn("opticalLive: true", demo)
+        self.assertIn("BackgroundEffect.blurRegion", demo)
+        self.assertIn("opticalCard.mapToGlobal(0, 0)", demo)
+        self.assertIn("hyprctl getoption decoration:blur:enabled", runner)
+        self.assertIn("ext_background_effect_manager_v1", runner)
+        self.assertIn('qs -p "$root/experiments/popup-refraction-preview/shell.qml"', runner)
+        self.assertNotIn("systemctl", runner)
+        self.assertNotIn("hyprctl keyword", runner)
+        self.assertNotIn("pkill", runner)
 
     def test_deployment_guards_and_restores_original_state(self):
         script = (ROOT / "scripts/deploy-quickshell-glass-popovers.sh").read_text()

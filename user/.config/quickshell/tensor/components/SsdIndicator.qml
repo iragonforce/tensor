@@ -42,6 +42,21 @@ Rectangle {
         GlassPopupSurface {
             id: glassCard
             anchors.fill: parent
+            // Upstream glass: actual screen-sampled rim refraction, not only the edge glow.
+            opticalName: "ssdindicator"
+            opticalScreen: diskPopup.screen
+            opticalCaptureEnabled: diskPopup.visible
+            opticalLive: true
+            opticalWindowX: {
+                void diskPopup.visible; void diskPopup.width;
+                const p = glassCard.mapToGlobal(0, 0);
+                return p.x - (diskPopup.screen ? diskPopup.screen.x : 0);
+            }
+            opticalWindowY: {
+                void diskPopup.visible; void diskPopup.height;
+                const p = glassCard.mapToGlobal(0, 0);
+                return p.y - (diskPopup.screen ? diskPopup.screen.y : 0);
+            }
 
             Column {
                 id: tooltipContents

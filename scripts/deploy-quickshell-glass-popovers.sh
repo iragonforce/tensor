@@ -8,7 +8,9 @@ root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 rev="$2"
 [[ "$(git -C "$root" rev-parse HEAD)" == "$rev" ]] || { echo "STOP: wrong Git revision" >&2; exit 2; }
 base=f1364594b6df6b76af624aa2ade8f03ceb68f1f7
+previous=d7d3646af1ca52d973e505691e93344a441c053f
 git -C "$root" cat-file -e "$base^{commit}" || { echo "STOP: clone with --depth 15" >&2; exit 2; }
+git -C "$root" cat-file -e "$previous^{commit}" || { echo "STOP: missing last deployed popover commit" >&2; exit 2; }
 components="$HOME/.config/quickshell/tensor/components"
 files=(GlassPopupSurface.qml AudioMenu.qml GpuIndicator.qml SystemIndicator.qml SsdIndicator.qml NetworkIndicator.qml PowerMenu.qml AudioIndicator.qml)
 newfiles=(GlassPopupSurface.qml AudioMenu.qml)
@@ -24,10 +26,10 @@ for file in "${files[@]}"; do
     [[ -f "$dst" && ! -L "$dst" ]] || { echo "STOP: unexpected live path $dst" >&2; exit 2; }
     actual="$(git hash-object "$dst")"
     if [[ "$file" == GlassPopupSurface.qml || "$file" == AudioMenu.qml ]]; then
-      [[ "$actual" == "$target" ]] || { echo "STOP: preserve untracked $file ($actual)" >&2; exit 2; }
+      [[ "$actual" == "$target" || "$actual" == "$(git -C "$root" rev-parse "$previous:user/.config/quickshell/tensor/components/$file")" ]] || { echo "STOP: preserve untracked $file ($actual)" >&2; exit 2; }
     else
       old="$(git -C "$root" rev-parse "$base:user/.config/quickshell/tensor/components/$file")"
-      [[ "$actual" == "$old" || "$actual" == "$target" ]] || { echo "STOP: preserve live changes in $file ($actual)" >&2; exit 2; }
+      [[ "$actual" == "$old" || "$actual" == "$target" || "$actual" == "$(git -C "$root" rev-parse "$previous:user/.config/quickshell/tensor/components/$file")" ]] || { echo "STOP: preserve live changes in $file ($actual)" >&2; exit 2; }
     fi
   elif [[ "$file" != GlassPopupSurface.qml && "$file" != AudioMenu.qml ]]; then
     echo "STOP: required live QML missing $file" >&2; exit 2
@@ -82,6 +84,6 @@ systemctl --user is-active --quiet "$service" || { echo "STOP: bar failed to sta
 pid="$(systemctl --user show "$service" -p MainPID --value)"
 [[ "$pid" =~ ^[0-9]+$ && "$pid" -gt 1 ]] && kill -0 "$pid" || { echo "STOP: bar process missing" >&2; false; }
 systemctl --user is-enabled --quiet "$service" || { echo "STOP: graphical login service not enabled" >&2; false; }
-echo "PASS: enlarged native glass popups installed, Quickshell active PID $pid"
+echo "PASS: enlarged refracting glass popups installed, Quickshell active PID $pid"
 echo "NOTE: verify menu visuals and controls; Eww advanced mixer and external application menus retained."
 changed=false

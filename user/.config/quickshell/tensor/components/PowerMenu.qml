@@ -40,6 +40,13 @@ PanelWindow {
     GlassPopupSurface {
         id: menu
         anchors.fill: parent
+        // Upstream glass: actual screen-sampled rim refraction, not only the edge glow.
+        opticalName: "powermenu"
+        opticalScreen: popup.screen
+        opticalCaptureEnabled: popup.visible
+        opticalLive: true
+        opticalWindowX: Math.round((popup.screen.width - popup.implicitWidth) / 2)
+        opticalWindowY: Math.round((popup.screen.height - popup.implicitHeight) / 2)
         focus: true
 
         Shortcut {

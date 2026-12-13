@@ -61,6 +61,21 @@ PopupWindow {
     GlassPopupSurface {
         id: glassCard
         anchors.fill: parent
+        // Upstream glass: actual screen-sampled rim refraction, not only the edge glow.
+        opticalName: "audiomenu"
+        opticalScreen: popup.screen
+        opticalCaptureEnabled: popup.visible
+        opticalLive: true
+        opticalWindowX: {
+            void popup.visible; void popup.width;
+            const p = glassCard.mapToGlobal(0, 0);
+            return p.x - (popup.screen ? popup.screen.x : 0);
+        }
+        opticalWindowY: {
+            void popup.visible; void popup.height;
+            const p = glassCard.mapToGlobal(0, 0);
+            return p.y - (popup.screen ? popup.screen.y : 0);
+        }
         glassRadius: 24
 
         Column {

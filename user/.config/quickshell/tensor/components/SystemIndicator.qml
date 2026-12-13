@@ -91,6 +91,21 @@ Rectangle {
         GlassPopupSurface {
             id: glassCard
             anchors.fill: parent
+            // Upstream glass: actual screen-sampled rim refraction, not only the edge glow.
+            opticalName: "systemindicator"
+            opticalScreen: detail.screen
+            opticalCaptureEnabled: detail.visible
+            opticalLive: true
+            opticalWindowX: {
+                void detail.visible; void detail.width;
+                const p = glassCard.mapToGlobal(0, 0);
+                return p.x - (detail.screen ? detail.screen.x : 0);
+            }
+            opticalWindowY: {
+                void detail.visible; void detail.height;
+                const p = glassCard.mapToGlobal(0, 0);
+                return p.y - (detail.screen ? detail.screen.y : 0);
+            }
 
             Column {
                 id: popContents
