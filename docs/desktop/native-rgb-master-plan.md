@@ -42,10 +42,10 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 - **CPU renderer:** experiments/native-rgb/rgb_engine.c and .h — implemented.
 - **Independent 146-LED scheduler:** rgb_native_scheduler.c and .h — implemented, builds with GCC/Clang; actual hardware performance not established. One monotonic clock, separate sink callbacks and per-sink rate limits.
 - **Direct DDR5 protocol:** corsair_ddr5_packet.c, rgb_ddr5_transport.c, rgb_ddr5_linux.c — packet encoder and bounded SMBus backend implemented, live writing gated. Address 0x51/0x53 are SPD, **not RGB; never touch them**.
-- **Direct GPU decorative LED protocol:** rgb_native_gpu.c/.h, rgb_native_gpu_cli.c, try-native-gpu.sh — ENE direct I²C implementation built; **physical identity and LEDs not yet tested**. It must not race OpenRGB for the same bus.
+- **Direct GPU decorative LED protocol:** rgb_native_gpu.c/.h, rgb_native_gpu_cli.c, try-native-gpu.sh — direct I²C **hardware identity verified** on Tensor at `/dev/i2c-11`, address `0x67`, ENE firmware `AUMA0-E6K5-1107`, four RGB LEDs. Live kernel colour commands returned successfully; visual colour change **not yet confirmed by user**. It must not race OpenRGB for the same bus.
 - **Legacy diagnostic bridges:** rgb_unified.c, rgb_stream.c, rgb_live_trial.py, rgb_olh_* — not accepted as native output drivers. Keep for topology and backup reference only.
 - **Original Corsair configuration backup:** ~/.local/state/tensor-control/olh-profile-safety/snapshot-3bba4ef15b7bbdcf83382203. This backup alone does NOT justify interrupting AIO cooling.
-- **Last native C work:** commit 437f1e2639d5404283fe1fad2d69f420904dfac1. Builds passed; physical success still unknown.
+- **Native hardware evidence (Tensor, 2026-12-13):** `rgb-native-gpu --identify` returned `bus=11 addr=0x67 firmware=AUMA0-E6K5-1107 LEDs=4`. The 5-second `--run` produced `frames=100 dropped=0 output=60 restore=OK`; the wrapper stopped OpenRGB/persistence and reported restarting both. **This is submitted hardware I/O, not proof of visible LED change.** The 60/100 scheduler loss was traced to comparing actual, jittery wake-up timestamps against exact 50 ms deadlines; fixed by comparing scheduled frame deadlines. Repeat physical observation still pending.
 
 ## 4. Ordered implementation milestones
 
@@ -53,9 +53,9 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 **STATUS: IN PROGRESS.**
 
 - [ ] Read exact native endpoints from Tensor Linux (device sysfs, udev, i2c adapter list, USB VID/PID/interfaces) without guessing bus numbers or issuing unsafe commands.
-- [ ] Confirm ENE GPU RGB firmware and true bus/address, or choose the already mapped DDR5 RGB endpoint if the ENE ID does not validate.
-- [ ] Temporarily transfer only the relevant RGB bus ownership away from OpenRGB with reliable service restoration. **Keep OpenLinkHub running for pump/fan cooling**.
-- [ ] From OUR direct native I/O backend, visibly change physical RGB LEDs, then restore the original mode. Do not use TCP SDK, REST RGB forwarding, daemon-backed colour updates or OpenLinkHub to drive this LED.
+- [x] Confirm ENE GPU RGB firmware and true bus/address: `/dev/i2c-11`, `0x67`, `AUMA0-E6K5-1107`, four decorative LEDs (reported directly by native I²C identification).
+- [x] Temporarily stop OpenRGB and RGB persistence, retain OpenLinkHub cooling, and report restoration after direct trial. User command completed without error. Verify service state again if any unexpected lighting/cooling behaviour occurs.
+- [ ] **VISUAL CONFIRMATION PENDING:** own I²C backend submitted 60 colour updates in the 5-second run and returned `restore=OK`, but user has not yet reported whether the four decorative LEDs visibly changed. Do not mark done until a colour change and restoration are observed. No TCP SDK/REST used for LED writes.
 - [ ] Record actual Linux device node, protocol details, permissions, before/after lighting and exact outcome.
 
 **Done =** actual hardware LEDs change through our own Linux I/O and revert safely. Compilation, a mock test, SDK success and simulated frames do not qualify.
@@ -120,4 +120,4 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 4. Keep the device mapping and protocol notes in the repository.
 5. Return the single next Tensor command/observation, rather than proposing unrelated stages.
 
-**Immediate work item:** verify the true ENE GPU RGB device bus and firmware and physically demonstrate direct RGB light change using the existing C native driver; if this endpoint fails identification, switch promptly to the known DDR5 RGB addresses and achieve M1 there. Keep Corsair cooling online.
+**Immediate work item:** pull the scheduler pacing fix, rerun the same 5-second native RGB handoff, and record whether the decorative GPU LEDs visibly change and restore. The prior native controller identity is VERIFIED. The next code step after visual confirmation is DDR5 native RGB sink; the 146-LED goal and Corsair cooling protections are unchanged.
