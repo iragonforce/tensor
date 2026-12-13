@@ -700,3 +700,59 @@ Run only after confirming the three baseline services are active.
 The Stage 10 mock test was initially blocked when OpenLinkHub was
 inactive; now that OpenLinkHub is active, it can validate on-host
 systemd restart behavior. It is **not** a production recovery service.
+
+## Stage 18 — first REAL fan+native RGB morph (five seconds)
+
+**Use this instead of running another mock test**. The verified
+146-LED scene is now transmitted by the actual C \`rgb-unified\`
+binary to **both** local OpenRGB (6742, 37 LEDs) and OpenLinkHub
+(6743, LINK 32 + Commander 77 LEDs) simultaneously. The output is a
+continuous, uniform pink-to-blue morph (not flickering/spatial flashes)
+over five seconds at **20 target FPS**. A C socket remains open
+throughout; latency is subject to the real hardware/USB driver queues.
+
+The launcher uses the existing verified exact-byte source backup,
+original active \`default\` profiles and cooling maps. It arms an
+**independent transient systemd user service** before touching any
+Corsair settings. That service remains alive while the owner runs,
+and, on owner death or 14-second deadline, issues only the REST
+\`/api/color/setOpenRgbIntegration\` mode=0 for the two pinned hubs;
+it verifies OpenRGB integration is disabled and the original
+11-channel cooling map stays the same. Restoration retries after
+temporary API outages. The launcher also restores both flags in
+its own \`finally\` block and runs existing \`rgb-default\`.
+
+**Explicit side effect:** OpenLinkHub's REST toggles persist the
+OpenRGBIntegration flag into the *current* \`default\` profile,
+and may reserialize the original profile data. They do not change
+the fan-speed API or pump-speed API, but original **exact file bytes
+are not guaranteed to be identical afterward**. The user's
+SHA-256-protected exact original copies remain available under
+the private backup directory. Do not run if exact-byte preservation
+of the installed OpenLinkHub profile is mandatory. This quick pilot
+does not install a boot-time recovery unit: a sudden power loss
+during its five seconds is not covered by the transient user unit.
+If a problem occurs, run \`rgb-default\` and verify OpenLinkHub cooling.
+
+\`\`\`sh
+cd ~/tensor-rgb-test
+git pull --ff-only
+make -C experiments/native-rgb build/rgb-unified
+
+# ACTUAL 146-LED HARDWARE CHANGES (no sudo)
+capture python3 experiments/native-rgb/rgb_live_trial.py --live-5s
+\`\`\`
+
+The script needs \`systemd-run --user\`, the OpenLinkHub REST server
+at 127.0.0.1:27003, its OpenRGB target at 6743, and native OpenRGB
+on 6742. It refuses mismatched controllers, baseline services,
+original profile backups and speed maps, and absence of the
+independent watchdog. Fan/pump services are **never stopped**.
+
+This is a real proof of colour animation, not a physical FPS
+measurement. Confirm visually whether all the Corsair fans and
+the AIO housing actually morph; if not, inspect the service logs
+for the transient \`tensor-rgb-live-guard-*\` unit. Next steps
+should focus on sustained physical LED refresh measurement,
+optimizing bus throughput and custom palette/effect controls,
+rather than more mock-only infrastructure.

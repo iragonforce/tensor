@@ -390,3 +390,25 @@ the C owner crashes, with fail-safe cooling speed checks and
 restoration read-back. The real profile change API saves and
 reapplies fan/pump speed maps, so the user must explicitly approve
 the first live trial. RGB-only writes remain disabled on port 6743.
+
+## Stage 18 — opt-in real 146 LED trial
+
+\`rgb_live_trial.py --live-5s\` now implements actual external RGB
+integration enabling and restoration over the OpenLinkHub REST API.
+This uses temporary RGB ownership only; no raw HID/I2C and no direct
+fan or pump-speed calls. A transient systemd user watchdog arms before
+the first toggle, then disables integration and verifies cooling
+maps if the controller dies or the deadline expires. The live C
+binary \`rgb-unified --live-gradient <armed-capability>\` keeps
+OpenRGB+OpenLinkHub sockets open while emitting six controller
+frame updates per frame at 20 FPS for five seconds, using one shared
+146-LED morph timeline.
+
+Tradeoff: OpenLinkHub's API saves the current \`default\` profile
+when integration is toggled, so its bytes may change even though the
+original exact-byte backup remains intact. The watchdog only covers
+process crashes/session timeout during a running boot, not a sudden
+power loss/reboot. Do not claim exact active-profile file restoration
+or verified physical FPS. After successful initial visual validation,
+add boot-time reconciliation and replace mutable default-profile
+toggling with a dedicated scratch-profile workflow if required.
