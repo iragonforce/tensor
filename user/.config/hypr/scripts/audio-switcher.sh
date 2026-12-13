@@ -87,64 +87,50 @@ def select_device(device):
 
 
 css = b"""
+/* Stillwater | fallback GTK3 audio output chooser. The actual Eww audio-menu
+   is separate and remains unchanged until its live source is reviewed. */
 window {
-  background: rgba(18, 21, 30, 0.94);
-  border-radius: 18px;
+  background: rgba(16, 21, 29, 0.74);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.24),
+              0 20px 48px rgba(0, 0, 0, 0.34);
 }
-
-#frame {
-  padding: 18px;
-}
-
+#frame { padding: 18px; }
 #title {
-  color: #d4e8c0;
+  color: #F1F6F8;
   font-size: 15px;
   font-weight: 700;
   margin-bottom: 12px;
 }
-
 .tile {
   min-width: 170px;
   min-height: 150px;
   padding: 14px;
   margin: 0 7px;
   border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(42, 63, 27, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(23, 30, 40, 0.44);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.10);
 }
-
 .tile:hover {
-  background: rgba(149, 180, 106, 0.24);
-  border-color: rgba(181, 212, 138, 0.72);
+  background: rgba(168, 216, 210, 0.14);
+  border-color: rgba(168, 216, 210, 0.62);
 }
-
 .tile.active {
-  background: rgba(149, 180, 106, 0.34);
-  border-color: #b5d48a;
+  background: rgba(168, 216, 210, 0.19);
+  border-color: rgba(168, 216, 210, 0.82);
 }
-
 .number {
-  color: #b5d48a;
+  color: #A8D8D2;
   font-size: 18px;
   font-weight: 800;
 }
-
-.icon {
-  color: #d4e8c0;
-  font-size: 58px;
-}
-
-.device-title {
-  color: #d4e8c0;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.device-subtitle {
-  color: rgba(212, 232, 192, 0.68);
-  font-size: 12px;
-}
+.icon { color: #F1F6F8; font-size: 58px; }
+.device-title { color: #F1F6F8; font-size: 16px; font-weight: 800; }
+.device-subtitle { color: #C2CCD3; font-size: 12px; }
 """
+
 
 provider = Gtk.CssProvider()
 provider.load_from_data(css)
