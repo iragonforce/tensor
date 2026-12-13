@@ -3,9 +3,13 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
+import "glass"
 
 Rectangle {
     id: root
+    property var glassScreen: null
+    property real glassWindowX: 0
+    property real glassWindowY: 69
 
     implicitWidth: labels.implicitWidth + 28
     implicitHeight: 42
@@ -22,6 +26,22 @@ Rectangle {
     Process {
         id: toggleNotifications
         command: ["swaync-client", "-t", "-sw"]
+    }
+
+    Refraction {
+        target: root
+        screen: root.glassScreen
+        windowX: root.glassWindowX
+        windowY: root.glassWindowY
+        radius: root.radius
+        captureEnabled: glassEdge.hovered
+    }
+
+    ChromeEdge {
+        id: glassEdge
+        radius: root.radius
+        restIntensity: 0.28
+        hoverIntensity: 0.85
     }
 
     Row {

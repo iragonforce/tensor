@@ -1,0 +1,33 @@
+# Tensor native liquid-glass pilot (2026-12-13)
+
+**Status:** source committed only on `feat/quickshell-liquid-glass-preview-20261213`; **NOT installed, QML-runtime tested, or visually accepted on Tensor**. The earlier Task 1 (28 px icon normalization) remains a separate prerequisite and must be completed/verified first.
+
+## Provenance and implementation
+
+Ported from [sudarshanmg/liquid-glass](https://github.com/sudarshanmg/liquid-glass) at upstream commit `e1dffd379e99055cc56e6213b2377b1de70932b6` (MIT license). The original `chromeedge.frag` and `refract.frag` GLSL sources and their precompiled `.qsb` shaders are preserved verbatim in `user/.config/quickshell/tensor/components/glass/`. The original license is copied there in `LICENSE-upstream.txt` and the two QML wrappers are attributed to the author.
+
+The upstream effects are **real Qt Quick ShaderEffect rendering**:
+- `ChromeEdge.qml`: same prism/conic rim shader as upstream; tracks pointer hover and press through nonblocking handlers attached to the parent. No app window edge-light daemon or global cursor stream.
+- `Refraction.qml`: same rounded-rectangle refraction shader, full-screen native `ScreencopyView` source, **rim-only** sampling outside the pill to avoid self-feedback, and RGB chromatic separation.
+- `LeftPill.qml`, `WorkspaceStrip.qml`, and `Clock.qml`: initial preview surfaces using both components. Other indicators/popovers are deliberately untouched until these three pass visual/performance acceptance.
+- `shell.qml`: passes DP-5 screen geometry into the shader so sample coordinates align with the glass. Right panel width is dynamic, so the clock's origin is recomputed based on the panel width.
+
+## Tensor-specific differences from upstream
+
+1. Tensor uses Steam Wallpaper Engine, **not awww**. Do not use upstream `Wallpaper.pathFor` or wallpaper-fed always-on refraction. This pilot uses live screen-based rim refraction only.
+2. **Never run the screen capture continuously.** The native `ScreencopyView` is enabled only while the pointer hovers the corresponding visible surface; `captureSource` is null and `live` false otherwise. The edge shader is lightweight and stays on at low opacity at rest.
+3. Original bar text/icon metric collectors and popovers remain unchanged. Do not add GPU polling, `nvidia-smi`, screen capture daemons, global event streams, or new services.
+4. Waybar, GTK workspace strip, Eww, session autostart, services, GPU standby and RGB systems remain untouched. This branch changes **only** preview Quickshell sources/tests/documents.
+5. Preview positions: top 69 px on `DP-5` only. Left pill window origin 8 px, center workspace shell centered on screen, right clock shell aligned to screen right minus dynamic panel width and 8 px margin. Visually verify coordinates at 3440×1440 and when right-side text width changes.
+6. Upstream binary `.qsb` shaders have exact Git hashes (see tests), but still need **Qt 6.12.1 runtime compatibility validation** on Tensor. If Qt logs shader parsing/RHI errors, recompile the **committed GLSL sources** with Tensor's matching `qsb` in a separate verified commit; do not silently patch binaries.
+
+## Deployment order and acceptance
+
+1. Run the prior **28 px icon normalizer Task 1** installer (its pinned original-branch hashes must not be replaced), then verify `capture bar` and workspace icon visuals.
+2. Separately stage the glass branch under the same exact repository directory layout in `mktemp -d`. Before each install, compare live `git hash-object` values with the known 28 px baseline / current Git blobs, and check all fetched blobs against pinned Git hashes.
+3. Run `python3 shared/tests/test_tensor_quickshell_workspace_apps.py`, `python3 shared/tests/test_tensor_quickshell_icon_normalizer.py`, `python3 shared/tests/test_tensor_quickshell_liquid_glass.py` from the staged checkout. Do not skip the Node.js app-identity tests.
+4. Stop **only** the preview with `qs kill --path "$HOME/.config/quickshell/tensor"`. Install only the listed preview component files and shaders. Do not modify Waybar, GTK, service, autostart, Hyprland or user cache outside the normalizer's intended cache.
+5. Restart with **`capture bar`**, save its warnings, and screenshot left/center/right pills against busy/high-contrast windows and wallpapers. Check refracted edge bending, chromatic prism, text legibility, pointer tracking, lack of pointer-event interception, workspace navigation, and no capture when the pointer leaves. Check power menu, workspace 1/3/4/5 app icons, and resource/VRAM/standby effects.
+6. If any error appears, stop the preview and restore the **previous Git blobs** only; never create `.bak` or timestamped copies.
+
+**No automatic installation or systemd/autostart changes have been performed.** This is a separate preview experiment, not permission for production cutover.

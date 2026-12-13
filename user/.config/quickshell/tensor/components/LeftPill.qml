@@ -1,11 +1,15 @@
 // One shared left-hand pill, matching Waybar's group/pill-left.
 // The tested logo and active-title components remain independently reusable.
 import QtQuick
+import "glass"
 
 Rectangle {
     id: root
 
     signal powerMenuRequested()
+    property var glassScreen: null
+    property real glassWindowX: 8
+    property real glassWindowY: 69
 
     implicitWidth: contents.implicitWidth + 14
     implicitHeight: 42
@@ -13,6 +17,22 @@ Rectangle {
     color: "#33BEBEBE"
     border.width: 1
     border.color: "#29FFFFFF"
+
+    Refraction {
+        target: root
+        screen: root.glassScreen
+        windowX: root.glassWindowX
+        windowY: root.glassWindowY
+        radius: root.radius
+        captureEnabled: glassEdge.hovered
+    }
+
+    ChromeEdge {
+        id: glassEdge
+        radius: root.radius
+        restIntensity: 0.28
+        hoverIntensity: 0.85
+    }
 
     Row {
         id: contents

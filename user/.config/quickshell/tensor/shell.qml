@@ -59,7 +59,11 @@ Scope {
 
                 NetworkIndicator {}
 
-                Clock {}
+                Clock {
+                    glassScreen: rightPanel.screen
+                    glassWindowX: rightPanel.screen.width - rightPanel.implicitWidth - 8
+                    glassWindowY: 69
+                }
             }
         }
     }
@@ -92,6 +96,9 @@ Scope {
             LeftPill {
                 id: leftPreview
                 anchors.fill: parent
+                glassScreen: modelData
+                glassWindowX: 8
+                glassWindowY: 69
                 onPowerMenuRequested: shellRoot.powerMenuOpen = !shellRoot.powerMenuOpen
             }
         }
@@ -123,6 +130,9 @@ Scope {
                 id: workspacePreview
                 anchors.fill: parent
                 outputName: "DP-5"
+                glassScreen: modelData
+                glassWindowX: Math.round((modelData.width - workspacePreview.implicitWidth) / 2)
+                glassWindowY: 69
             }
         }
     }

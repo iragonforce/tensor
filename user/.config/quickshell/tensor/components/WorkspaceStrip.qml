@@ -8,10 +8,14 @@ import Quickshell.Io
 import "Motion.js" as Motion
 import "WorkspaceIcons.js" as WorkspaceIcons
 import "WorkspaceApps.js" as WorkspaceApps
+import "glass"
 
 Rectangle {
     id: root
     property string outputName: "DP-5"
+    property var glassScreen: null
+    property real glassWindowX: 0
+    property real glassWindowY: 69
     property var entries: []
     property var savedOrder: []
     property bool ready: false
@@ -232,6 +236,22 @@ Rectangle {
     }
 
     Component.onCompleted: root.rebuild()
+
+    Refraction {
+        target: root
+        screen: root.glassScreen
+        windowX: root.glassWindowX
+        windowY: root.glassWindowY
+        radius: root.radius
+        captureEnabled: glassEdge.hovered
+    }
+
+    ChromeEdge {
+        id: glassEdge
+        radius: root.radius
+        restIntensity: 0.28
+        hoverIntensity: 0.85
+    }
 
     Row {
         id: buttons
