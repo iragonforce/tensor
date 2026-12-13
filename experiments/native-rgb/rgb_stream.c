@@ -68,9 +68,9 @@ static int sleep_until(uint64_t ns)
     };
     for (;;) {
         if (interrupted) return -1;
-        if (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, NULL) == 0)
-            return 0;
-        if (errno != EINTR) return -1;
+        int rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, NULL);
+        if (rc == 0) return 0;
+        if (rc != EINTR) return -1;
     }
 }
 
@@ -263,6 +263,7 @@ static int parse_options(int argc, char **argv, StreamOptions *options)
     return 0;
 }
 
+#ifndef RGB_STREAM_TEST
 int main(int argc, char **argv)
 {
     if (argc == 2 && !strcmp(argv[1], "--help")) {
@@ -309,3 +310,4 @@ int main(int argc, char **argv)
         puts("SDK submission timing is not measured physical LED refresh.");
     return result < 0 ? 1 : result;
 }
+#endif
