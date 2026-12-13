@@ -131,7 +131,7 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("margins {", shell)
         self.assertIn("top: 8", shell)
         self.assertIn("exclusiveZone: 50", shell)
-        self.assertEqual(shell.count("ExclusionMode.Ignore"), 2)
+        self.assertEqual(shell.count("exclusionMode: ExclusionMode.Ignore"), 2)
         self.assertNotIn("top: 69", shell)
         self.assertNotIn("Waybar", shell)
         self.assertIn("ExclusionMode.Ignore", shell)
