@@ -37,6 +37,15 @@ No final LED write may pass through OpenRGB SDK TCP 6742, OpenLinkHub RGB SDK TC
 
 ### Native Corsair USB/HID implementation — source-derived, now committed
 
+**Verified HID interfaces (actual Tensor host, 2026-12-13):**
+- LINK `1b1c:0c3f`: `/dev/hidraw4` = USB interface 00, `/dev/hidraw5` = 01; USB bus 008 device 008.
+- Commander Core `1b1c:0c32`: `/dev/hidraw6` = USB interface 00, `/dev/hidraw7` = 01; USB bus 008 device 009.
+- Both devices use the exact same VID:PID on two hidraw interfaces; **VID/PID alone cannot safely identify the RGB report writer**. The original `stat` output of 4096 for `report_descriptor` is a sysfs synthetic file length, not the HID report payload size.
+- Native C report-descriptor parser now reads actual binary descriptor contents and extracts USB HID Output reports (including report ID 00). `build/rgb-corsair-native --devices` annotates each interface as `RGB-CANDIDATE` only when the descriptor advertises a **513-byte LINK** or **65-byte Commander** host report. `tensor_corsair_open_verified()` **rejects** incorrect interface widths; `tensor_corsair_transmit()` checks descriptor, VID/PID and fd identity before sending.
+- **Next:** run the updated read-only `--devices` to establish which interface(s) match the required report lengths. Then implement a bounded supervised LINK-only RGB physical test with verified cooling failover, not concurrent OpenLinkHub HID writes. Do not rely on interface number 0 without descriptor confirmation.
+
+
+
 The previous capture of USB device 8 contained 894 packets from LINK, but the user did **not** change the lights during recording. That capture was useful for identifying the USB report envelope and routine telemetry, **not proof of RGB output**; do not request more blind captures.
 
 Read the OpenLinkHub device source directly: `src/devices/lsh/lsh.go`, `src/devices/cc/cc.go`, `src/common/common.go`, and `src/rgb/rgb.go` (GPL-3.0). The independent implementation is `experiments/native-rgb/rgb_corsair_native_hid.{c,h}`.
@@ -153,4 +162,4 @@ Both Corsair hubs also control **11 cooling channels** (Commander: pump/AIO and 
 4. Keep the device mapping and protocol notes in the repository.
 5. Return the single next Tensor command/observation, rather than proposing unrelated stages.
 
-**Immediate work item:** build and inspect native LINK/Commander HID driver using `make -C experiments/native-rgb build/rgb-corsair-native && experiments/native-rgb/build/rgb-corsair-native --devices`. Determine exact hidraw identities, then validate independent cooling failsafe and proceed to bounded physical LINK RGB test. No further blind USB captures or legacy profile repairs.
+**Immediate work item:** pull the report-size checked native driver and run `make -C experiments/native-rgb build/rgb-corsair-native && experiments/native-rgb/build/rgb-corsair-native --devices`. Use actual per-interface report byte matches to select the LINK hub RGB interface. Next verify independent cooling-safe handoff; only then send first bounded RGB write.
