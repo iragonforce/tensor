@@ -173,6 +173,40 @@ def watchdog(folder: Path) -> int:
     return 1
 
 
+def select_hubs(source: dict, baseline_state: dict, checked: dict) -> dict:
+    """Select only verified Corsair hubs; ignore null/malformed cluster entries."""
+    hubs = {}
+    for device_id, wrap in source.items():
+        if not isinstance(wrap, dict):
+            continue
+        info = wrap.get("GetDevice")
+        if not isinstance(info, dict):
+            continue
+        name = info.get("product")
+        if name not in baseline_state["hubs"]:
+            continue
+        if name in hubs:
+            raise LiveError("duplicate Corsair hub: " + name)
+        live = baseline_state["hubs"][name]
+        serial = info.get("serial")
+        if (not isinstance(device_id, str) or
+                not device_id.endswith(live["serial_suffix"]) or
+                not isinstance(serial, str) or
+                not serial.endswith(live["serial_suffix"])):
+            raise LiveError("Corsair hub identity mismatch: " + name)
+        hubs[name] = {
+            "device_id": device_id,
+            "suffix": live["serial_suffix"],
+            "path": live["path"],
+            "speed": live["speed_profiles"],
+            "original_profile": live["original_profile"],
+            "bytes_verified": checked[name]["sha256_prefix"],
+        }
+    if set(hubs) != set(baseline.HUBS):
+        raise LiveError("incorrect Corsair hub set")
+    return hubs
+
+
 def make_session(snapshot: Path) -> tuple[Path, dict]:
     state = baseline.unit_status()
     if any(v != "active" for v in state.values()):
@@ -180,22 +214,7 @@ def make_session(snapshot: Path) -> tuple[Path, dict]:
     checked = audit.validate_snapshot(snapshot, baseline.read_live())
     source = inventory()
     baseline_state = baseline.collect({"devices": source})
-    hubs = {}
-    for device_id, wrap in source.items():
-        info = wrap.get("GetDevice", {}) if isinstance(wrap, dict) else {}
-        name = info.get("product")
-        if name in baseline_state["hubs"]:
-            live = baseline_state["hubs"][name]
-            hubs[name] = {
-                "device_id": device_id,
-                "suffix": live["serial_suffix"],
-                "path": live["path"],
-                "speed": live["speed_profiles"],
-                "original_profile": live["original_profile"],
-                "bytes_verified": checked[name]["sha256_prefix"],
-            }
-    if set(hubs) != set(baseline.HUBS):
-        raise LiveError("incorrect hub set")
+    hubs = select_hubs(source, baseline_state, checked)
     SESSION_ROOT.mkdir(parents=True, mode=0o700, exist_ok=True)
     if SESSION_ROOT.is_symlink() or SESSION_ROOT.stat().st_mode & 0o077:
         raise LiveError("untrusted session root")
