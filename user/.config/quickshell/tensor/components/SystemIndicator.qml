@@ -2,6 +2,7 @@
 // FileView watches a 500 ms snapshot; expensive PSS accounting updates every 5s.
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import "Motion.js" as Motion
 import "Icons.js" as Icons
@@ -79,19 +80,17 @@ Rectangle {
         visible: root.pinned || barHover.hovered
         grabFocus: false
         color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: glassCard }
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
-        implicitWidth: 470
-        implicitHeight: popContents.implicitHeight + 28
+        implicitWidth: 610
+        implicitHeight: popContents.implicitHeight + 40
 
-        Rectangle {
+        GlassPopupSurface {
+            id: glassCard
             anchors.fill: parent
-            radius: 13
-            color: "#F01A222D"
-            border.width: 1
-            border.color: "#49FFFFFF"
 
             Column {
                 id: popContents
@@ -110,7 +109,7 @@ Rectangle {
                         text: root.cpuMode ? "CPU" : "Memory"
                         color: "#EAF4FF"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         font.bold: true
                     }
                     Text {
@@ -119,7 +118,7 @@ Rectangle {
                         text: "LIVE · 500 ms"
                         color: "#91A4B6"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -141,7 +140,7 @@ Rectangle {
                                 : ("Available  " + root.formatBytes(root.section.availableBytes))
                             color: "#CBDAE8"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         Text {
                             text: root.cpuMode
@@ -152,7 +151,7 @@ Rectangle {
                                     + " / " + root.formatBytes(root.section.swapTotalBytes))
                             color: "#91A4B6"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -166,7 +165,7 @@ Rectangle {
                         text: root.cpuMode ? "CPU utilization" : "Memory use"
                         color: "#EAF4FF"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.bold: true
                     }
                     Text {
@@ -175,7 +174,7 @@ Rectangle {
                         text: "LAST 60 SECONDS"
                         color: "#91A4B6"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -236,20 +235,20 @@ Rectangle {
                         text: root.cpuMode ? "● User" : "● RAM used"
                         color: "#7FC2D9"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                     Text {
                         visible: root.cpuMode
                         text: "● System"
                         color: "#B4ACD6"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                     Text {
                         text: "0–100%"
                         color: "#91A4B6"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                     }
                 }
 
@@ -263,7 +262,7 @@ Rectangle {
                                            : "Top memory processes · PSS preferred"
                         color: "#EAF4FF"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                         font.bold: true
                     }
                     Text {
@@ -290,7 +289,7 @@ Rectangle {
                             width: 25
                             color: "#6E859A"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             text: String(processRow.index + 1).padStart(2, "0")
                         }
                         Text {
@@ -298,7 +297,7 @@ Rectangle {
                             elide: Text.ElideRight
                             color: processRow.entry ? "#DCEAF6" : "#607387"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             text: processRow.entry
                                 ? processRow.entry.name + " (" + processRow.entry.pid + ")"
                                 : "—"
@@ -308,7 +307,7 @@ Rectangle {
                             horizontalAlignment: Text.AlignRight
                             color: "#B7D6E8"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             text: !processRow.entry ? ""
                                 : root.cpuMode
                                   ? processRow.entry.cpuPercent.toFixed(1) + "%"
@@ -325,7 +324,7 @@ Rectangle {
                         : "PSS proportional shared RAM · RSS marked when used"
                     color: "#7E94A6"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                 }
             }

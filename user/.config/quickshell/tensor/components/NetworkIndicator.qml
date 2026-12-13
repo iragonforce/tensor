@@ -2,6 +2,7 @@
 // Reads atomic snapshots from a systemd --user service, not a QML poller.
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import "Icons.js" as Icons
 
@@ -41,20 +42,18 @@ Rectangle {
         visible: networkHover.hovered
         grabFocus: false
         color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: glassCard }
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
 
-        implicitWidth: 418
-        implicitHeight: popupContents.implicitHeight + 30
+        implicitWidth: 540
+        implicitHeight: popupContents.implicitHeight + 42
 
-        Rectangle {
+        GlassPopupSurface {
+            id: glassCard
             anchors.fill: parent
-            radius: 14
-            color: "#EF222C38"
-            border.width: 1
-            border.color: "#59FFFFFF"
 
             Column {
                 id: popupContents
@@ -72,14 +71,14 @@ Rectangle {
                         text: "NETWORK ACTIVITY"
                         color: "#EAF4FF"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.bold: true
                     }
                     Text {
                         text: "500 ms · 30s history"
                         color: "#AABACB"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
 
@@ -90,7 +89,7 @@ Rectangle {
                         " · " + (root.metrics.link || "monitor unavailable")
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     font.bold: true
                 }
 
@@ -102,14 +101,14 @@ Rectangle {
                             text: "↓ DOWNLOAD"
                             color: "#B3DDFF"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: true
                         }
                         Text {
                             text: root.downText
                             color: "#EAF4FF"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.bold: true
                         }
                     }
@@ -119,14 +118,14 @@ Rectangle {
                             text: "↑ UPLOAD"
                             color: "#D4E5FF"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             font.bold: true
                         }
                         Text {
                             text: root.upText
                             color: "#EAF4FF"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+                            font.pixelSize: 16
                             font.bold: true
                         }
                     }
@@ -144,26 +143,26 @@ Rectangle {
                             text: "DOWNLOAD"
                             color: "#B3DDFF"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.bold: true
                         }
                         Text {
                             text: "30s avg: " + (root.metrics.avgDownText || "…")
                             color: "#D8E5F2"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "30s peak: " + (root.metrics.peakDownText || "…")
                             color: "#D8E5F2"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "Received: " + (root.metrics.totalDownText || "—")
                             color: "#D8E5F2"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
                     Column {
@@ -173,26 +172,26 @@ Rectangle {
                             text: "UPLOAD"
                             color: "#D4E5FF"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.bold: true
                         }
                         Text {
                             text: "30s avg: " + (root.metrics.avgUpText || "…")
                             color: "#D8E5F2"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "30s peak: " + (root.metrics.peakUpText || "…")
                             color: "#D8E5F2"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "Sent: " + (root.metrics.totalUpText || "—")
                             color: "#D8E5F2"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -203,7 +202,7 @@ Rectangle {
                     width: parent.width
                     color: "#8EA2B8"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                     text: "Packets RX/TX: " +
                         (root.metrics.rxPackets == null ? "—" : root.metrics.rxPackets) +
@@ -213,7 +212,7 @@ Rectangle {
                     width: parent.width
                     color: "#8EA2B8"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                     text: "Errors RX/TX: " +
                         (root.metrics.rxErrors == null ? "—" : root.metrics.rxErrors) +
@@ -226,7 +225,7 @@ Rectangle {
                     width: parent.width
                     color: "#8EA2B8"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                     text: "Interface totals since selection; speeds in bits/sec"
                 }
@@ -280,7 +279,7 @@ Rectangle {
                     text: "↑"
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
                 Text {
@@ -289,7 +288,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignRight
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
                 Text {
@@ -298,7 +297,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignLeft
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
             }
@@ -310,7 +309,7 @@ Rectangle {
                     text: "↓"
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
                 Text {
@@ -319,7 +318,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignRight
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
                 Text {
@@ -328,7 +327,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignLeft
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
             }

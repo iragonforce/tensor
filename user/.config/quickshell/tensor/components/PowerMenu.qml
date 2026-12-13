@@ -5,6 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 
 PanelWindow {
     id: popup
@@ -23,9 +24,10 @@ PanelWindow {
         left: Math.round((popup.screen.width - popup.implicitWidth) / 2)
     }
 
-    implicitWidth: 430
-    implicitHeight: 150
+    implicitWidth: 560
+    implicitHeight: 210
     color: "transparent"
+    BackgroundEffect.blurRegion: Region { item: menu }
     exclusionMode: ExclusionMode.Ignore
     focusable: true
 
@@ -35,13 +37,9 @@ PanelWindow {
         onCleared: popup.dismissed()
     }
 
-    Rectangle {
+    GlassPopupSurface {
         id: menu
         anchors.fill: parent
-        color: "#E6272C36"
-        radius: 16
-        border.width: 1
-        border.color: "#59FFFFFF"
         focus: true
 
         Shortcut {
@@ -53,19 +51,19 @@ PanelWindow {
 
         Column {
             anchors.centerIn: parent
-            spacing: 12
+            spacing: 16
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Power"
                 color: "#EAF4FF"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 17
+                font.pixelSize: 20
                 font.bold: true
             }
 
             Row {
-                spacing: 14
+                spacing: 17
 
                 Repeater {
                     model: [
@@ -79,8 +77,8 @@ PanelWindow {
                         id: actionButton
                         required property var modelData
 
-                        width: 83
-                        height: 84
+                        width: 115
+                        height: 108
                         radius: 12
                         color: buttonArea.containsMouse ? "#3D4B60" : "#283443"
                         border.width: 1
@@ -100,7 +98,7 @@ PanelWindow {
                                 text: actionButton.modelData.icon
                                 color: "#EAF4FF"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 25
+                                font.pixelSize: 29
                             }
 
                             Text {

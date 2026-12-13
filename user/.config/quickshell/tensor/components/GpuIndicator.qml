@@ -2,6 +2,7 @@
 // If Hyprland's DPMS state cannot be verified, never wake GPU to query it.
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import "Icons.js" as Icons
 
@@ -61,19 +62,17 @@ Rectangle {
         visible: hover.hovered || root.pinDetails
         grabFocus: false
         color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: glassCard }
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
-        implicitWidth: 305
-        implicitHeight: info.implicitHeight + 30
+        implicitWidth: 430
+        implicitHeight: info.implicitHeight + 42
 
-        Rectangle {
+        GlassPopupSurface {
+            id: glassCard
             anchors.fill: parent
-            radius: 13
-            color: "#EF1A222D"
-            border.width: 1
-            border.color: "#49FFFFFF"
             Column {
                 id: info
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 15 }
@@ -82,7 +81,7 @@ Rectangle {
                     text: "NVIDIA RTX 5070"
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 13
+                    font.pixelSize: 15
                     font.bold: true
                 }
                 Rectangle { width: parent.width; height: 1; color: "#28FFFFFF" }
@@ -91,14 +90,14 @@ Rectangle {
                         ? "—" : root.gpu.temperatureC + "°C")
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
                 Text {
                     text: "GPU utilization    " + (root.gpu.utilizationPercent == null
                         ? "—" : root.gpu.utilizationPercent + "%")
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
                 Text {
                     text: "VRAM                " + (
@@ -107,7 +106,7 @@ Rectangle {
                           Math.round(root.gpu.totalMiB) + " MiB")
                     color: "#B5CBDC"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 12
                 }
                 Text {
                     width: parent.width
@@ -116,7 +115,7 @@ Rectangle {
                         : (root.gpu.reason || "NVIDIA telemetry unavailable")
                     color: "#8198AD"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                 }
             }
         }

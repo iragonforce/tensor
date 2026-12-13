@@ -2,6 +2,7 @@
 // Popup uses implicit sizing as required by Quickshell 0.3.2.
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import "Icons.js" as Icons
 
@@ -29,20 +30,18 @@ Rectangle {
         visible: diskHover.hovered
         grabFocus: false
         color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: glassCard }
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
 
-        implicitWidth: 546
-        implicitHeight: tooltipContents.implicitHeight + 30
+        implicitWidth: 680
+        implicitHeight: tooltipContents.implicitHeight + 42
 
-        Rectangle {
+        GlassPopupSurface {
+            id: glassCard
             anchors.fill: parent
-            radius: 14
-            color: "#EF222C38"
-            border.width: 1
-            border.color: "#59FFFFFF"
 
             Column {
                 id: tooltipContents
@@ -60,7 +59,7 @@ Rectangle {
                         text: "SSD ACTIVITY"
                         color: "#EAF4FF"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
+                        font.pixelSize: 15
                         font.bold: true
                     }
                     Text {
@@ -68,7 +67,7 @@ Rectangle {
                             + "  ·  500 ms"
                         color: "#AABACB"
                         font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
+                        font.pixelSize: 12
                     }
                 }
 
@@ -97,7 +96,7 @@ Rectangle {
                                 text: "SSD " + (driveCard.index + 1) + " · " + driveCard.modelData.device
                                 color: "#EAF4FF"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                             }
                             Text {
@@ -106,7 +105,7 @@ Rectangle {
                                 elide: Text.ElideRight
                                 color: "#AABACB"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
 
@@ -117,14 +116,14 @@ Rectangle {
                                     ? "…" : driveCard.modelData.readMiBps.toFixed(2)) + " MiB/s"
                                 color: "#B3DDFF"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                             Text {
                                 text: "↑ Write  " + (driveCard.modelData.writeMiBps == null
                                     ? "…" : driveCard.modelData.writeMiBps.toFixed(2)) + " MiB/s"
                                 color: "#D4E5FF"
                                 font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
 
@@ -138,7 +137,7 @@ Rectangle {
                                         + driveCard.modelData.size + ")")
                             color: "#AABACB"
                             font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.pixelSize: 12
                             elide: Text.ElideRight
                         }
 
@@ -156,7 +155,7 @@ Rectangle {
                                     text: root.traceMode ? "TOP 5 VFS READERS" : "TOP 5 SESSION READERS"
                                     color: "#B3DDFF"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                     font.bold: true
                                 }
 
@@ -176,7 +175,7 @@ Rectangle {
                                             text: readEntry.entry ? readEntry.entry.name : "—"
                                             color: readEntry.entry ? "#EAF4FF" : "#6E8194"
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                         Text {
@@ -187,7 +186,7 @@ Rectangle {
                                             horizontalAlignment: Text.AlignRight
                                             color: "#B3DDFF"
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                         }
                                     }
                                 }
@@ -202,7 +201,7 @@ Rectangle {
                                     text: root.traceMode ? "TOP 5 VFS WRITERS" : "TOP 5 SESSION WRITERS"
                                     color: "#D4E5FF"
                                     font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                     font.bold: true
                                 }
 
@@ -222,7 +221,7 @@ Rectangle {
                                             text: writeEntry.entry ? writeEntry.entry.name : "—"
                                             color: writeEntry.entry ? "#EAF4FF" : "#6E8194"
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                         Text {
@@ -233,7 +232,7 @@ Rectangle {
                                             horizontalAlignment: Text.AlignRight
                                             color: "#D4E5FF"
                                             font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                         }
                                     }
                                 }
@@ -253,7 +252,7 @@ Rectangle {
                     text: "No physical SSDs detected"
                     color: "#AABACB"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
 
                 Text {
@@ -261,7 +260,7 @@ Rectangle {
                     text: root.attribution
                     color: "#8EA2B8"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                 }
             }
@@ -329,7 +328,7 @@ Rectangle {
                     (modelData.usedPercent == null ? "—" : modelData.usedPercent + "%")
                 color: "#EAF4FF"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 12
+                font.pixelSize: 13
                 font.bold: true
             }
         }
@@ -341,7 +340,7 @@ Rectangle {
             text: "—"
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.bold: true
         }
     }

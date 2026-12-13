@@ -62,6 +62,13 @@ Rectangle {
         objects: [Pipewire.defaultAudioSink]
     }
 
+    // Native glass menu takes over ordinary clicks; Eww remains available
+    // through the explicit Advanced mixer action inside that menu.
+    AudioMenu {
+        id: audioPopup
+        anchorItem: root
+    }
+
     Row {
         id: items
         anchors.centerIn: parent
@@ -87,7 +94,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        Quickshell.execDetached(["eww", "open", "--toggle", "audio-menu"]);
+                        audioPopup.visible = !audioPopup.visible;
                 }
 
                 ToolTip.visible: containsMouse
@@ -117,7 +124,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        Quickshell.execDetached(["eww", "open", "--toggle", "audio-menu"]);
+                        audioPopup.visible = !audioPopup.visible;
                 }
                 onWheel: function(wheel) {
                     if (!root.audio)
