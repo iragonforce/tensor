@@ -160,6 +160,32 @@ done
 if [[ -f "$old_state" ]]; then rm -f -- "$old_state"; fi
 rmdir "$HOME/.local/state/waybar-workspaces" 2>/dev/null || true
 
+
+# Four old man pages are managed by Ops, not the public snapshot. Remove
+# them only when byte-identical to its historical, reviewed Git blobs.
+man_paths=(
+  'start-waybar.sh.1'
+  'start-workspace-strip.sh.1'
+  'waybar-reload.1'
+  'workspace-strip.py.1'
+)
+man_hashes=(
+  '56bd144e1b442dd0bed15cf587e1ad5b2e5718a8'
+  '3171e468d3416551ac2371cc3500fe24c2977310'
+  '6d932cf8b751dbb195b3219540634ae55151ed4'
+  '78e07835115e658f291d29590b02b33ab8d240b8'
+)
+for i in "${!man_paths[@]}"; do
+  manual="$HOME/.local/share/man/man1/${man_paths[$i]}"
+  if [[ -f "$manual" && ! -L "$manual" ]]; then
+    if [[ "$(git hash-object "$manual")" == "${man_hashes[$i]}" ]]; then
+      rm -f -- "$manual"
+    else
+      echo "NOTE: Preserved modified legacy man page: $manual"
+    fi
+  fi
+done
+
 systemctl --user daemon-reload
 hyprctl reload
 printf '=== VERIFY PRODUCTION ===\n'
