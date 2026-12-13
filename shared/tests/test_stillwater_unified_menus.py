@@ -21,7 +21,13 @@ class StillwaterMenusTests(unittest.TestCase):
             self.assertIn("#F1F6F8", css)
             self.assertIn("rgba(255, 255, 255,", css)
             self.assertEqual(css.count("{"), css.count("}"))
-            self.assertNotIn("backdrop-filter:", css)
+            # GTK 4.24+ Walker explicitly requests blur; GTK3/GTK4 styles
+            # for SwayNC and the legacy audio selector must not use it.
+            if path == "user/.config/walker/themes/expanded/style.css":
+                self.assertIn("backdrop-filter: blur(20px);", css)
+                self.assertIn(".box-wrapper {", css)
+            else:
+                self.assertNotIn("backdrop-filter:", css)
 
     def test_walker_class_names_match_unmodified_xml(self):
         css = (ROOT / "user/.config/walker/themes/expanded/style.css").read_text()
@@ -34,6 +40,7 @@ class StillwaterMenusTests(unittest.TestCase):
         self.assertIn("child:selected .item-box", css)
         config = tomllib.loads((ROOT / "user/.config/walker/config.toml").read_text())
         self.assertEqual(config["theme"], "expanded")
+        self.assertTrue(config["ext_background_effect_blur"])
         self.assertEqual(config["providers"]["actions"]["runner"][0]["bind"], "Return")
 
     def test_swaync_toast_and_center_selectors(self):
