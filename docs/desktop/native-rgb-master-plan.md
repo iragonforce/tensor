@@ -22,6 +22,8 @@ The renderer's provider interface must be general enough to accept future colour
 No final LED write may pass through OpenRGB SDK TCP 6742, OpenLinkHub RGB SDK TCP 6743, OpenLinkHub REST, or an OpenRGB-controlled bridge. Upstream source may be read for packet facts and attributed where appropriate.
 
 ## Protocol-capture-first implementation method (confirmed 13 Dec 2026)
+**2026-12-13 actual USB enumeration:** LINK System Hub `Bus 008 Device 008, 1b1c:0c3f`; Commander Core `Bus 008 Device 009, 1b1c:0c32`. Both on USB bus 8. `tcpdump` and `lsusb` available, `tshark` missing. Capture each independently; the same-bus PCAP includes both devices and must be device-filtered before review/sharing. SMBus tracepoints absent; USB capture first.
+
 
 **Do not repair or modify OpenRGB/OpenLinkHub profiles, services or current restoration helpers.** Existing applications are **temporary protocol oracles**: cause one deliberate colour change through the application, record the **actual kernel hardware transactions**, identify physical USB device address/endpoint or I2C bus/address/register, independently implement the matching packet in C, and verify visually without the application forwarding colour frames. After each confirmed native driver, transfer ownership and eventually stop the corresponding legacy app. The installed historical service `tensor-rgb-persistence.service` is not the final name: deploy a single **`rgb.service`** for the native scheduler once replacement is ready.
 
