@@ -198,7 +198,7 @@ static int check_armed(const char *path)
     char data[32] = {0};
     ssize_t n = read(fd, data, sizeof(data));
     close(fd);
-    return n == 17 && memcmp(data, "RGB146-WATCHDOG-OK", 17) == 0 ? 0 : -1;
+    return n == 18 && memcmp(data, "RGB146-WATCHDOG-OK", 18) == 0 ? 0 : -1;
 }
 
 static int live_gradient(const char *armed)
