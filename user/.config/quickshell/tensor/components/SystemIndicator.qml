@@ -8,6 +8,9 @@ import "Icons.js" as Icons
 
 Rectangle {
     id: root
+    // Transparent inside the shared right-hand glass surface; collectors,
+    // event handlers and popup behavior are otherwise unchanged.
+    property bool glassEmbedded: false
     property string kind: "cpu" // "cpu" or "memory"
     property var snapshot: ({})
     property bool pinned: false
@@ -23,8 +26,10 @@ Rectangle {
     implicitWidth: header.implicitWidth + 26
     implicitHeight: 42
     radius: 16
-    color: (barHover.hovered || root.pinned) ? "#43CAD7E2" : "#33BEBEBE"
-    border.width: 1
+    color: root.glassEmbedded
+        ? ((barHover.hovered || root.pinned) ? "#1BFFFFFF" : "transparent")
+        : ((barHover.hovered || root.pinned) ? "#43CAD7E2" : "#33BEBEBE")
+    border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
     Behavior on color { ColorAnimation { duration: Motion.quick } }
 

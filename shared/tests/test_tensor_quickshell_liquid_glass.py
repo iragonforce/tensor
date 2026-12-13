@@ -44,8 +44,12 @@ class GlassPreviewTests(unittest.TestCase):
             self.assertIn("Refraction {", src)
             self.assertIn("captureEnabled: glassEdge.hovered", src)
             self.assertIn("restIntensity: 0.82", src)
-            self.assertIn("GlassSheen { radius: root.radius }", src)
-            self.assertIn('color: "#130D151E"', src)
+            if name == "Clock.qml":
+                self.assertIn("GlassSheen { radius: root.radius; visible: !root.glassEmbedded }", src)
+                self.assertIn('root.glassEmbedded ? "transparent" : "#130D151E"', src)
+            else:
+                self.assertIn("GlassSheen { radius: root.radius }", src)
+                self.assertIn('color: "#130D151E"', src)
 
     def test_glass_body_is_clear_not_legacy_gray(self):
         src = (GLASS / "GlassSheen.qml").read_text()
@@ -55,6 +59,39 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("property real restIntensity: 0.82", chrome)
         self.assertIn("property real echo: 0.28", chrome)
 
+    def test_right_hand_monolithic_glass_capsule(self):
+        shell = (ROOT / "shell.qml").read_text()
+        self.assertIn('import "components/glass"', shell)
+        self.assertIn('surfaceName: "right-group"', shell)
+        self.assertEqual(shell.count('surfaceName: "right-group"'), 1)
+        self.assertIn("implicitWidth: rightReadouts.implicitWidth + 12", shell)
+        self.assertIn("spacing: 3", shell)
+        for name in ("TrayIndicator", "BluetoothIndicator", "AudioIndicator",
+                     "SsdIndicator", "GpuIndicator", "NetworkIndicator", "Clock"):
+            self.assertIn(name + " {", shell)
+            self.assertIn("glassEmbedded: true", shell)
+        self.assertIn('SystemIndicator { kind: "memory"; glassEmbedded: true }', shell)
+        self.assertIn('SystemIndicator { kind: "cpu"; glassEmbedded: true }', shell)
+
+    def test_telemetry_components_are_not_replaced(self):
+        for name in ("TrayIndicator.qml", "BluetoothIndicator.qml",
+                     "AudioIndicator.qml", "SsdIndicator.qml",
+                     "SystemIndicator.qml", "GpuIndicator.qml",
+                     "NetworkIndicator.qml", "Clock.qml"):
+            source = (ROOT / "components" / name).read_text()
+            self.assertIn("property bool glassEmbedded: false", source)
+            self.assertIn("border.width: root.glassEmbedded ? 0 : 1", source)
+        for name in ("SsdIndicator.qml", "SystemIndicator.qml",
+                     "GpuIndicator.qml", "NetworkIndicator.qml"):
+            source = (ROOT / "components" / name).read_text()
+            self.assertIn("FileView {", source)
+            self.assertIn('Quickshell.env("XDG_RUNTIME_DIR")', source)
+            self.assertIn("onLoaded: root.acceptSnapshot()", source)
+        clock = (ROOT / "components/Clock.qml").read_text()
+        self.assertIn("enableSurface: !root.glassEmbedded", clock)
+        self.assertIn("root.enableSurface && root.displayAwake",
+                      (GLASS / "Refraction.qml").read_text())
+
     def test_pilot_not_full_desktop_cutover(self):
         shell = (ROOT / "shell.qml").read_text()
         self.assertIn('screen.name === "DP-5"', shell)
@@ -63,7 +100,7 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("ExclusionMode.Ignore", shell)
         self.assertIn("glassWindowX: 8", shell)
         self.assertIn("glassWindowX: Math.round(", shell)
-        self.assertIn("glassWindowX: rightPanel.screen.width", shell)
+        self.assertIn("windowX: rightPanel.screen.width", shell)
         self.assertIn("WorkspaceStrip {", shell)
         self.assertIn("Clock {", shell)
 

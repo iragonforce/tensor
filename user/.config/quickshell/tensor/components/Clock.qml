@@ -7,6 +7,9 @@ import "glass"
 
 Rectangle {
     id: root
+    // Transparent inside the shared right-hand glass surface; collectors,
+    // event handlers and popup behavior are otherwise unchanged.
+    property bool glassEmbedded: false
     property var glassScreen: null
     property real glassWindowX: 0
     property real glassWindowY: 69
@@ -14,8 +17,8 @@ Rectangle {
     implicitWidth: labels.implicitWidth + 28
     implicitHeight: 42
     radius: 16
-    color: "#130D151E"           // rgba(190,190,190,0.20)
-    border.width: 1
+    color: root.glassEmbedded ? "transparent" : "#130D151E"
+    border.width: root.glassEmbedded ? 0 : 1
     border.color: "#62FFFFFF"    // rgba(255,255,255,0.16)
 
     SystemClock {
@@ -30,6 +33,7 @@ Rectangle {
 
     Refraction {
         surfaceName: "clock"
+        enableSurface: !root.glassEmbedded
         target: root
         screen: root.glassScreen
         windowX: root.glassWindowX
@@ -38,9 +42,10 @@ Rectangle {
         captureEnabled: glassEdge.hovered
     }
 
-    GlassSheen { radius: root.radius }
+    GlassSheen { radius: root.radius; visible: !root.glassEmbedded }
 
     ChromeEdge {
+        visible: !root.glassEmbedded
         id: glassEdge
         radius: root.radius
         restIntensity: 0.82

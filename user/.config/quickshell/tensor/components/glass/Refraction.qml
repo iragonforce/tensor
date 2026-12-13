@@ -14,6 +14,7 @@ Item {
     required property Item target
     property var screen: null
     property string surfaceName: "unnamed"
+    property bool enableSurface: true // disable duplicate capture inside the right capsule
     property bool captureEnabled: false // live only on hovered pills
     property real radius: 16
     property real strength: 1
@@ -25,7 +26,7 @@ Item {
     // DPMS unknown => fail closed. Do not capture if the compositor cannot
     // affirm that the display is awake.
     readonly property bool displayAwake: !!(root.ipc && root.ipc.dpmsStatus === true)
-    readonly property bool captureAllowed: root.displayAwake
+    readonly property bool captureAllowed: root.enableSurface && root.displayAwake
         && root.screen !== null && strength > 0.01
         && target.visible && target.opacity > 0.01
     readonly property size screenSize: Qt.size(

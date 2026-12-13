@@ -7,6 +7,9 @@ import "Icons.js" as Icons
 
 Rectangle {
     id: root
+    // Transparent inside the shared right-hand glass surface; collectors,
+    // event handlers and popup behavior are otherwise unchanged.
+    property bool glassEmbedded: false
 
     property var metrics: ({})
     readonly property bool online: metrics.online === true
@@ -27,8 +30,8 @@ Rectangle {
     readonly property var uploadParts: rateParts(online ? upText : "")
     readonly property var downloadParts: rateParts(online ? downText : "")
     radius: 16
-    color: "#33BEBEBE"
-    border.width: 1
+    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
     HoverHandler { id: networkHover }

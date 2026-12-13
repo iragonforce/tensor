@@ -18,7 +18,9 @@ Item {
     property PointHandler _press: null
 
     Component.onCompleted: {
-        if (!root.parent) return;
+        // An embedded Clock hides its own rim; do not attach an extra
+        // pointer handler over the right panel's shared glass surface.
+        if (!root.parent || !root.visible) return;
         // Attach nonblocking handlers to the actual pill, not this overlay:
         // existing buttons, tooltips and workspace click targets keep input.
         _hover = Qt.createQmlObject(

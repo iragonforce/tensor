@@ -4,6 +4,7 @@
 import Quickshell
 import QtQuick
 import "components"
+import "components/glass"
 
 Scope {
     id: shellRoot
@@ -36,33 +37,49 @@ Scope {
             implicitWidth: rightPreview.implicitWidth
             implicitHeight: rightPreview.implicitHeight
 
-            // Separate preview pills share one row to avoid overlap as
-            // connected-device and output status text change.
-            Row {
+            // One coherent right-hand glass capsule. One native screenshot
+            // source, shared by all live indicators, rather than one per app.
+            Rectangle {
                 id: rightPreview
                 anchors.fill: parent
-                spacing: 8
+                implicitWidth: rightReadouts.implicitWidth + 12
+                implicitHeight: 42
+                radius: 16
+                color: "#130D151E"
+                border.width: 1
+                border.color: "#62FFFFFF"
 
-                TrayIndicator { panelWindow: rightPanel }
+                Refraction {
+                    surfaceName: "right-group"
+                    target: rightPreview
+                    screen: rightPanel.screen
+                    windowX: rightPanel.screen.width - rightPanel.implicitWidth - 8
+                    windowY: 69
+                    radius: rightPreview.radius
+                    captureEnabled: rightGlassEdge.hovered
+                }
+                GlassSheen { radius: rightPreview.radius }
+                ChromeEdge {
+                    id: rightGlassEdge
+                    radius: rightPreview.radius
+                    restIntensity: 0.82
+                    hoverIntensity: 1.0
+                }
 
-                BluetoothIndicator {}
+                Row {
+                    id: rightReadouts
+                    anchors.centerIn: parent
+                    spacing: 3
 
-                AudioIndicator {}
-
-                SsdIndicator {}
-
-                SystemIndicator { kind: "memory" }
-
-                SystemIndicator { kind: "cpu" }
-
-                GpuIndicator {}
-
-                NetworkIndicator {}
-
-                Clock {
-                    glassScreen: rightPanel.screen
-                    glassWindowX: rightPanel.screen.width - rightPanel.implicitWidth - 8
-                    glassWindowY: 69
+                    TrayIndicator { panelWindow: rightPanel; glassEmbedded: true }
+                    BluetoothIndicator { glassEmbedded: true }
+                    AudioIndicator { glassEmbedded: true }
+                    SsdIndicator { glassEmbedded: true }
+                    SystemIndicator { kind: "memory"; glassEmbedded: true }
+                    SystemIndicator { kind: "cpu"; glassEmbedded: true }
+                    GpuIndicator { glassEmbedded: true }
+                    NetworkIndicator { glassEmbedded: true }
+                    Clock { glassEmbedded: true }
                 }
             }
         }

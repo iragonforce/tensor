@@ -8,14 +8,17 @@ import "Motion.js" as Motion
 
 Rectangle {
     id: root
+    // Transparent inside the shared right-hand glass surface; collectors,
+    // event handlers and popup behavior are otherwise unchanged.
+    property bool glassEmbedded: false
     property var panelWindow: null
 
     visible: SystemTray.items.count > 0
     implicitWidth: visible ? icons.implicitWidth + 16 : 0
     implicitHeight: 42
     radius: 16
-    color: "#33BEBEBE"
-    border.width: 1
+    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
     Row {
