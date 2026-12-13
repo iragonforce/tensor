@@ -1,5 +1,8 @@
 # Quickshell workspace icon normalization — implementation plan
 
+> **Latest project-wide status (2026-12-13):** [Quickshell migration handoff](quickshell-migration-handoff-2026-12-13.md). This document describes the icon subsystem, not the whole migration; live installation of the 28px badge pipeline remains unconfirmed.
+
+
 Status: **initial implementation committed to preview branch; not yet tested live on Tensor**.
 The CPU normalizer and QML badge integration are implemented. Automated tests
 for synthetic icon artwork pass in the development environment; the user's
