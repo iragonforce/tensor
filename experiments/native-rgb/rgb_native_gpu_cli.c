@@ -89,7 +89,9 @@ int main(int argc, char **argv)
     }
     rc=tensor_gpu_identify(&gpu);
     if (rc) {
-        fprintf(stderr,"BLOCKED: wrong ENE firmware/4-LED map or I2C error (%d)\n",rc);
+        fprintf(stderr,
+                "BLOCKED: unsupported GPU ENE response: firmware=%s leds=%u error=%d\n",
+                gpu.version[0] ? gpu.version : "(unreadable)",gpu.leds,rc);
         tensor_gpu_close(&gpu);
         return 2;
     }
