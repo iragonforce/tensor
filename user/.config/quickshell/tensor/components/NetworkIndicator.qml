@@ -18,7 +18,7 @@ Rectangle {
 
     // Auto-size once from fixed column widths, never from changing transfer
     // text. This matches the compact Waybar pill without rate-induced jitter.
-    implicitWidth: labels.implicitWidth + 14
+    implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 10 : 14)
     implicitHeight: 42
 
     function rateParts(text) {

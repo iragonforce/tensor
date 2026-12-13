@@ -15,7 +15,7 @@ Rectangle {
     property string attribution: "Background SSD monitor not started"
     property bool traceMode: false
 
-    implicitWidth: contents.implicitWidth + 26
+    implicitWidth: contents.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
     color: root.glassEmbedded ? "transparent" : "#33BEBEBE"

@@ -59,6 +59,23 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("property real restIntensity: 0.82", chrome)
         self.assertIn("property real echo: 0.28", chrome)
 
+    def test_right_readouts_use_compact_embedded_spacing(self):
+        shell = (ROOT / "shell.qml").read_text()
+        self.assertIn("id: rightReadouts", shell)
+        self.assertIn("spacing: 2", shell.split("id: rightReadouts", 1)[1].split("}", 1)[0])
+        expected = {
+            "TrayIndicator.qml": "root.glassEmbedded ? 8 : 16",
+            "BluetoothIndicator.qml": "root.glassEmbedded ? 14 : 26",
+            "AudioIndicator.qml": "root.glassEmbedded ? 14 : 26",
+            "SsdIndicator.qml": "root.glassEmbedded ? 14 : 26",
+            "SystemIndicator.qml": "root.glassEmbedded ? 14 : 26",
+            "GpuIndicator.qml": "root.glassEmbedded ? 14 : 26",
+            "NetworkIndicator.qml": "root.glassEmbedded ? 10 : 14",
+            "Clock.qml": "root.glassEmbedded ? 18 : 28",
+        }
+        for filename, value in expected.items():
+            self.assertIn(value, (ROOT / "components" / filename).read_text())
+
     def test_system_tray_is_visible_when_sni_items_exist(self):
         tray = (ROOT / "components/TrayIndicator.qml").read_text()
         self.assertIn("visible: SystemTray.items.values.length > 0", tray)

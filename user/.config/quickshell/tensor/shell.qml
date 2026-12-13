@@ -69,7 +69,7 @@ Scope {
                 Row {
                     id: rightReadouts
                     anchors.centerIn: parent
-                    spacing: 3
+                    spacing: 2
 
                     TrayIndicator { panelWindow: rightPanel; glassEmbedded: true }
                     BluetoothIndicator { glassEmbedded: true }

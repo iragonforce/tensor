@@ -14,7 +14,7 @@ Rectangle {
     property real glassWindowX: 0
     property real glassWindowY: 69
 
-    implicitWidth: labels.implicitWidth + 28
+    implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 18 : 28)
     implicitHeight: 42
     radius: 16
     color: root.glassEmbedded ? "transparent" : "#130D151E"

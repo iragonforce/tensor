@@ -51,7 +51,7 @@ Rectangle {
         : "Default output: " + root.friendlyName
           + "\nClick: choose headphones or speakers"
 
-    implicitWidth: items.implicitWidth + 26
+    implicitWidth: items.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
     color: root.glassEmbedded ? "transparent" : "#33BEBEBE"

@@ -13,7 +13,7 @@ Rectangle {
     property var gpu: ({})
     property bool pinDetails: false
 
-    implicitWidth: labelRow.implicitWidth + 26
+    implicitWidth: labelRow.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
     color: root.glassEmbedded ? "transparent" : "#33BEBEBE"

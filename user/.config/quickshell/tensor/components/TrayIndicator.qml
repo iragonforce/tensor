@@ -17,7 +17,7 @@ Rectangle {
     // `count` is not a documented property and can evaluate as undefined,
     // permanently hiding the entire tray even while Waybar shows SNI icons.
     visible: SystemTray.items.values.length > 0
-    implicitWidth: visible ? icons.implicitWidth + 16 : 0
+    implicitWidth: visible ? icons.implicitWidth + (root.glassEmbedded ? 8 : 16) : 0
     implicitHeight: 42
     radius: 16
     color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
