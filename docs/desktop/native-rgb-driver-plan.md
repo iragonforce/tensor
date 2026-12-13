@@ -369,3 +369,24 @@ to find verified original profile bytes remains a BLOCK. This
 backup is a prerequisite, not the actual independent live rollback
 adapter. The current C unified executable remains read-only and
 offline only; both hub RGB integration flags remain disabled.
+
+## Stage 17 — REST restoration audit with no live mutations
+
+The existing exact-byte backup is verified as captured for two
+Corsair controllers. The new \`rgb_olh_restore_audit.py\` checks a
+user-supplied private snapshot directory against the **current**
+original on-disk JSON bytes and REST-reported profiles and cooling
+maps, reports whether those files are desktop-user-writable, and
+blocks on any drift. It performs GET-only inventory plus filesystem
+reads; there is **no HTTP POST or service mutation**. Its pure
+\`ACTIONS\` tuples document two relevant OpenLinkHub API paths,
+\`/api/color/setOpenRgbIntegration\` and \`/api/userProfile/change\`,
+without invoking them.
+
+Need next: verify Stage 10's independent systemd mock restorer
+on Tensor, then add real independently supervised recovery capable
+of restoring exactly saved original active profiles even after
+the C owner crashes, with fail-safe cooling speed checks and
+restoration read-back. The real profile change API saves and
+reapplies fan/pump speed maps, so the user must explicitly approve
+the first live trial. RGB-only writes remain disabled on port 6743.

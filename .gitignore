@@ -366,3 +366,5 @@
 !experiments/native-rgb/test_rgb_olh_durable_mock.py
 !experiments/native-rgb/rgb_olh_profile_backup.py
 !experiments/native-rgb/test_rgb_olh_profile_backup.py
+!experiments/native-rgb/rgb_olh_restore_audit.py
+!experiments/native-rgb/test_rgb_olh_restore_audit.py

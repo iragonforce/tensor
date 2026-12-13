@@ -660,3 +660,43 @@ OpenLinkHub process and all 11 fan/pump speed channels in place, and
 a validated scratch-profile strategy that does not corrupt the
 original. The first physical trial is a short 30-FPS gradient with
 explicit authorization after safe rollback is in place.
+
+## Stage 17 — verified snapshot-vs-live restoration admission
+
+The user's original OpenLinkHub \`default\` profile files are backed
+up under a **specific new private SHA-256 snapshot directory**.
+\`rgb_olh_restore_audit.py\` takes this folder via \`--snapshot\` and
+refuses to admit a future recovery if any original profile has changed
+on disk, the backup was tampered with, cooling-speed profiles differ,
+the hub inventory changes or current services are not active.
+It also reports whether the desktop user can write the original
+source file (informational, never attempts a write).
+
+\`\`\`sh
+python3 experiments/native-rgb/rgb_olh_restore_audit.py \
+  --snapshot "$HOME/.local/state/tensor-control/olh-profile-safety/snapshot-3bba4ef15b7bbdcf83382203" \
+  --read-only
+\`\`\`
+
+Upstream REST contract reviewed: RGB integration
+\`POST /api/color/setOpenRgbIntegration\` with \`deviceId\`, \`mode=0\`;
+profile select \`POST /api/userProfile/change\` with
+\`deviceId\` and \`userProfileName\`. **These are only documented
+plans; this tool NEVER calls POST, and it has no live restore option.**
+Using either endpoint can persist a profile and the latter can reapply
+cooling profiles, so no actual hardware test can rely on these paths
+without a separate, independently restarted rollback service and
+revalidation of the full cooling speed map.
+
+**Additional independent systemd mock test** (does not modify
+OpenRGB/OpenLinkHub/persistence, but creates temporary mock-only
+systemd user units):
+
+\`\`\`sh
+python3 experiments/native-rgb/rgb_systemd_mock_trial.py --run-mock
+\`\`\`
+
+Run only after confirming the three baseline services are active.
+The Stage 10 mock test was initially blocked when OpenLinkHub was
+inactive; now that OpenLinkHub is active, it can validate on-host
+systemd restart behavior. It is **not** a production recovery service.
