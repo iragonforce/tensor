@@ -68,7 +68,7 @@ static int payload_frame(int fd, uint32_t id,
 /* Shared gradient rendered at one timestamp, split into separate SDK
  * packet streams. fd[0] belongs to OpenRGB and fd[1] to OpenLinkHub,
  * but ONLY mock socketpairs are passed in this version. */
-static int send_unified_frame(const int fd[2],
+int send_unified_frame(const int fd[2],
                               const Device native[4], const Device hubs[2],
                               const rgb_pixel pixels[TOTAL_LEDS])
 {
@@ -90,7 +90,7 @@ static int send_unified_frame(const int fd[2],
     return offset == TOTAL_LEDS ? 0 : -1;
 }
 
-static int connect_port(uint16_t port)
+int connect_port(uint16_t port)
 {
     if (port != 6743) return -1; /* ONLY known read-only target probe */
     int fd = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
@@ -109,7 +109,7 @@ static int connect_port(uint16_t port)
     return fd;
 }
 
-static int inventory_hubs(int fd, Device hubs[2])
+int inventory_hubs(int fd, Device hubs[2])
 {
     uint8_t buffer[SDK_MAX] = {0}, request[4] = {0};
     uint32_t n = 0, version = 0, count = 0;
@@ -139,14 +139,6 @@ static int inventory_hubs(int fd, Device hubs[2])
         seen[role] = 1;
     }
     return seen[0] && seen[1] ? 0 : -1;
-}
-
-static uint64_t monotonic_ns(void)
-{
-    struct timespec t = {0};
-    if (clock_gettime(CLOCK_MONOTONIC, &t)) return 0;
-    return (uint64_t)t.tv_sec * UINT64_C(1000000000) +
-           (uint64_t)t.tv_nsec;
 }
 
 static int dry_run(unsigned int fps, unsigned int seconds, rgb_effect effect)
