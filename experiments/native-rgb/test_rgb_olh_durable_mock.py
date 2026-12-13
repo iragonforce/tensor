@@ -209,7 +209,9 @@ class DurableHubMockTest(unittest.TestCase):
     def test_no_live_hardware_option_and_no_service_mutation(self):
         result = self.command("--live")
         self.assertNotEqual(result.returncode, 0)
-        source = SCRIPT.read_text()
+        # Ignore module-level safety documentation; inspect executable
+        # source after the imports for forbidden live integration calls.
+        source = SCRIPT.read_text().split("from __future__ import annotations", 1)[1]
         self.assertNotIn("systemctl", source)
         self.assertNotIn("urlopen", source)
         self.assertNotIn("send_packet(", source)
