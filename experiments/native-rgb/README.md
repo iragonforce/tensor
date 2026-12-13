@@ -321,7 +321,7 @@ indices and does not bypass the existing visual-standby and RGB locks.
 Build:
 
 \`\`\`sh
-make -C experiments/native-rgb rgb-manual
+make -C experiments/native-rgb build/rgb-manual
 \`\`\`
 
 Or simply \`make -C experiments/native-rgb\` (the binary is
