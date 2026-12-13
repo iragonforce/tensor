@@ -3,6 +3,8 @@
 set -Eeuo pipefail
 [[ "$(hostname -s)" == "tensor" && -n "${WAYLAND_DISPLAY:-}" ]] || { echo "STOP: run from Tensor Wayland desktop" >&2; exit 2; }
 root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+echo "=== STATIC SOURCE CHECKS ==="
+python3 "$root/shared/tests/test_tensor_quickshell_popup_glass.py"
 echo "=== COMPOSITOR BACKDROP CAPABILITY ==="
 if command -v hyprctl >/dev/null 2>&1; then
   hyprctl getoption decoration:blur:enabled || true
