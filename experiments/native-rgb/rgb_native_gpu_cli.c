@@ -104,7 +104,7 @@ int main(int argc, char **argv)
     }
     rgb_scene scene={
         .effect=RGB_MORPH,
-        .primary={255,0,120},.secondary={0,130,255},
+        .primary={255,255,0},.secondary={0,255,0},
         .brightness=0.60,.cycles_per_second=0.18,
         .spatial_cycles=0
     };
