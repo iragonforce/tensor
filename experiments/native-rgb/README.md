@@ -1,3 +1,5 @@
+> **CANONICAL ROADMAP (13 Dec 2026):** [Native 146-LED RGB master plan](../../docs/desktop/native-rgb-master-plan.md) · [GitHub issue #2](https://github.com/iragonforce/tensor/issues/2). The old SDK/OpenLinkHub bridge stages below are historical diagnostics, **not the implementation target**. Build our own hardware drivers and 146-LED C scheduler; preserve cooling. Do not implement screen/video/desktop RGB sources.
+
 # Tensor native RGB — CPU-only simulation
 
 Experimental, dependency-free C11 renderer for the **verified 2026-12-09
