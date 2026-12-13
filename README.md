@@ -8,6 +8,13 @@ source for infrastructure management and deployment.
 
 **Do not automatically deploy this repository to a live host.**
 
+## Active Quickshell migration handoff
+
+The current preview migration status, exact file hashes, uninstalled implementation
+checkpoint, and prioritized next steps are documented in the
+[2026-12-13 Quickshell handoff](docs/desktop/quickshell-migration-handoff-2026-12-13.md).
+**Do not auto-deploy** these preview files: inspect the handoff and live tensor state first.
+
 ## Contents
 
 - Arch Linux system configuration, networking and systemd units
