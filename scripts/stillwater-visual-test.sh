@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Native QML visual study; intentionally runs only in foreground on DP-5.
-# Stop with Ctrl+C or the on-screen close button. No autostart or deployment.
+# Stillwater isolated QML + Qt Shader Tools experiment.
+# Foreground-only, no autostart, no live config writes, no service changes.
 set -euo pipefail
 
 REPO="$HOME/.local/state/stillwater/v1.1"
-SHELL_QML="$REPO/user/.config/quickshell/stillwater-preview/shell.qml"
+SOURCE="$REPO/user/.config/quickshell/stillwater-preview"
 
-[[ -f "$SHELL_QML" ]] || {
-    printf 'Missing preview: %s\nFetch the test branch first.\n' "$SHELL_QML" >&2
+[[ -f "$SOURCE/shell.qml" ]] || {
+    printf 'Missing preview: %s\nFetch the test branch first.\n' "$SOURCE/shell.qml" >&2
     exit 1
 }
 [[ -n "${WAYLAND_DISPLAY:-}" ]] || {
-    echo 'This must run from the active Wayland desktop session.' >&2
+    echo "Run from the active Hyprland Wayland session." >&2
     exit 1
 }
 if command -v quickshell >/dev/null 2>&1; then
@@ -19,14 +19,38 @@ if command -v quickshell >/dev/null 2>&1; then
 elif command -v qs >/dev/null 2>&1; then
     QS="$(command -v qs)"
 else
-    echo 'Quickshell executable not found.' >&2
+    echo "Quickshell not found (qs/quickshell)." >&2
+    exit 1
+fi
+if ! command -v qsb >/dev/null 2>&1; then
+    echo "Qt Shader Baker 'qsb' not found. On Arch install qt6-shadertools." >&2
+    echo "No changes were made." >&2
     exit 1
 fi
 
-echo '=== STILLWATER NATIVE VISUAL TEST ==='
-echo 'Output: DP-5 only'
-echo 'Interaction: simulated controls, no OS actions'
-echo 'Blur/refraction: not enabled (compositor follow-up required)'
-echo 'Session: foreground process; press Ctrl+C or click X to close'
-echo 'No services, scripts, live configs or system hooks will be modified.'
-exec "$QS" -p "$SHELL_QML"
+RUNTIME="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+[[ -d "$RUNTIME" ]] || { echo "No private runtime directory"; exit 1; }
+SCRATCH="$(mktemp -d "$RUNTIME/stillwater-optics.XXXXXX")"
+cleanup() {
+    [[ -n "${SCRATCH:-}" && -d "$SCRATCH" ]] && rm -rf -- "$SCRATCH"
+}
+trap cleanup EXIT
+
+# All compiled artifacts remain in this disposable runtime directory.
+cp -a -- "$SOURCE/." "$SCRATCH/"
+for shader in refract chromeedge; do
+    [[ -f "$SCRATCH/shaders/$shader.frag" ]] || {
+        echo "Missing source shader: $shader"; exit 1;
+    }
+    qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
+        -o "$SCRATCH/shaders/$shader.frag.qsb" \
+        "$SCRATCH/shaders/$shader.frag"
+done
+
+echo "=== STILLWATER NATIVE OPTICS PREVIEW ==="
+echo "DP-5 only; no automatic startup or OS controls."
+echo "Prismatic edge shader: native QtQuick."
+echo "Live screencopy refraction: OFF by default. Click OPTICS ON while in LIVE."
+echo "Only local GPU textures; captures are not stored or transmitted."
+echo "Close with X or Ctrl+C. Tested components of live desktop remain unchanged."
+"$QS" --no-duplicate -p "$SCRATCH/shell.qml"
