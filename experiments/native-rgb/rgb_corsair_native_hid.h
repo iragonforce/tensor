@@ -54,4 +54,14 @@ void tensor_corsair_close(int fd);
 /* Read-only device discovery: prints matching /dev/hidrawN and HID name. */
 int tensor_corsair_list_devices(void);
 
+/* Drop-in sink for rgb_native_scheduler's output callbacks. The caller must
+ * first establish exclusive HID ownership and verified cooling safety. */
+typedef struct {
+    int fd;
+    tensor_corsair_model model;
+    int timeout_ms;
+} tensor_corsair_live_sink;
+int tensor_corsair_rgb_sink(void *context, const rgb_pixel *pixels,
+                             size_t count, uint64_t elapsed_ns);
+
 #endif
