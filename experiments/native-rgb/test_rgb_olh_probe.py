@@ -63,7 +63,7 @@ class OLHProbeTest(unittest.TestCase):
             "serial-cc": {"GetDevice": {
                 "product": "iCUE COMMANDER Core",
                 "DeviceProfile": {"OpenRGBIntegration": False},
-                "RgbDevices": {"5": {"LedChannels": 12,
+                "rgbDevices": {"5": {"LedChannels": 12,
                                      "description": "LED fan"}},
             }},
         }}
@@ -71,10 +71,12 @@ class OLHProbeTest(unittest.TestCase):
         self.assertEqual(len(devices), 2)
         self.assertEqual(devices[1]["name"], "iCUE LINK System Hub")
         self.assertEqual(devices[1]["channels"][0]["leds"], 8)
+        self.assertEqual(devices[1]["channels"][0]["source"], "devices")
         self.assertEqual(devices[1]["channels"][2]["description"], "AIO")
         self.assertTrue(devices[1]["channels"][2]["has_speed"])
         self.assertFalse(devices[1]["openrgb_integration"])
         self.assertEqual(devices[0]["channels"][0]["leds"], 12)
+        self.assertEqual(devices[0]["channels"][0]["source"], "rgbDevices")
 
     def test_refuses_missing_inventory(self):
         with self.assertRaises(ValueError):
@@ -91,7 +93,63 @@ class OLHProbeTest(unittest.TestCase):
             },
         }}}}
         channels = module.describe_devices(data)[0]["channels"]
-        self.assertEqual([ch["leds"] for ch in channels], [0, 0, 0])
+        self.assertEqual([ch["leds"] for ch in channels], [None, None, None])
+
+
+    def test_rest_led_channels_omitted_not_zero(self):
+        data = {"devices": {"hub": {"GetDevice": {
+            "product": "iCUE LINK System Hub",
+            "devices": {
+                "1": {"HasSpeed": True, "description": "Fan"},
+            },
+        }}}}
+        result = module.describe_devices(data)[0]
+        self.assertIsNone(result["channels"][0]["leds"])
+
+    def test_sdk_bridge_zones_are_source_of_actual_led_counts(self):
+        class FakeZone:
+            def __init__(self, name, count):
+                self.name = name
+                self.leds = [object()] * count
+        class FakeMetadata:
+            serial = "serial12345678"
+        class FakeMode:
+            name = "Direct"
+        class FakeDevice:
+            def __init__(self, name, zones):
+                self.name = name
+                self.zones = zones
+                self.colors = [0] * sum(len(z.leds) for z in zones)
+                self.modes = [FakeMode()]
+                self.active_mode = 0
+                self.metadata = FakeMetadata()
+        class FakeClient:
+            instances = []
+            def __init__(self, host, port, name):
+                assert host == "127.0.0.1" and port == 6743
+                self.devices = [
+                    FakeDevice("iCUE LINK System Hub",
+                               [FakeZone("RX1", 8), FakeZone("RX2", 8),
+                                FakeZone("RX3", 8), FakeZone("RX4", 8)]),
+                    FakeDevice("iCUE COMMANDER Core",
+                               [FakeZone("LED port", 12)])]
+                FakeClient.instances.append(self)
+            def disconnect(self):
+                self.closed = True
+        result = module.bridge_inventory(6743, FakeClient)
+        self.assertEqual([x["leds"] for x in result], [32, 12])
+        self.assertEqual(result[0]["serial_suffix"], "12345678")
+        self.assertEqual(result[0]["zones"][0]["leds"], 8)
+        self.assertTrue(FakeClient.instances[0].closed)
+
+    def test_sdk_bridge_rejects_unexpected_controller(self):
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                self.devices = []
+            def disconnect(self):
+                self.closed = True
+        with self.assertRaises(ValueError):
+            module.bridge_inventory(6743, FakeClient)
 
     def test_target_version_and_count_are_read_only(self):
         fake = FakeConnection()

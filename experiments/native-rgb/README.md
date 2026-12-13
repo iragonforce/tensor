@@ -470,3 +470,15 @@ A later RGB-only fan streaming backend must:
 The normal \`rgb-default\` command currently loads the default hub
 profile and **disables** its OpenRGB integration; it should remain
 the restoration path, not be replaced with an unverified fan sender.
+
+### Stage 12 live result and correction (December 13)
+
+The initial read-only probe found the **port 6743 OpenLinkHub OpenRGB target active**, protocol v4, with two controllers, despite `/etc/OpenLinkHub/config.json` being unreadable. Both hub profiles currently report `OpenRGBIntegration: False`. The REST channel listing returned `0` LEDs because the source code **deliberately excludes LedChannels from JSON** (`json:"-"`). That zero was not a verified lighting count. COMMANDER's RGB-only list is `rgbDevices` (lowercase r), not `RgbDevices`.
+
+The corrected probe prints `REST LEDs: NOT EXPOSED (not zero)` and now also uses the read-only OpenRGB SDK controller inventory on **port 6743** to report actual zone names, LED counts and total RGB LEDs. This does not enable fan RGB integration, write an LED frame, or modify fan and pump speed. Run with the same existing venv that is used by Tensor's preflight:
+
+```sh
+~/.local/share/tensor-control/venv/bin/python experiments/native-rgb/rgb_olh_probe.py
+```
+
+**Next gate:** confirm the live two-controller SDK RGB topology, then design a scoped temporary OpenRGBIntegration RGB-only ownership toggle with an automatic restore of the user's saved hub profiles. Do not enable it blindly because the current flag is false; OpenLinkHub must keep controlling Corsair cooling.

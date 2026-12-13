@@ -272,3 +272,7 @@ or send any fan packets until observed inventory and recovery plan
 have been reviewed. The intended design is a parallel C socket to
 OpenLinkHub while OpenLinkHub remains the exclusive owner of
 USB endpoints and AIO pump/fan cooling.
+
+## Live fan bridge audit correction
+
+The user's port 6743 target server responds as OpenRGB protocol v4 with exactly two controllers, though the per-hub `OpenRGBIntegration` flag is false. This means merely sending colour frames to port 6743 is **not sufficient** to update physical fans. Upstream drivers' `writeColorEx` returns without writing if the integration flag is false. The probe previously misread hidden REST `LedChannels` as zero; the SDK controller/zone inventory is the correct read-only source. The corrected probe also recognizes lower-case `rgbDevices` for Commander Core and reports unknown REST counts accurately.

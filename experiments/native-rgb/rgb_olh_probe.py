@@ -38,23 +38,29 @@ def describe_devices(data: dict) -> list[dict]:
             profile = {}
         channels: list[dict] = []
         seen = set()
-        for group in ("devices", "RgbDevices"):
+        # OpenLinkHub marshals its RGB-only Commander channels as
+        # "rgbDevices"; the previous probe incorrectly checked "RgbDevices".
+        for group in ("devices", "rgbDevices"):
             items = info.get(group)
             if not isinstance(items, dict):
                 continue
             for channel_id, channel in sorted(items.items()):
-                if channel_id in seen or not isinstance(channel, dict):
+                if (group, channel_id) in seen or not isinstance(channel, dict):
                     continue
-                seen.add(channel_id)
-                leds = channel.get("LedChannels", 0)
-                if type(leds) is not int or leds < 0 or leds > 4096:
-                    leds = 0
-                if leds or channel.get("HasSpeed"):
+                seen.add((group, channel_id))
+                # OpenLinkHub explicitly tags LedChannels as json:"-".
+                # REST lacks actual LED counts. None means UNKNOWN, not zero.
+                leds = channel.get("LedChannels")
+                if type(leds) is not int or not (0 <= leds <= 4096):
+                    leds = None
+                if group == "rgbDevices" or leds or channel.get("HasSpeed"):
                     channels.append({
+                        "source": group,
                         "channel": channel_id,
                         "leds": leds,
                         "has_speed": bool(channel.get("HasSpeed")),
                         "description": str(channel.get("description", ""))[:60],
+                        "name": str(channel.get("name", ""))[:60],
                     })
         report.append({
             "name": name,
@@ -126,6 +132,54 @@ def bridge_probe(port: int) -> dict:
         return {"reachable": False, "reason": type(exc).__name__}
 
 
+
+def bridge_inventory(port: int, client_class=None) -> list[dict]:
+    """Read-only SDK metadata: count LEDs and zones from the bridge itself.
+
+    OpenLinkHub's JSON device endpoint cannot reveal LedChannels:
+    both LINK and Commander drivers declare that field json:"-".
+    The OpenRGB SDK controller topology includes actual RGB zone sizes.
+    """
+    if type(port) is not int or not 1024 <= port <= 65535 or port == 6742:
+        raise ValueError("invalid bridge port")
+    if client_class is None:
+        from openrgb import OpenRGBClient
+        client_class = OpenRGBClient
+    client = client_class("127.0.0.1", port,
+                          name="Tensor fan RGB read-only topology")
+    try:
+        result = []
+        for device in client.devices:
+            name = str(device.name)
+            if name not in ("iCUE LINK System Hub", "iCUE COMMANDER Core"):
+                raise ValueError("unexpected Corsair bridge controller name")
+            led_count = len(device.colors)
+            zones = []
+            total_zone_leds = 0
+            for zone in device.zones:
+                n = len(zone.leds)
+                if n < 0 or n > 2048:
+                    raise ValueError("impossible RGB zone size")
+                total_zone_leds += n
+                zones.append({"name": str(zone.name)[:100], "leds": n})
+            if total_zone_leds != led_count or led_count > 2048:
+                raise ValueError("SDK LED/zone counts disagree")
+            mode = (str(device.modes[device.active_mode].name)
+                    if device.modes else "none")
+            serial = str(getattr(device.metadata, "serial", ""))
+            result.append({
+                "name": name, "serial_suffix": serial[-8:],
+                "leds": led_count, "zones": zones,
+                "mode": mode,
+            })
+        if sorted(d["name"] for d in result) != sorted([
+                "iCUE LINK System Hub", "iCUE COMMANDER Core"]):
+            raise ValueError("bridge expected exactly two unique hubs")
+        return result
+    finally:
+        client.disconnect()
+
+
 def service_status() -> str:
     try:
         r = subprocess.run(["systemctl", "is-active", "openlinkhub.service"],
@@ -153,15 +207,31 @@ def main() -> int:
               "RGBCluster:", device["rgb_cluster"])
         print("  saved profiles:", ", ".join(device["user_profiles"]))
         for ch in device["channels"]:
-            print("  channel:", ch["channel"], "LEDs:", ch["leds"],
+            print("  source:", ch["source"], "channel:", ch["channel"],
+                  "REST LEDs:", ch["leds"] if ch["leds"] is not None else
+                  "NOT EXPOSED (not zero)",
                   "fan/pump speed capable:", ch["has_speed"],
-                  "description:", ch["description"])
+                  "name:", ch["name"], "description:", ch["description"])
     config = get_configuration()
     print("OpenLinkHub config:", json.dumps(config, sort_keys=True))
     port = config.get("port", 6743)
     try:
-        print("OpenLinkHub OpenRGB target:",
-              json.dumps(bridge_probe(port), sort_keys=True))
+        target = bridge_probe(port)
+        print("OpenLinkHub OpenRGB target:", json.dumps(target, sort_keys=True))
+        if target.get("reachable") and target.get("controllers") == 2:
+            try:
+                bridge = bridge_inventory(port)
+                for item in bridge:
+                    print("SDK HUB:", item["name"],
+                          "serial suffix:", item["serial_suffix"],
+                          "total RGB LEDs:", item["leds"],
+                          "mode:", item["mode"])
+                    for zone in item["zones"]:
+                        print("  RGB zone:", zone["name"], "LEDs:", zone["leds"])
+            except (OSError, ValueError, RuntimeError, ImportError,
+                    IndexError, AttributeError, TypeError) as exc:
+                print("SDK RGB topology unavailable:", type(exc).__name__,
+                      str(exc)[:160])
     except ValueError as exc:
         print("OpenLinkHub target probe blocked:", str(exc))
     print("NO CHANGES: no RGB profiles, fan speeds, pump controls, or services altered.")
