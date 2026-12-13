@@ -48,6 +48,10 @@ if ! systemctl is-active --quiet openlinkhub.service; then
   echo 'BLOCKED: cooling service unexpectedly inactive' >&2
   exit 2
 fi
+if command -v pgrep >/dev/null && pgrep -x openrgb >/dev/null; then
+  echo 'BLOCKED: another OpenRGB process still exists; refusing concurrent I2C' >&2
+  exit 2
+fi
 echo 'Reading GPU ENE firmware identity with /dev/i2c-11 ...'
 "$here/build/rgb-native-gpu" --identify
 echo 'Running a 5-second DIRECT GPU colour morph ...'
