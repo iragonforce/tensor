@@ -120,11 +120,10 @@ int tensor_rgb_scheduler_run(tensor_rgb_scheduler *s)
     }
     return 0;
 }
-typedef struct { const rgb_layout *layout; const rgb_scene *scene; } SceneShim;
 int tensor_rgb_scene_provider(void *context, uint64_t elapsed_ns,
                               rgb_pixel *pixels, size_t count)
 {
-    const SceneShim *shim=context;
+    const tensor_rgb_scene_ctx *shim=context;
     if (!shim || !shim->layout || !shim->scene) return -1;
     return rgb_render(shim->layout,shim->scene,elapsed_ns,pixels,count);
 }
