@@ -107,13 +107,21 @@ int tensor_rgb_scheduler_run(tensor_rgb_scheduler *s)
         ++s->frames_rendered;
         for (size_t i=0;i<s->output_count;++i) {
             tensor_rgb_output *o=&s->output[i];
-            if (o->has_last && now-o->last_submit_ns < o->min_period_ns) {
+            /* Rate-limit against the scheduler's ideal frame timeline,
+             * not successive wake-up timestamps. Otherwise ±1 ms clock
+             * jitter converts a 20 FPS sink on a 20 FPS scheduler into
+             * ~12 FPS even when the bus is fully available.
+             * This is scheduled pacing, NOT a physical USB/SMBus FPS
+             * measurement; late frames are still dropped above. */
+            uint64_t scheduled_rel=frame*UINT64_C(1000000000)/s->fps;
+            if (o->has_last &&
+                scheduled_rel-o->last_submit_ns < o->min_period_ns) {
                 ++o->rate_skipped;
                 continue;
             }
             if (o->write(o->context,all+o->offset,o->count,now-start))
                 return -1;
-            o->last_submit_ns=now;
+            o->last_submit_ns=scheduled_rel;
             o->has_last=1;
             ++o->sent;
         }
