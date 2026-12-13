@@ -24,8 +24,7 @@ if [[ ! -c /dev/i2c-8 || ! -r /dev/i2c-8 || ! -w /dev/i2c-8 ]]; then
   exit 2
 fi
 
-lockdir="$XDG_RUNTIME_DIR"
-if [[ -z "$lockdir" ]]; then lockdir="/run/user/$UID"; fi
+lockdir="/run/user/$UID"
 exec 9>"$lockdir/tensor-native-rgb-handoff.lock"
 if ! flock -n 9; then
   echo 'BLOCKED: another native RGB owner already holds the handoff lock' >&2
