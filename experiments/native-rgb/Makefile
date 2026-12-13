@@ -4,7 +4,7 @@ LDLIBS ?= -lm
 BIN_DIR ?= build
 
 .PHONY: all check clean
-all: $(BIN_DIR)/rgb-sim $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/rgb-manual $(BIN_DIR)/rgb-stream $(BIN_DIR)/rgb-unified
+all: $(BIN_DIR)/rgb-sim $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/rgb-manual $(BIN_DIR)/rgb-stream $(BIN_DIR)/rgb-unified $(BIN_DIR)/rgb-native-gpu
 
 $(BIN_DIR):
 	mkdir -p $@
@@ -47,7 +47,10 @@ $(BIN_DIR)/rgb-unified: rgb_unified.c rgb_manual.c rgb_engine.c rgb_engine.h | $
 $(BIN_DIR)/test-rgb-unified: test_rgb_unified.c rgb_unified.c rgb_manual.c rgb_engine.c rgb_engine.h | $(BIN_DIR)
 	$(CC) $(CFLAGS) -o $@ test_rgb_unified.c rgb_engine.c $(LDLIBS)
 
-check: $(BIN_DIR)/test-rgb-unified $(BIN_DIR)/rgb-unified $(BIN_DIR)/test-rgb-stream $(BIN_DIR)/rgb-stream $(BIN_DIR)/test-rgb-manual $(BIN_DIR)/rgb-manual $(BIN_DIR)/test-rgb-engine $(BIN_DIR)/rgb-sim $(BIN_DIR)/test-ddr5-packet $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/test-ddr5-transport $(BIN_DIR)/rgb_ddr5_linux_enabled.o
+$(BIN_DIR)/rgb-native-gpu: rgb_native_gpu_cli.c rgb_native_gpu.c rgb_native_gpu.h rgb_native_scheduler.c rgb_native_scheduler.h rgb_engine.c rgb_engine.h | $(BIN_DIR)
+	$(CC) $(CFLAGS) -o $@ rgb_native_gpu_cli.c rgb_native_gpu.c rgb_native_scheduler.c rgb_engine.c $(LDLIBS)
+
+check: $(BIN_DIR)/rgb-native-gpu $(BIN_DIR)/test-rgb-unified $(BIN_DIR)/rgb-unified $(BIN_DIR)/test-rgb-stream $(BIN_DIR)/rgb-stream $(BIN_DIR)/test-rgb-manual $(BIN_DIR)/rgb-manual $(BIN_DIR)/test-rgb-engine $(BIN_DIR)/rgb-sim $(BIN_DIR)/test-ddr5-packet $(BIN_DIR)/rgb-ddr5-dryrun $(BIN_DIR)/test-ddr5-transport $(BIN_DIR)/rgb_ddr5_linux_enabled.o
 	python3 -m py_compile rgb_live_trial.py
 	python3 -m unittest discover -s . -p 'test_rgb_*.py' -v
 	./$(BIN_DIR)/test-rgb-unified

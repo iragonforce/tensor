@@ -412,3 +412,79 @@ power loss/reboot. Do not claim exact active-profile file restoration
 or verified physical FPS. After successful initial visual validation,
 add boot-time reconciliation and replace mutable default-profile
 toggling with a dedicated scratch-profile workflow if required.
+
+## Stage 19 — the real target: self-owned RGB scheduler and physical drivers
+
+**Architectural correction (13 December 2026):** OpenRGB (port
+6742) and OpenLinkHub (port 6743) SDK-frame forwarding is not the
+desired end state. Previous 146-LED tests were *software-colour
+generation backed by those existing hardware drivers*. Do not
+mistake that for native control. The user wants to remove both
+applications as RGB dependencies and eventually eliminate them
+entirely. Do not implement desktop-colour or video-derived inputs:
+those were only illustrations of possible input sources.
+
+Now implemented, independently of both daemon APIs:
+
+- \`rgb_native_scheduler.{h,c}\`: one 146-LED monotonic C clock,
+  source-callback abstraction, up to 16 sink drivers with non-overlapping
+  LED intervals, bounded per-device FPS, frame skipping on overload.
+  Existing \`rgb_engine.c\` supplies a deterministic morph scene.
+  A future provider could be anything, without changing the driver
+  or scheduler. **No screen/video capture has been added.**
+- \`rgb_native_gpu.{h,c}\`: direct Linux \`/dev/i2c-11\` SMBus
+  backend for the ASUS TUF RTX 5070 at \`0x67\`. It reads the ENE
+  controller name \`0x1000\` and four-LED config \`0x1C03\`,
+  recognises only known v2 ENE GPU firmware versions, enters
+  direct mode via \`0x8020\`, writes RGB to \`0x8100+3*n\`
+  as R-B-G, and restores the previous direct flag (and original
+  colours if already direct) on normal completion. All operations
+  are kernel i2c-dev ioctls, not OpenRGB SDK packets. No
+  SAVE-TO-FLASH opcode.
+- \`rgb_native_gpu_cli.c\`: five-second bounded direct GPU
+  demo at 20 FPS / 60% brightness with \`--identify\` and \`--run\`.
+  \`--run\` requires \`TENSOR_GPU_RGB_EXCLUSIVE=YES\`, a nonroot
+  caller, and a stopped OpenRGB SDK server. It refuses unknown
+  ENE versions or unexpected LED counts.
+
+Build only:
+\`\`\`sh
+make -C experiments/native-rgb build/rgb-native-gpu
+\`\`\`
+
+For an explicit one-device, direct-hardware experiment **without
+OpenRGB/OpenLinkHub doing the RGB writes**, OpenRGB must be
+temporarily stopped (it currently owns the GPU SMBus) and brought
+back afterward. OpenLinkHub must remain running because it still
+controls 11 fan/pump speed channels. Do not permanently disable
+either cooling service or persistence in this phase.
+
+\`\`\`sh
+cd ~/tensor-rgb-test
+git pull --ff-only
+make -C experiments/native-rgb build/rgb-native-gpu
+(
+  set -e
+  trap 'systemctl --user start openrgb.service tensor-rgb-persistence.service' EXIT
+  systemctl --user stop tensor-rgb-persistence.service openrgb.service
+  ./experiments/native-rgb/build/rgb-native-gpu --identify
+  TENSOR_GPU_RGB_EXCLUSIVE=YES ./experiments/native-rgb/build/rgb-native-gpu --run
+)
+\`\`\`
+
+Note that \`--identify\` selects ENE read registers through SMBus
+pointer writes; it has no LED colour writes. This is the first
+private direct protocol implementation, but physical success still
+requires the user to run it and verify the GPU lights. Until the
+other device drivers are complete the old daemons should remain
+available for rollback. **The goal is a new native device layer,
+not more REST/SDK hooks or additional mock-only test stages.**
+
+Next direct backends: (1) complete the Corsair DDR5 \`/dev/i2c-8\`
+RGB driver from the existing encoded SMBus packet and guarded backend;
+(2) ASUS motherboard/ARGB via its USB HID controller;
+(3) LINK and Commander Core via independently owned USB HID
+interfaces, preserving all 11 fan/AIO pump cooling controls. Once
+lighting and cooling ownership can be transferred safely, OpenRGB and
+OpenLinkHub services can be retired. A simple frame-provider API
+should remain decoupled from the scheduler and all hardware sinks.
