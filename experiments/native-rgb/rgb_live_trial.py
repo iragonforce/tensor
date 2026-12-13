@@ -86,8 +86,10 @@ def hub_state(session: dict, nodes: dict) -> dict:
         name = info.get("product")
         if name not in expected:
             continue
-        if name in result or key != expected[name]["device_id"] or \
-           info.get("serial", "").endswith(expected[name]["suffix"]) is not True:
+        serial = info.get("serial")
+        if (name in result or key != expected[name]["device_id"] or
+                not isinstance(serial, str) or
+                not serial.endswith(expected[name]["suffix"])):
             raise LiveError("hub identity changed or duplicated: " + str(name))
         profile = info.get("DeviceProfile")
         if not isinstance(profile, dict):
@@ -154,12 +156,14 @@ def watchdog(folder: Path) -> int:
     while time.time() < session["deadline"]:
         if (folder / "complete").exists():
             if restore(session, retry=True):
+                (folder / "armed").unlink(missing_ok=True)
                 return 0
             return 1
         if process_identity(pid) != (pid, ticks):
             break
         time.sleep(0.15)
     if restore(session, retry=True):
+        (folder / "armed").unlink(missing_ok=True)
         atomic_file(folder / "recovered", b"OK")
         print("RGB WATCHDOG: integration disabled and cooling profiles unchanged",
               flush=True)
@@ -235,13 +239,18 @@ def run(snapshot: Path) -> int:
         raise LiveError("watchdog did not arm: refusing to enable Corsair LEDs")
     if (folder / "armed").read_bytes() != TOKEN:
         raise LiveError("watchdog capability invalid")
+    unit_state = subprocess.run(
+        ["systemctl", "--user", "is-active", name + ".service"],
+        capture_output=True, text=True, check=False, timeout=4)
+    if unit_state.stdout.strip() != "active":
+        raise LiveError("independent watchdog is not active")
     changed = False
     try:
         # Unlike the old mock, this is an actual live, limited REST
         # toggle. It only changes RGB ownership, never pump/fan speeds.
         for hub in baseline.HUBS:
-            integration(session, hub, True)
             changed = True
+            integration(session, hub, True)
             current = hub_state(session, inventory())
             if current[hub] is not True:
                 raise LiveError("RGB integration failed to activate")
@@ -251,6 +260,7 @@ def run(snapshot: Path) -> int:
             timeout=8, check=False)
         return result.returncode
     finally:
+        (folder / "armed").unlink(missing_ok=True)
         if changed:
             if restore(session, retry=False):
                 print("RESTORED: both Corsair RGB integrations disabled; "
