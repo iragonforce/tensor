@@ -208,3 +208,23 @@ CI validates the test harness without executing systemd. Passing on-host
 tests will validate mock supervision by the user's actual systemd manager
 but does not authorize a native RGB writer or demonstrate recovery of
 real OpenRGB modes, persistence snapshots, or standby state.
+
+## Fast manual C client via existing OpenRGB service
+
+\`experiments/native-rgb/rgb_manual.c\` sends documented protocol-v5
+OpenRGB SDK requests through localhost. It reads/validates controller
+names, locations and LED counts before translating friendly role names
+(\`ram-a\`, \`ram-b\`, \`gpu\`, \`board\`) to current SDK device indices.
+Single LED (1052) and full-frame (1050) requests are preceded by
+SetCustomMode (1100), which is an *intentional lighting effect change*
+when explicitly requested by the user. It locks the same standby and
+RGB coordination files, in the same order as the existing integration.
+No HID, SMBus or device reads/writes are performed by this CLI; OpenRGB
+retains driver ownership. \`list\` is the read-only first validation step.
+
+**Scope:** 37 LEDs on four native OpenRGB controllers. The Corsair LINK
+System Hub and Commander Core RGB channels remain with OpenLinkHub.
+Avoid describing this as all 69 LEDs or as a native physical transport.
+Initial SDK payload-format assumptions need an actual read-only list
+probe before any manual changes. Frame throughput must be measured
+on hardware rather than inferred from CPU simulation.

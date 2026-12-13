@@ -306,3 +306,55 @@ hardware exclusivity.
 
 The trial is opt-in. Its CI regression tests only inspect constructed
 commands/fixtures with mocks and never call real systemd.
+
+## Fast MANUAL control — initial native C OpenRGB client
+
+\`rgb_manual.c\` is a small C11 client to the **existing OpenRGB SDK
+server on 127.0.0.1:6742**. It never touches raw \`/dev/i2c-*\`,
+\`/dev/hidraw*\`, firmware, cooling, or OpenLinkHub. Existing OpenRGB
+remains the sole physical writer. The CLI requests protocol 5, enumerates
+the server inventory on each invocation, and refuses to write unless
+exactly these four controllers match their verified identity and LED
+counts (10 + 10 + 4 + 13). It does NOT require manually supplied device
+indices and does not bypass the existing visual-standby and RGB locks.
+
+Build:
+
+\`\`\`sh
+make -C experiments/native-rgb rgb-manual
+\`\`\`
+
+Or simply \`make -C experiments/native-rgb\` (the binary is
+\`experiments/native-rgb/build/rgb-manual\`). From that directory:
+
+\`\`\`sh
+./build/rgb-manual list
+./build/rgb-manual set ram-a FF0000
+./build/rgb-manual set ram-b 00FF00
+./build/rgb-manual set gpu 0080FF
+./build/rgb-manual set board FFFFFF
+./build/rgb-manual set native-all 8000FF
+./build/rgb-manual led ram-a 0 FF9900
+rgb-default  # restores saved Default RGB profile
+\`\`\`
+
+\`list\` is read-only. \`set\` and \`led\` are **real OpenRGB SDK RGB
+operations** when executed on Tensor: first ask OpenRGB to enter its
+custom/manual mode, then submit full-frame or single-LED colours.
+This changes the current lighting effect (for example, from Rain);
+invoke only if you want that. OpenRGB, RGB persistence and
+visual-standby remain running, but may reset the manual setting when
+normal profiles are restored. \`native-all\` means **the four OpenRGB
+controllers only**; it intentionally excludes the 32 Corsair LINK
+fan LEDs and unknown Commander Core LEDs still owned by OpenLinkHub.
+Use the OLH dashboard/API separately for now. Neither owner is
+replaced or stopped.
+
+The C client measures time spent **submitting** colour packets via the
+OpenRGB SDK socket, not physical LED frame completion. Hardware
+frequency and maximum stable streaming rates are not measured yet.
+The CLI is a single-shot control path; a persistent, rate-capped C
+renderer/transport for synchronized animations is a separate stage.
+Use \`list\` first and share the output before performing initial
+live colour changes; the write path must not be used until the actual
+OpenRGB SDK inventory parses correctly on Tensor.
