@@ -30,7 +30,7 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("target.visible && target.opacity > 0.01", src)
         self.assertIn("captureSource: root.captureAllowed ? root.screen : null", src)
         self.assertIn("live: root.captureAllowed && root.captureEnabled", src)
-        self.assertIn("capture.captureFrame()", src)
+        self.assertNotIn("capture.captureFrame();", src)
         self.assertIn("onHasContentChanged:", src)
         self.assertIn("console.info(\"tensor.glass:\"", src)
         self.assertIn("property real rimOnly: 1", src)
@@ -75,6 +75,14 @@ class GlassPreviewTests(unittest.TestCase):
         }
         for filename, value in expected.items():
             self.assertIn(value, (ROOT / "components" / filename).read_text())
+
+    def test_missing_battery_theme_icon_uses_bundled_fallback(self):
+        tray = (ROOT / "components/TrayIndicator.qml").read_text()
+        self.assertIn("image:", tray)
+        self.assertIn("battery-100", tray)
+        self.assertIn("../assets/battery-100.svg", tray)
+        svg = ROOT / "assets/battery-100.svg"
+        self.assertIn("<svg", svg.read_text())
 
     def test_system_tray_is_visible_when_sni_items_exist(self):
         tray = (ROOT / "components/TrayIndicator.qml").read_text()

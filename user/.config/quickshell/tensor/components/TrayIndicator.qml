@@ -48,7 +48,13 @@ Rectangle {
                     anchors.centerIn: parent
                     width: 20
                     height: 20
-                    source: iconSlot.modelData.icon
+                    // Battery SNI requests battery-100, absent from the active
+                    // Qt icon theme; preserve all other genuine app icons.
+                    source: {
+                        const uri = String(iconSlot.modelData.icon || "");
+                        return /^image:\/\/icon\/battery-100(?:[?#]|$)/.test(uri)
+                            ? Qt.resolvedUrl("../assets/battery-100.svg") : uri;
+                    }
                     sourceSize.width: 32
                     sourceSize.height: 32
                     fillMode: Image.PreserveAspectFit

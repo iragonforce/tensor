@@ -57,21 +57,8 @@ Item {
         captureSource: root.captureAllowed ? root.screen : null
         live: root.captureAllowed && root.captureEnabled
 
-        onCaptureSourceChanged: {
-            if (captureSource && !live) {
-                Qt.callLater(() => {
-                    if (capture.captureSource && !capture.live)
-                        capture.captureFrame();
-                });
-            }
-        }
-        onLiveChanged: {
-            if (captureSource && !live && !hasContent)
-                Qt.callLater(() => {
-                    if (capture.captureSource && !capture.live)
-                        capture.captureFrame();
-                });
-        }
+        // Quickshell automatically acquires the first frame when captureSource
+        // becomes valid; calling captureFrame() here races initialization.
         onHasContentChanged: {
             if (hasContent)
                 console.info("tensor.glass:", root.surfaceName,

@@ -67,3 +67,15 @@ Next deployment must use pinned Git blob staging, run workspace app, icon normal
 ## V4: compact embedded right-hand readouts (2026-12-13)
 
 After the reactive tray model was fixed, the user's screenshot showed the lower Quickshell preview was wider and its status modules had excessive gaps compared with Waybar above. The cause is legacy `implicitWidth` padding retained inside eight components despite `glassEmbedded: true`; the right-side Row also added 3px between each. Set the embedded padding to 8px (tray), 14px (Bluetooth/audio/SSD/system/GPU), 10px (network), 18px (clock), while retaining the original widths outside the unified capsule. Reduce internal row spacing 3px -> 2px. Do not modify indicator values, tray icons or click actions, popovers, GPU/CPU/RAM services, or standby. On-host screenshot acceptance is pending.
+
+## Git-only warning remediation (2026-12-13)
+
+The user requested **no downloadable installer files**. Keep deployment helpers in Git and execute them from a temporary exact-commit checkout under `mktemp -d`; shell `trap` removes the checkout automatically. User runs the command explicitly; the public snapshot is never auto-deployed. The Git source and tests are the version history.
+
+**Wayland screencopy:** `Refraction.qml` had two `captureFrame()` calls before the recording context existed. Quickshell 0.3.2 automatically requests an initial frame on capture-source assignment; removing the eager calls should remove `Cannot capture frame, as no recording context is ready` without changing DPMS standby gating, hover-live capture or `hasContent`.
+
+**Icon:** a single `battery-100` icon request is missing from the active Qt icon theme; the tray now substitutes a bundled `assets/battery-100.svg` for the exact `image://icon/battery-100` reference, leaving every other icon unchanged. If the warning remains, identify a different icon consumer rather than silencing warnings.
+
+**Desktop-entry warning:** `[Desktop Entry]\\r` indicates a CRLF-terminated header, but the QML warning does not include the offending path. The added Git-tracked `scripts/diagnose-desktop-crlf.py` scans standard user/system application directories **read-only** and reports their ownership. No external .desktop files are changed until the exact source is confirmed; system/package-managed files must not be mass-edited.
+
+**Deploy helper:** `user/.config/quickshell/tensor/scripts/apply-warning-fixes.sh` executes from a temporary Git checkout, refuses unpinned/mismatched live sources, tests the worktree and installs only two QML files and the SVG. Waybar, GTK strip, system services, autostart and GPU lifecycles are untouched. This source-only update has **not** been installed or visually verified on the user's workstation.
