@@ -104,6 +104,7 @@ cd "$root"
 python3 shared/tests/test_tensor_quickshell_workspace_apps.py
 python3 shared/tests/test_tensor_quickshell_icon_normalizer.py
 python3 shared/tests/test_tensor_quickshell_liquid_glass.py
+python3 shared/tests/test_tensor_quickshell_production.py
 python3 shared/tests/test_tensor_quickshell_system.py
 python3 shared/tests/test_tensor_quickshell_network.py
 python3 shared/tests/test_quickshell_monitor_units.py
