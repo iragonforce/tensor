@@ -82,7 +82,7 @@ int main(void)
                                "I2C: PIIX4 (/dev/i2c-8), address 0x51", 10);
         assert(decode_device(frame, n, 5, &invalid) == 0);
         assert(role(&invalid) == -1); /* SPD address is never a target */
-        frame[n-1] = 255;
+        put32(frame, (uint32_t)(n + 1)); /* corrupted declared length */
         assert(decode_device(frame, n, 5, &invalid) != 0);
     }
     uint8_t rgb[3];
