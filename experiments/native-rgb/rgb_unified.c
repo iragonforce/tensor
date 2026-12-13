@@ -174,9 +174,116 @@ static int dry_run(unsigned int fps, unsigned int seconds, rgb_effect effect)
     return 0;
 }
 
+
+#ifndef RGB_UNIFIED_TEST
+#include <signal.h>
+
+static volatile sig_atomic_t rgb_unified_stop = 0;
+static void rgb_unified_signal(int ignored)
+{
+    (void)ignored;
+    rgb_unified_stop = 1;
+}
+
+/* The runner arms the separate REST watchdog BEFORE this capability
+ * file is written. This program never modifies the OLH service/profile. */
+static int check_armed(const char *path)
+{
+    struct stat info;
+    if (!path || stat(path, &info) || !S_ISREG(info.st_mode) ||
+        info.st_uid != getuid() || (info.st_mode & 0777) != 0600)
+        return -1;
+    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (fd < 0) return -1;
+    char data[32] = {0};
+    ssize_t n = read(fd, data, sizeof(data));
+    close(fd);
+    return n == 17 && memcmp(data, "RGB146-WATCHDOG-OK", 17) == 0 ? 0 : -1;
+}
+
+static int live_gradient(const char *armed)
+{
+    if (check_armed(armed)) {
+        fputs("BLOCKED: independent RGB watchdog not armed\n", stderr);
+        return 2;
+    }
+    Context ctx = {.fd=-1, .locked_standby=-1, .locked_rgb=-1};
+    int olh = -1, result = 1;
+    Device native[NATIVE_COUNT] = {{0}}, hubs[2] = {{0}};
+    if (acquire(&ctx) != 0 || (ctx.fd = connect_sdk()) < 0 ||
+        discover(ctx.fd, native) != 0 ||
+        (olh = connect_port(6743)) < 0 ||
+        inventory_hubs(olh, hubs) != 0) {
+        fputs("BLOCKED: locks, OpenRGB or verified 32/77-LED hubs missing\n",
+              stderr);
+        goto cleanup;
+    }
+    rgb_layout layout;
+    if (unified_layout(&layout)) goto cleanup;
+    rgb_scene scene = {
+        .effect = RGB_MORPH, .primary = {255, 0, 120},
+        .secondary = {0, 100, 255}, .brightness = 0.65,
+        .cycles_per_second = 0.12, .spatial_cycles = 0.0
+    };
+    rgb_pixel pixels[TOTAL_LEDS] = {{0}};
+    struct sigaction action = {.sa_handler = rgb_unified_signal};
+    sigemptyset(&action.sa_mask);
+    (void)sigaction(SIGINT, &action, NULL);
+    (void)sigaction(SIGTERM, &action, NULL);
+    /* Native OpenRGB modes require explicit Custom selection; the OLH
+     * bridge is already exposed as Direct and does not need mode writes. */
+    for (int i = 0; i < NATIVE_COUNT; ++i)
+        if (send_packet(ctx.fd, native[i].id, SDK_SET_CUSTOM, NULL, 0))
+            goto cleanup;
+    const int sockets[2] = {ctx.fd, olh};
+    struct timespec zero;
+    if (clock_gettime(CLOCK_MONOTONIC, &zero) != 0) goto cleanup;
+    const uint64_t start = (uint64_t)zero.tv_sec * UINT64_C(1000000000) +
+                           (uint64_t)zero.tv_nsec;
+    unsigned int frames = 0, dropped = 0;
+    for (unsigned int i = 0; i < 100 && !rgb_unified_stop; ++i) {
+        uint64_t due = start + (uint64_t)i * UINT64_C(50000000);
+        struct timespec request = {
+            .tv_sec = (time_t)(due / UINT64_C(1000000000)),
+            .tv_nsec = (long)(due % UINT64_C(1000000000))
+        };
+        int rc;
+        do {
+            rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &request, NULL);
+        } while (rc == EINTR && !rgb_unified_stop);
+        if (rgb_unified_stop || rc) break;
+        struct timespec now;
+        if (clock_gettime(CLOCK_MONOTONIC, &now)) break;
+        uint64_t elapsed = ((uint64_t)now.tv_sec * UINT64_C(1000000000) +
+                            (uint64_t)now.tv_nsec) - start;
+        if (elapsed > (uint64_t)(i + 1) * UINT64_C(50000000)) {
+            ++dropped;
+            continue;
+        }
+        if (rgb_render(&layout, &scene, elapsed, pixels, TOTAL_LEDS) ||
+            send_unified_frame(sockets, native, hubs, pixels)) {
+            fputs("FAILED: real RGB frame submission\n", stderr);
+            goto cleanup;
+        }
+        ++frames;
+    }
+    printf("LIVE 146 LEDs: %u gradient frames sent to six controllers; "
+           "late skipped=%u; target=20 FPS\n", frames, dropped);
+    puts("Physical LED refresh rate not inferred from socket sends.");
+    result = rgb_unified_stop ? 130 : (frames ? 0 : 1);
+cleanup:
+    if (olh >= 0) close(olh);
+    release(&ctx);
+    return result;
+}
+#endif
+
 #ifndef RGB_UNIFIED_TEST
 int main(int argc, char **argv)
 {
+    if (argc == 3 && !strcmp(argv[1], "--live-gradient")) {
+        return live_gradient(argv[2]);
+    }
     if (argc == 2 && !strcmp(argv[1], "--inventory")) {
         int fd = connect_port(6743);
         if (fd < 0) {
@@ -199,12 +306,12 @@ int main(int argc, char **argv)
     if (argc == 2 && !strcmp(argv[1], "--help")) {
         puts("rgb-unified --inventory   # read-only check of OpenLinkHub SDK :6743");
         puts("rgb-unified --dry-run     # 146 LED virtual morph; no service changes");
-        puts("No live mode is compiled: bridge ownership and crash rollback are pending");
+        puts("rgb-unified --live-gradient WATCHDOG_CAPABILITY (via rgb_live_trial.py only)");
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--dry-run"))
         return dry_run(30, 5, RGB_MORPH) == 0 ? 0 : 2;
-    fputs("BLOCKED: only --inventory, --dry-run, and --help are supported\n", stderr);
+    fputs("BLOCKED: use --inventory, --dry-run or supervised --live-gradient\n", stderr);
     return 2;
 }
 #endif
