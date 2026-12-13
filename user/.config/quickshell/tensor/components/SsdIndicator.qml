@@ -328,7 +328,7 @@ Rectangle {
                     (modelData.usedPercent == null ? "—" : modelData.usedPercent + "%")
                 color: "#EAF4FF"
                 font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 13
+                font.pixelSize: 12
                 font.bold: true
             }
         }
@@ -340,7 +340,7 @@ Rectangle {
             text: "—"
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 13
+            font.pixelSize: 12
             font.bold: true
         }
     }

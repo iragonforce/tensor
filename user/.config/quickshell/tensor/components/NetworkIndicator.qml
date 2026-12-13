@@ -279,7 +279,7 @@ Rectangle {
                     text: "↑"
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                 }
                 Text {
@@ -288,7 +288,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignRight
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                 }
                 Text {
@@ -297,7 +297,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignLeft
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                 }
             }
@@ -309,7 +309,7 @@ Rectangle {
                     text: "↓"
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                 }
                 Text {
@@ -318,7 +318,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignRight
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                 }
                 Text {
@@ -327,7 +327,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignLeft
                     color: "#EAF4FF"
                     font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.pixelSize: 10
                     font.bold: true
                 }
             }
