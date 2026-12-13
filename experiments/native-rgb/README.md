@@ -573,3 +573,40 @@ durable on-disk session journaling and independently restarted
 rollback that survives interruption at each profile operation, with
 the cooling daemon never stopped or replaced. Only afterward is a
 short, opt-in real RGB trial justified.
+
+## Stage 15 — disk-backed RGB profile crash recovery (MOCK-ONLY)
+
+\`rgb_olh_durable_mock.py\` prototypes a durable recovery state
+machine for exactly two Corsair RGB controllers, preserving **complete
+synthetic profile objects** (including fan/pump-speed maps), rather
+than merely a transient in-memory mode. It is **not** a live fan
+controller and has no REST, systemd, HID, I2C or OpenRGB calls.
+
+Features:
+
+- Private directory mode 0700, 0600 JSON and lock files, \`O_NOFOLLOW\`
+  readers; fsynced atomic journal, snapshot and test-state replacement.
+- Random session ID, Linux boot ID, original owner PID/start-time identity,
+  monotonic timeout and SHA-256 of the immutable original snapshot.
+- An exclusive flock protects phase transitions; every synthetic RGB
+  mutation has an intent checkpoint **before** updating host state.
+- A **separate process** runs \`--mock-watch DIRECTORY\`; if the owner
+  disappears or its lease expires, it restores the exact original
+  synthetic hub profiles to disk, then commits the CLOSED journal.
+- Replay after failure **between** restoring state and marking CLOSED
+  is idempotent, and late writer steps are refused after timeout.
+- Unit tests launch the owner, mutating step commands and recovery
+  watcher in different processes, kill/expire the owner after each
+  stage and verify full rollback. No fan or cooling commands exist.
+
+No live takeover, automatic persistent unit, actual profile cloning,
+or real REST profile restoration is implemented yet. The test
+harness runs under normal \`make -C experiments/native-rgb check\`.
+
+Next before any live test: verify concrete profile-creation semantics
+on the installed OpenLinkHub build and implement a **separate
+systemd-restarted RGB-only REST recovery adapter** with exact active
+profile identification and read-back of speed maps. A transient
+scratch-profile save that changes the original active profile's
+\`Path\` is NOT acceptable. The AIO pump and fans must remain under
+OpenLinkHub's existing speed control throughout.

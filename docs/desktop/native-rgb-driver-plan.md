@@ -326,3 +326,25 @@ be stopped by the streaming process, fault-injection across every
 actual REST transition, and a rechecked cooling baseline. The
 systemd-independent mock tests are *not* sufficient for live fan
 control; the 6743 writer remains disabled.
+
+## Stage 15 — durable disk-only owner/guardian handoff
+
+\`rgb_olh_durable_mock.py\` adds a filesystem-backed RGB-ownership mock
+using a private journal, atomic fsynced JSON files, a snapshot SHA-256,
+a Linux boot ID, owner process start-time identity, deadline, and a
+per-session flock. A recovery watcher is launched as a **separate
+process** from the mocked LED owner. Recovery uses the immutable
+original snapshot to replace the synthetic state and mark CLOSED.
+It is safe to retry after interruption between state restoration and
+the final journal checkpoint.
+
+No real APIs, systemd service changes or physical device operations
+are present. Tests cover owner crash after every synthetic RGB step,
+expiry with owner still alive, incomplete-operation intent, interrupted
+recovery, immutable snapshot corruption, and invalid cooling baseline.
+The new protection is necessary but not sufficient: the original
+OpenLinkHub RGB profile must be cloned without aliasing/mutating the
+active user profile, an external systemd recovery adapter must remain
+restarted independently of the animation client, and real speed
+settings must be rechecked on every handoff. Live fan writes remain
+BLOCKED. The nominal 146 LED layout is ready offline.
