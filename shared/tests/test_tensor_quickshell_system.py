@@ -78,6 +78,7 @@ class SystemWatcherTests(unittest.TestCase):
         self.assertEqual(result["swapUsedBytes"], 200000 * 1024)
         self.assertEqual(result["cachedBytes"], 120000 * 1024)
 
+    @patch.dict(system.os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": "session"})
     def test_gpu_skips_nvidia_on_display_standby(self):
         from types import SimpleNamespace
         with patch.object(system.subprocess, "run", return_value=SimpleNamespace(
@@ -87,6 +88,7 @@ class SystemWatcherTests(unittest.TestCase):
         self.assertEqual(run.call_count, 1)
         self.assertEqual(run.call_args.args[0][0], "hyprctl")
 
+    @patch.dict(system.os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": "session"})
     def test_gpu_samples_only_after_awake_display(self):
         from types import SimpleNamespace
         def answer(args, **kwargs):
@@ -100,6 +102,28 @@ class SystemWatcherTests(unittest.TestCase):
         self.assertEqual(result["temperatureC"], 54)
         self.assertEqual(result["utilizationPercent"], 28)
         self.assertEqual(result["totalMiB"], 12227)
+
+    @patch.dict(system.os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": ""})
+    def test_gpu_resolves_single_instance_without_session_environment(self):
+        from types import SimpleNamespace
+        responses = [SimpleNamespace(stdout=value) for value in (
+            '[{"instance":"session"}]', '[{"dpmsStatus":true}]', '51, 29, 5260, 12227\n',
+        )]
+        with patch.object(system.subprocess, "run", side_effect=responses) as run:
+            result = system.gpu_snapshot()
+        self.assertTrue(result["available"])
+        self.assertEqual(run.call_args_list[1].args[0],
+                         ["hyprctl", "-j", "-i", "session", "monitors"])
+
+    @patch.dict(system.os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": ""})
+    def test_gpu_rejects_ambiguous_instance_without_querying_nvidia(self):
+        from types import SimpleNamespace
+        with patch.object(system.subprocess, "run", return_value=SimpleNamespace(
+                stdout='[{"instance":"first"},{"instance":"second"}]')) as run:
+            result = system.gpu_snapshot()
+        self.assertFalse(result["available"])
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0], ["hyprctl", "-j", "instances"])
 
     def test_gpu_hyprland_unavailable_fails_closed(self):
         with patch.object(system.subprocess, "run", side_effect=OSError("socket unavailable")) as run:

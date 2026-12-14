@@ -45,6 +45,14 @@ hl.layer_rule({ ["name"] = "migrated-4", ["ignore_alpha"] = 0, ["match"] = { ["n
 hl.layer_rule({ ["name"] = "migrated-5", ["blur"] = true, ["match"] = { ["namespace"] = "hyprlock" } })
 hl.layer_rule({ ["name"] = "migrated-6", ["ignore_alpha"] = 0, ["match"] = { ["namespace"] = "hyprlock" } })
 
+-- Stillwater: blur visible glass, not transparent hit targets.
+hl.layer_rule({
+    name = "stillwater-desktop-glass",
+    match = { namespace = "^(swaync-(notification-window|control-center)|tensor-notification-details|tensor-eww-glass)$" },
+    blur = true,
+    ignore_alpha = 0.08,
+})
+
 --############################
 --## ENVIRONMENT VARIABLES ###
 --############################

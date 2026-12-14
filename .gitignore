@@ -361,3 +361,10 @@
 !docs/desktop/quickshell-clock-pilot.md
 !docs/desktop/quickshell-workspace-icon-normalization-plan.md
 !docs/desktop/quickshell-migration-handoff-2026-12-13.md
+!docs/changes/
+!docs/changes/2026-12-13-tensor-desktop-glass.md
+!user/.config/eww/
+!user/.config/eww/eww.scss
+!user/.config/eww/eww.yuck
+!user/.config/quickshell/tensor-notification-details/
+!user/.config/quickshell/tensor-notification-details/shell.qml

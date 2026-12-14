@@ -182,8 +182,23 @@ def gpu_snapshot():
     empty = {"available": False, "temperatureC": None,
              "utilizationPercent": None, "usedMiB": None, "totalMiB": None}
     try:
+        command = ["hyprctl", "-j"]
+        if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+            # The collector can start before Hyprland exports its environment.
+            # With multiple sessions, don't guess which display state to use.
+            response = subprocess.run(
+                [*command, "instances"], capture_output=True,
+                text=True, check=True, timeout=2,
+            )
+            instances = json.loads(response.stdout)
+            if not isinstance(instances, list) or len(instances) != 1:
+                return {**empty, "reason": "Cannot verify display power state"}
+            instance = instances[0].get("instance") if isinstance(instances[0], dict) else None
+            if not isinstance(instance, str) or not instance:
+                return {**empty, "reason": "Cannot verify display power state"}
+            command.extend(["-i", instance])
         response = subprocess.run(
-            ["hyprctl", "-j", "monitors"], capture_output=True,
+            [*command, "monitors"], capture_output=True,
             text=True, check=True, timeout=2,
         )
         monitors = json.loads(response.stdout)

@@ -1,0 +1,187 @@
+; EWW WIDGETS — Calendar/Time + Digital Well-being
+; ═══════════════════════════════════════════════════════════════
+
+; ─── Time Variables ───
+(defpoll clock-hour :interval "1s" `date +%H`)
+(defpoll clock-min  :interval "1s" `date +%M`)
+(defpoll clock-sec  :interval "1s" `date +%S`)
+(defpoll clock-date :interval "60s" `date +"%A, %B %d"`)
+(defpoll cal-text   :interval "3600s" `cal -m`)
+(defpoll month-year :interval "3600s" `date +"%B %Y"`)
+
+; ─── Focus Variables ───
+(defpoll focus-json :interval "5s" `cat /tmp/focustime_state.json 2>/dev/null || echo '{"total_seconds":0,"total_formatted":"0m","apps":[]}'`)
+
+
+; ═══════════════════════════════════════════════════════════════
+; CALENDAR / TIME WIDGET
+; ═══════════════════════════════════════════════════════════════
+
+(defwidget calendar-widget []
+  (box :class "calendar-container" :orientation "h" :space-evenly false
+    ; ─── Left: Calendar ───
+    (box :class "cal-left" :orientation "v" :space-evenly false
+      (label :text month-year :class "cal-month-label" :halign "start")
+      (label :text cal-text :class "cal-text" :halign "start"))
+
+    ; ─── Right: Large Clock ───
+    (box :class "clock-center" :orientation "v" :space-evenly false
+      :hexpand true :valign "center" :halign "center"
+      (box :class "clock-time" :orientation "h" :space-evenly false :halign "center"
+        (label :text clock-hour :class "clock-digits")
+        (label :text ":" :class "clock-colon")
+        (label :text clock-min :class "clock-digits")
+        (label :text clock-sec :class "clock-seconds"))
+      (label :text clock-date :class "clock-date-label" :halign "center"))))
+
+; Transparent click-away layer below app windows; never apply glass to it.
+(defwidget calendar-dismiss []
+  (eventbox :onclick "eww close calendar-window && eww close calendar-dismiss-window"
+    (box :class "dismiss-overlay" :width 3440 :height 1440)))
+
+(defwindow calendar-dismiss-window
+  :monitor 0
+  :geometry (geometry :x "0" :y "0" :width "3440px" :height "1440px" :anchor "top left")
+  :namespace "tensor-eww-dismiss"
+  :stacking "bottom"
+  :exclusive false
+  :focusable false
+  (calendar-dismiss))
+
+(defwindow calendar-window
+  :monitor 0
+  :namespace "tensor-eww-glass"
+  :geometry (geometry :x "0" :y "60px" :width "950px" :height "420px" :anchor "top center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable false
+  (calendar-widget))
+
+
+; ═══════════════════════════════════════════════════════════════
+; DIGITAL WELL-BEING / FOCUSTIME WIDGET
+; ═══════════════════════════════════════════════════════════════
+
+(defwidget focustime-widget []
+  (box :class "focus-container" :orientation "v" :space-evenly false
+    ; ─── Header ───
+    (box :class "focus-header" :orientation "h" :space-evenly false
+      (label :text "󰃰" :class "focus-icon")
+      (label :text "Digital Well-being" :class "focus-title")
+      (box :hexpand true)
+      (label :text {focus-json.total_formatted} :class "focus-total"))
+
+    ; ─── App list ───
+    (scroll :class "focus-scroll" :vscroll true :height 400
+      (box :orientation "v" :space-evenly false :class "focus-apps"
+        (for app in {focus-json.apps}
+          (box :class "focus-app-row" :orientation "h" :space-evenly false
+            (label :text {app.name} :class "focus-app-name" :hexpand true :halign "start")
+            (label :text {app.formatted} :class "focus-app-time")
+            (box :class "focus-bar-bg" :width 120 :height 6
+              (box :class "focus-bar-fill" :halign "start"
+                :width {focus-json.total_seconds > 0 ?
+                  round(app.seconds / focus-json.total_seconds * 120, 0) : 0}
+                :height 6))))))))
+
+; ═══════════════════════════════════════════════════════════════
+; AUDIO OUTPUT SWITCHER
+; ═══════════════════════════════════════════════════════════════
+
+(defpoll audio-output-label
+  :interval "2s"
+  `~/.config/eww/scripts/audio-output.sh status`)
+
+(defwidget audio-device-button [icon action]
+  (button :class "audio-output-btn"
+          :onclick {action}
+    icon))
+
+(defwidget audio-menu-widget []
+  (box :class "popup-shell"
+       :orientation "v"
+       :space-evenly false
+       :halign "center"
+    (box :class "audio-output-row"
+         :orientation "h"
+         :space-evenly true
+         :spacing 24
+      (audio-device-button
+        :icon "󰓃"
+        :action "sh -c '~/.config/eww/scripts/audio-output.sh speakers && eww close audio-menu'")
+      (audio-device-button
+        :icon "󰋋"
+        :action "sh -c '~/.config/eww/scripts/audio-output.sh headphones && eww close audio-menu'"))))
+
+(defwindow audio-menu
+  :namespace "tensor-eww-glass"
+	  :monitor 0
+	  :geometry (geometry :x "0%"
+	                      :y "0%"
+	                      :width "190px"
+	                      :height "96px"
+	                      :anchor "center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable true
+  (audio-menu-widget))
+
+
+; ═══════════════════════════════════════════════════════════════
+; POWER MENU
+; ═══════════════════════════════════════════════════════════════
+
+(defwidget power-action-button [icon label class action]
+  (box :orientation "v"
+       :space-evenly false
+       :halign "center"
+    (button :class {class}
+            :onclick {action}
+      icon)
+    (label :class "square-btn-label"
+           :text label)))
+
+(defwidget powermenu-widget []
+  (box :class "popup-shell"
+       :orientation "v"
+       :space-evenly false
+       :halign "center"
+    (label :class "popup-title"
+           :text "Power")
+    (box :class "popup-row"
+         :orientation "h"
+         :space-evenly true
+         :spacing 18
+      (power-action-button
+        :icon ""
+        :label "Off"
+        :class "square-btn poweroff"
+        :action "sh -c 'eww close powermenu; systemctl poweroff'")
+      (power-action-button
+        :icon ""
+        :label "Reboot"
+        :class "square-btn reboot"
+        :action "sh -c 'eww close powermenu; systemctl reboot'")
+      (power-action-button
+        :icon ""
+        :label "Lock"
+        :class "square-btn lock"
+        :action "sh -c 'eww close powermenu; hyprlock &' ")
+      (power-action-button
+        :icon ""
+        :label "Sleep"
+        :class "square-btn suspend"
+        :action "sh -c 'eww close powermenu; systemctl suspend'"))))
+
+(defwindow powermenu
+  :namespace "tensor-eww-glass"
+  :monitor 0
+  :geometry (geometry :x "0%"
+                      :y "0%"
+                      :width "430px"
+                      :height "150px"
+                      :anchor "center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable true
+  (powermenu-widget))
