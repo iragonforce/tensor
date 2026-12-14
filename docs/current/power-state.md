@@ -8,7 +8,9 @@ Run `power-state` on Tensor (SSH works) to print `HIBERNATE=0|1` and `CAFFEINATE
 - From SSH, run `~/.local/bin/standby-key ctrl`. `power-state logs --follow`
   follows timestamped power-state, Hypridle and hyprmoncfgd events in one stream.
   Hyprmoncfgd can turn DPMS off again when it treats a reconnect during wake
-  as a link flap during sleep.
+  as a link flap during sleep. The shortcut checks that outputs stay on and
+  sends bounded retries if they don't. It starts the production Quickshell bar
+  once the outputs settle, without restarting an already-active bar.
 - SwayNC receives one notice when caffeinate turns on or visual standby fully
   enters. Check notification history after wake if the display was already off.
 - After Ctrl+L, Wallpaper Engine verifies its layer on each awake output. A
