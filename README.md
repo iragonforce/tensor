@@ -24,6 +24,7 @@ is historical and no longer defines the deployment target. Do not auto-deploy th
 - PipeWire, WirePlumber, Sunshine and Shairport Sync
 - Shell, Ghostty, tmux and Neovim configuration
 - Custom maintenance and integration scripts
+- [Desktop power modes and Ctrl+L display wake](docs/current/power-state.md)
 - Caddy configuration and its public X.509 root CA certificate
 
 Paths under `user/` correspond to the user's home directory.

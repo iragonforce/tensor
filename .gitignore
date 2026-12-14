@@ -8,6 +8,8 @@
 !system/systemd/system/
 !system/systemd/system/auto-update.service
 !system/systemd/system/auto-update.timer
+!system/systemd/system/power-state.path
+!system/systemd/system/power-state.service
 !scripts/
 !scripts/usr/
 !scripts/usr/local/
@@ -219,6 +221,11 @@
 !system/usr/local/
 !system/usr/local/bin/
 !system/usr/local/bin/sshr
+!system/usr/local/bin/power-state
+!system/usr/local/share/
+!system/usr/local/share/man/
+!system/usr/local/share/man/man1/
+!system/usr/local/share/man/man1/power-state.1
 !system/usr/local/sbin/
 !system/usr/local/sbin/tensor-control-guard
 !user/.local/bin/tmux-ensure-layout
@@ -364,6 +371,9 @@
 !docs/changes/
 !docs/changes/2026-12-13-tensor-desktop-glass.md
 !docs/changes/2026-12-13-tensor-bar-animation-cadence.md
+!docs/changes/2026-12-14-power-state.md
+!docs/current/
+!docs/current/power-state.md
 !user/.config/eww/
 !user/.config/eww/eww.scss
 !user/.config/eww/eww.yuck

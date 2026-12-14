@@ -1,0 +1,9 @@
+# Desktop power state
+
+Run `power-state` on Tensor (SSH works) to print `HIBERNATE=0|1` and `CAFFEINATE=0|1`. `power-state get NAME` prints one value. The desktop user can run `power-state set NAME=VALUE`; an assignment in a shell alone does not change the machine.
+
+- `HIBERNATE=1` means visual standby is active, entering, or still needs recovery. `hibernate status` distinguishes these states. This is not kernel hibernation, and DPMS can be off independently.
+- `CAFFEINATE=1` makes the existing five-minute, media-aware idle rule lock only. `CAFFEINATE=0` allows automatic visual standby. It does not prevent an explicit request to enter standby.
+- Ctrl+L requests standby recovery when a marker is present. Otherwise it asks Hyprland to wake outputs that report DPMS off, without unlocking or restarting desktop applications.
+
+`system/systemd/system/power-state.path` watches both markers. `power-state.service` publishes `/run/power-state/env` for local readers other than the desktop owner. Logs are available via `journalctl -u power-state.service -b`. Ops owns deployment; this repository is a reviewed snapshot.
