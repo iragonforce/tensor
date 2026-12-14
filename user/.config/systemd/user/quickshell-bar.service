@@ -6,6 +6,8 @@ PartOf=graphical-session.target
 
 [Service]
 Type=simple
+# Use DP-5's refresh interval for Qt Quick instead of the basic animation loop.
+Environment=QSG_RENDER_LOOP=threaded
 ExecStart=%h/.local/bin/bar
 Restart=on-failure
 RestartSec=2
