@@ -40,6 +40,10 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             text: root.gpu.temperatureC == null ? "—°" :
                   Math.round(root.gpu.temperatureC) + "°"
+            id: temperatureLabel
+            width: Math.ceil(temperatureSlot.advanceWidth)
+            horizontalAlignment: Text.AlignRight
+            TextMetrics { id: temperatureSlot; font: temperatureLabel.font; text: "100°" }
             color: "#EAF4FF"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
@@ -50,6 +54,10 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             text: root.gpu.utilizationPercent == null ? "—%" :
                   Math.round(root.gpu.utilizationPercent) + "%"
+            id: percentLabel
+            width: Math.ceil(percentSlot.advanceWidth)
+            horizontalAlignment: Text.AlignRight
+            TextMetrics { id: percentSlot; font: percentLabel.font; text: "100%" }
             color: "#A8C8DC"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 11
