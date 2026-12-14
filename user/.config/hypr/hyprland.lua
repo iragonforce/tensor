@@ -244,8 +244,8 @@ hl.bind("SUPER + N", hl.dsp.exec_cmd("dolphin-warm"))
 
 -- Only these shortcuts wake standby. Super+L still locks while awake.
 hl.config({ misc = { mouse_move_enables_dpms = false, key_press_enables_dpms = false } })
-hl.bind("SUPER + L", hl.dsp.exec_cmd("~/.local/bin/tensor-standby-key super"), { locked = true })
-hl.bind("CTRL + L", hl.dsp.exec_cmd("~/.local/bin/tensor-standby-key ctrl"), { locked = true, non_consuming = true })
+hl.bind("SUPER + L", hl.dsp.exec_cmd("~/.local/bin/standby-key super"), { locked = true, description = "Resume standby or lock" })
+hl.bind("CTRL + L", hl.dsp.exec_cmd("~/.local/bin/standby-key ctrl"), { locked = true, non_consuming = true, description = "Resume standby or wake displays" })
 -- Command+Shift+T = Theme switcher
 
 --#########################

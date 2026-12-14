@@ -5,5 +5,9 @@ Run `power-state` on Tensor (SSH works) to print `HIBERNATE=0|1` and `CAFFEINATE
 - `HIBERNATE=1` means visual standby is active, entering, or still needs recovery. `hibernate status` distinguishes these states. This is not kernel hibernation, and DPMS can be off independently.
 - `CAFFEINATE=1` makes the existing five-minute, media-aware idle rule lock only. `CAFFEINATE=0` allows automatic visual standby. It does not prevent an explicit request to enter standby.
 - Ctrl+L requests standby recovery when a marker is present. Otherwise it asks Hyprland to wake outputs that report DPMS off, without unlocking or restarting desktop applications.
+- From SSH, run `~/.local/bin/standby-key ctrl`. `power-state logs --follow`
+  follows timestamped power-state, Hypridle and hyprmoncfgd events in one stream.
+  Hyprmoncfgd can turn DPMS off again when it treats a reconnect during wake
+  as a link flap during sleep.
 
 `system/systemd/system/power-state.path` watches both markers. `power-state.service` publishes `/run/power-state/env` for local readers other than the desktop owner. Logs are available via `journalctl -u power-state.service -b`. Ops owns deployment; this repository is a reviewed snapshot.
