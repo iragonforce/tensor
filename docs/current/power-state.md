@@ -11,5 +11,8 @@ Run `power-state` on Tensor (SSH works) to print `HIBERNATE=0|1` and `CAFFEINATE
   as a link flap during sleep.
 - SwayNC receives one notice when caffeinate turns on or visual standby fully
   enters. Check notification history after wake if the display was already off.
+- After Ctrl+L, Wallpaper Engine verifies its layer on each awake output. A
+  renderer whose layer stays missing is replaced without restarting healthy
+  renderers. Inspect `journalctl --user -u wallpaper-engine-sync.service -b`.
 
 `system/systemd/system/power-state.path` watches both markers. `power-state.service` publishes `/run/power-state/env` for local readers other than the desktop owner. Logs are available via `journalctl -u power-state.service -b`. Ops owns deployment; this repository is a reviewed snapshot.
