@@ -9,5 +9,7 @@ Run `power-state` on Tensor (SSH works) to print `HIBERNATE=0|1` and `CAFFEINATE
   follows timestamped power-state, Hypridle and hyprmoncfgd events in one stream.
   Hyprmoncfgd can turn DPMS off again when it treats a reconnect during wake
   as a link flap during sleep.
+- SwayNC receives one notice when caffeinate turns on or visual standby fully
+  enters. Check notification history after wake if the display was already off.
 
 `system/systemd/system/power-state.path` watches both markers. `power-state.service` publishes `/run/power-state/env` for local readers other than the desktop owner. Logs are available via `journalctl -u power-state.service -b`. Ops owns deployment; this repository is a reviewed snapshot.
