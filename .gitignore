@@ -53,6 +53,9 @@
 !system/systemd/system/user@1000.service.d/
 !system/systemd/system/user@1000.service.d/20-rgb-shutdown-order.conf
 !user/
+!user/.local/share/
+!user/.local/share/tensor-control/
+!user/.local/share/tensor-control/gpu-app-checkpoint.py
 !user/.config/
 !user/.config/systemd/
 !user/.config/systemd/user/
@@ -377,6 +380,7 @@
 !docs/changes/2026-12-14-wallpaper-wake-recovery.md
 !docs/changes/2026-12-14-stable-display-wake.md
 !docs/changes/2026-12-14-tensor-bar-stability.md
+!docs/changes/2026-12-15-gpu-power-logs.md
 !docs/current/
 !docs/current/power-state.md
 !user/.config/eww/

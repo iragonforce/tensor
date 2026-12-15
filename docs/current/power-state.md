@@ -18,3 +18,9 @@ Run `power-state` on Tensor (SSH works) to print `HIBERNATE=0|1` and `CAFFEINATE
   renderers. Inspect `journalctl --user -u wallpaper-engine-sync.service -b`.
 
 `system/systemd/system/power-state.path` watches both markers. `power-state.service` publishes `/run/power-state/env` for local readers other than the desktop owner. Logs are available via `journalctl -u power-state.service -b`. Ops owns deployment; this repository is a reviewed snapshot.
+
+The live GPU scheduler has `USER`, `IDLE` and `ACTIVE` (not `OFF`). A confirmed
+standby makes it `IDLE` unless a managed job holds the GPU. The merged power log
+includes GPU state, VRAM reclaim and job claim/finish events. `power-state gpu-jobs`
+lists durable receipts, optionally filtered by `--kind tts_wav`, `mineru_pdf`,
+`qwen_chat` or `embedding_batch`. Unmanaged model calls have no FIFO receipt.
