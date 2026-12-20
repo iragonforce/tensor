@@ -1,0 +1,60 @@
+QAbstractScrollArea,
+QAbstractItemView,
+QAbstractItemView::viewport,
+QGraphicsView,
+QGraphicsView::viewport,
+QTreeView,
+QTreeView::viewport,
+QListView,
+QListView::viewport,
+QTableView,
+QTableView::viewport,
+QColumnView,
+QColumnView::viewport,
+DolphinView,
+DolphinViewContainer,
+KItemListContainer,
+KItemListView,
+KFilePlacesView {
+    color: #F1F6F8;
+    selection-background-color: #A8D8D2;
+    selection-color: #121821;
+    background-color: #121821;
+}
+
+QAbstractItemView::item,
+QTreeView::item,
+QListView::item,
+QTableView::item,
+QColumnView::item,
+KFilePlacesView::item {
+    background: transparent;
+}
+
+KFilePlacesView,
+KFilePlacesView *,
+KFilePlacesView::item,
+KFilePlacesView::item:!active,
+KFilePlacesView::item:!selected,
+KFilePlacesView::item:hover,
+KFilePlacesView::item:selected,
+KFilePlacesView::item:disabled {
+    color: #F1F6F8;
+    font-family: "JetBrains Mono NL";
+    font-size: 10pt;
+    font-weight: 500;
+    selection-color: #121821;
+}
+QMainWindow, QMenuBar, QToolBar, QStatusBar, QDockWidget {
+    background-color: #192330;
+    color: #F1F6F8;
+}
+QToolButton:hover, QAbstractItemView::item:hover {
+    background-color: #30494E;
+    border-radius: 8px;
+}
+QAbstractItemView::item:selected, KFilePlacesView::item:selected {
+    background-color: #A8D8D2;
+    color: #121821;
+    border-radius: 8px;
+}

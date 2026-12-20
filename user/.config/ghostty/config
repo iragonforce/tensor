@@ -10,29 +10,29 @@ mouse-hide-while-typing = true
 custom-shader = shaders/cursor_tail.glsl
 custom-shader = shaders/cursor_sweep.glsl
 # qubit colors begin
-background = #000000
-foreground = #ffffff
-selection-background = #ffffff
-selection-foreground = #000000
-cursor-color = #ffffff
+background = #121821
+foreground = #F1F6F8
+selection-background = #A8D8D2
+selection-foreground = #121821
+cursor-color = #D8F1EC
 cursor-style = bar
 
-palette = 0=#000000
-palette = 8=#808080
-palette = 1=#ff0000
-palette = 9=#ff3030
-palette = 2=#00ff00
-palette = 10=#30ff30
-palette = 3=#ffff00
-palette = 11=#ffff40
-palette = 4=#0000ff
-palette = 12=#4040ff
-palette = 5=#ff00ff
-palette = 13=#ff40ff
-palette = 6=#00ffff
-palette = 14=#40ffff
-palette = 7=#c0c0c0
-palette = 15=#ffffff
+palette = 0=#121821
+palette = 8=#76889a
+palette = 1=#f3a9b4
+palette = 9=#ffb9c2
+palette = 2=#9ad5b4
+palette = 10=#b8edc7
+palette = 3=#e6c48c
+palette = 11=#ffe0a8
+palette = 4=#91bff2
+palette = 12=#b7d7ff
+palette = 5=#c5afea
+palette = 13=#e1caff
+palette = 6=#a8d8d2
+palette = 14=#d8f1ec
+palette = 7=#c2ccd3
+palette = 15=#f1f6f8
 # qubit colors end
 
 # Copy mouse-selected text with Super+C; GTK displays a clipboard-copy toast.

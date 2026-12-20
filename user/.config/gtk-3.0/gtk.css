@@ -1,0 +1,39 @@
+@import 'colors.css';
+
+/* Stillwater file views */
+window.background.thunar,
+window.thunar,
+.thunar,
+.thunar .view,
+.thunar treeview.view,
+.thunar iconview.view,
+.thunar scrolledwindow,
+.thunar paned,
+.thunar notebook,
+.thunar placessidebar,
+.thunar sidebar,
+.thunar .sidebar,
+.thunar toolbar,
+.thunar statusbar,
+.thunar .standard-view,
+.thunar .shortcuts-pane {
+  background-color: #121821;
+  color: #F1F6F8;
+}
+
+.thunar treeview.view:selected,
+.thunar iconview.view:selected,
+.thunar .view:selected,
+.thunar .sidebar row:selected,
+.thunar placessidebar row:selected {
+  background-color: #A8D8D2;
+  color: #121821;
+}
+
+.thunar entry,
+.thunar searchentry,
+.thunar .path-bar,
+.thunar .linked {
+  background-color: #1D2633;
+  color: #F1F6F8;
+}

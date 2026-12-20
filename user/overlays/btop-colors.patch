@@ -1,0 +1,9 @@
+diff --git a/.config/btop/btop.conf b/.config/btop/btop.conf
+--- a/.config/btop/btop.conf
++++ b/.config/btop/btop.conf
+@@ -5 +5 @@
+-color_theme = "Default"
++color_theme = "Stillwater"
+@@ -8 +8 @@
+-theme_background = true
++theme_background = false

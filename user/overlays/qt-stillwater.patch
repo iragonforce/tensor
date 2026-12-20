@@ -1,0 +1,16 @@
+diff --git a/.config/qt5ct/qt5ct.conf b/.config/qt5ct/qt5ct.conf
+--- a/.config/qt5ct/qt5ct.conf
++++ b/.config/qt5ct/qt5ct.conf
+@@ -1,3 +1,3 @@
+ [Appearance]
+-color_scheme_path=/usr/share/qt5ct/colors/darker.conf
++color_scheme_path=/home/iragonforce/.config/qt-palette/Stillwater.conf
+ custom_palette=true
+diff --git a/.config/qt6ct/qt6ct.conf b/.config/qt6ct/qt6ct.conf
+--- a/.config/qt6ct/qt6ct.conf
++++ b/.config/qt6ct/qt6ct.conf
+@@ -1,3 +1,3 @@
+ [Appearance]
+-color_scheme_path=/usr/share/qt6ct/colors/darker.conf
++color_scheme_path=/home/iragonforce/.config/qt-palette/Stillwater.conf
+ custom_palette=true
