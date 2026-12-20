@@ -13,9 +13,6 @@ import "glass"
 Rectangle {
     id: root
     property string outputName: "DP-5"
-    property var glassScreen: null
-    property real glassWindowX: 0
-    property real glassWindowY: 8
     property var entries: []
     property var savedOrder: []
     property bool ready: false
@@ -27,8 +24,8 @@ Rectangle {
 
     implicitWidth: buttons.implicitWidth + 14
     implicitHeight: 42
-    radius: 16
-    color: "#130D151E"
+    radius: 18
+    color: "#80121821"
     border.width: 1
     border.color: "#62FFFFFF"
 
@@ -237,15 +234,6 @@ Rectangle {
 
     Component.onCompleted: root.rebuild()
 
-    Refraction {
-        surfaceName: "workspacestrip"
-        target: root
-        screen: root.glassScreen
-        windowX: root.glassWindowX
-        windowY: root.glassWindowY
-        radius: root.radius
-        captureEnabled: glassEdge.hovered
-    }
 
     GlassSheen { radius: root.radius }
 
@@ -379,7 +367,7 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: WorkspaceIcons.add
-                color: "#EAF4FF"
+                color: "#F1F6F8"
                 opacity: addHover.hovered ? 1 : 0.55
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 18

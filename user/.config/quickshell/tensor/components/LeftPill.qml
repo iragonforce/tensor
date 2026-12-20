@@ -7,26 +7,14 @@ Rectangle {
     id: root
 
     signal powerMenuRequested()
-    property var glassScreen: null
-    property real glassWindowX: 8
-    property real glassWindowY: 8
 
     implicitWidth: contents.implicitWidth + 14
     implicitHeight: 42
-    radius: 16
-    color: "#130D151E"
+    radius: 18
+    color: "#80121821"
     border.width: 1
     border.color: "#62FFFFFF"
 
-    Refraction {
-        surfaceName: "leftpill"
-        target: root
-        screen: root.glassScreen
-        windowX: root.glassWindowX
-        windowY: root.glassWindowY
-        radius: root.radius
-        captureEnabled: glassEdge.hovered
-    }
 
     GlassSheen { radius: root.radius }
 

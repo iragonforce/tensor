@@ -10,14 +10,11 @@ Rectangle {
     // Transparent inside the shared right-hand glass surface; collectors,
     // event handlers and popup behavior are otherwise unchanged.
     property bool glassEmbedded: false
-    property var glassScreen: null
-    property real glassWindowX: 0
-    property real glassWindowY: 8
 
     implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 18 : 28)
     implicitHeight: 42
-    radius: 16
-    color: root.glassEmbedded ? "transparent" : "#130D151E"
+    radius: 18
+    color: root.glassEmbedded ? "transparent" : "#80121821"
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#62FFFFFF"    // rgba(255,255,255,0.16)
 
@@ -31,16 +28,6 @@ Rectangle {
         command: ["swaync-client", "-t", "-sw"]
     }
 
-    Refraction {
-        surfaceName: "clock"
-        enableSurface: !root.glassEmbedded
-        target: root
-        screen: root.glassScreen
-        windowX: root.glassWindowX
-        windowY: root.glassWindowY
-        radius: root.radius
-        captureEnabled: glassEdge.hovered
-    }
 
     GlassSheen { radius: root.radius; visible: !root.glassEmbedded }
 
@@ -60,7 +47,7 @@ Rectangle {
         Text {
             id: dateLabel
             text: Qt.formatDateTime(systemClock.date, "ddd MMM dd")
-            color: "#EAF4FF"
+            color: "#F1F6F8"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
             font.bold: true
@@ -80,7 +67,7 @@ Rectangle {
         Text {
             id: timeLabel
             text: Qt.formatDateTime(systemClock.date, "hh:mm AP")
-            color: "#EAF4FF"
+            color: "#F1F6F8"
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 12
             font.bold: true

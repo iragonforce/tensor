@@ -2,6 +2,7 @@
 // Production Tensor bar: native tray, system metrics, clock and workspace navigation.
 // Sole permanent bar on DP-5; launched by quickshell-bar.service on login.
 import Quickshell
+import Quickshell.Wayland
 import QtQuick
 import "components"
 import "components/glass"
@@ -15,6 +16,7 @@ Scope {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
         PanelWindow {
+            WlrLayershell.namespace: "tensor-glass-bar"
             id: rightPanel
             required property var modelData
             screen: modelData
@@ -37,27 +39,17 @@ Scope {
             implicitWidth: rightPreview.implicitWidth
             implicitHeight: rightPreview.implicitHeight
 
-            // One coherent right-hand glass capsule. One native screenshot
-            // source, shared by all live indicators, rather than one per app.
+            // Compositor blur follows the visible capsule.
             Rectangle {
                 id: rightPreview
                 anchors.fill: parent
                 implicitWidth: rightReadouts.implicitWidth + 12
                 implicitHeight: 42
-                radius: 16
-                color: "#130D151E"
+                radius: 18
+                color: "#80121821"
                 border.width: 1
                 border.color: "#62FFFFFF"
 
-                Refraction {
-                    surfaceName: "right-group"
-                    target: rightPreview
-                    screen: rightPanel.screen
-                    windowX: rightPanel.screen.width - rightPanel.implicitWidth - 8
-                    windowY: 8
-                    radius: rightPreview.radius
-                    captureEnabled: rightGlassEdge.hovered
-                }
                 GlassSheen { radius: rightPreview.radius }
                 ChromeEdge {
                     id: rightGlassEdge
@@ -89,6 +81,7 @@ Scope {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
         PanelWindow {
+            WlrLayershell.namespace: "tensor-glass-bar"
             required property var modelData
             screen: modelData
 
@@ -113,9 +106,6 @@ Scope {
             LeftPill {
                 id: leftPreview
                 anchors.fill: parent
-                glassScreen: modelData
-                glassWindowX: 8
-                glassWindowY: 8
                 onPowerMenuRequested: shellRoot.powerMenuOpen = !shellRoot.powerMenuOpen
             }
         }
@@ -125,6 +115,7 @@ Scope {
         model: Quickshell.screens.filter(screen => screen.name === "DP-5")
 
         PanelWindow {
+            WlrLayershell.namespace: "tensor-glass-bar"
             required property var modelData
             screen: modelData
 
@@ -148,9 +139,6 @@ Scope {
                 id: workspacePreview
                 anchors.fill: parent
                 outputName: "DP-5"
-                glassScreen: modelData
-                glassWindowX: Math.round((modelData.width - workspacePreview.implicitWidth) / 2)
-                glassWindowY: 8
             }
         }
     }
