@@ -1,0 +1,10 @@
+# 2026-12-20 — Tensor Stillwater rollout
+
+Plan: `docs/plans/2026-12-20-stillwater.md` (f3a68a5). Registered branch `feat/tensor-desktop-glass-20261213`. Implementation verified on the remote through 6b48e0140b910191ba422ad5baa1180c98d726c6.
+
+1. 3c6e942 removed capture from the bar and embedded clock while retaining edge highlights. All three layers and both wallpaper surfaces returned through a DPMS cycle. No assertion that the prior protocol failure has a unique cause.
+2. 9b124c5 enabled acrylic, 18px corners, 1px focus edges and 100/97 percent opacity. Removed legacy Waybar/Rofi rules. Live and snapshot Lua verified separately, preserving unrelated live shortcuts. Both had clean parsing; live binding count stayed 79. Never replace live Lua with this snapshot wholesale.
+3. Matched 140/190/260ms feedback, layer and workspace timing; 95 percent window pop. SwayNC CSS reload succeeded, Eww answered ping after reload, SwayOSD produced both output layers, Ghostty validation and 0.85 opacity readback passed. GTK3/4 settings probes agreed on Adwaita-dark, Breeze Dark icons and JetBrains Mono NL. Fresh Qt5/6 processes verified the corrected settings. Lock visuals match Ops 07aa530; no authentication or session change.
+4. 6b48e01: reducing Walker opacity alone did not establish lens behavior. Constrained its layer, tuned acrylic and verified blur protocol, layer geometry, reload and readback. See `docs/current/stillwater.md`. Zero-context overlays are targeted diffs; inspect the local baseline and use `git apply --check --unidiff-zero` before applying. No blanket dotfile deployment.
+
+Limits: no logout, lock/unlock, system suspend, cable removal or controlled frame-time comparison. Existing clients may need reopening. For rollback revert only affected hunks in reverse order, restore corresponding protected pre-change files after checking for later edits, reload Hyprland and restart only affected UI components. Revert the Walker overlay to recover full-output dismissal. Do not undo unrelated shortcuts or power policy.
