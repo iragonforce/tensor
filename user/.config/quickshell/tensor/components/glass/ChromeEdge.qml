@@ -2,6 +2,7 @@
 // MIT license retained in LICENSE-upstream.txt; source revision e1dffd379e99.
 // Shader is the original upstream prismatic ChromeEdge implementation.
 import QtQuick
+import "../Motion.js" as Motion
 
 Item {
     id: root
@@ -96,7 +97,7 @@ Item {
         property real bloomOut: 1
         property real intensity: root.hovered ? root.hoverIntensity : root.restIntensity
         Behavior on intensity {
-            NumberAnimation { duration: 190; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic }
         }
         property vector4d occ0: Qt.vector4d(0, 0, 0, 0)
         property vector4d occ1: Qt.vector4d(0, 0, 0, 0)

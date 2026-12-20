@@ -1,6 +1,7 @@
 // Arch logo: user-preferred left/middle click toggles the power menu.
 // The menu is provided by a centered Quickshell PanelWindow.
 import QtQuick
+import "Stillwater.js" as Theme
 
 Rectangle {
     id: root
@@ -11,7 +12,7 @@ Rectangle {
     implicitWidth: logo.implicitWidth + 26
     implicitHeight: 42
     radius: embedded ? 0 : 16
-    color: embedded ? "transparent" : "#33BEBEBE"
+    color: embedded ? "transparent" : Theme.clear
     border.width: embedded ? 0 : 1
     border.color: "#29FFFFFF"
 
@@ -19,9 +20,9 @@ Rectangle {
         id: logo
         anchors.centerIn: parent
         text: "󰣇"
-        font.family: "JetBrainsMono Nerd Font"
+        font.family: Theme.font
         font.pixelSize: 26
-        color: "#EAF4FF"
+        color: Theme.text
     }
 
     MouseArea {

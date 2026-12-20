@@ -2,6 +2,7 @@
 // Reactive native model, no hyprctl polling. Existing GTK strip remains
 // authoritative until drag reorder/close confirmation parity is verified.
 import QtQuick
+import "Stillwater.js" as Theme
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -24,10 +25,10 @@ Rectangle {
 
     implicitWidth: buttons.implicitWidth + 14
     implicitHeight: 42
-    radius: 18
-    color: "#80121821"
+    radius: Theme.panelRadius
+    color: Theme.clear
     border.width: 1
-    border.color: "#62FFFFFF"
+    border.color: Theme.rim
 
     function appIconSources(app) {
         // Prefer exact desktop-entry identities over fuzzy guesses.
@@ -294,7 +295,7 @@ Rectangle {
                     width: workspaceButton.selected ? 18 : 0
                     height: 2
                     radius: 1
-                    color: "#BDEBFF"
+                    color: Theme.highlight
                     Behavior on width { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
                 }
 
@@ -325,7 +326,7 @@ Rectangle {
                         visible: workspaceButton.appCount > 3
                         text: "+" + (workspaceButton.appCount - 3)
                         color: workspaceButton.selected ? "#FFFFFF" : "#C5D5E2"
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.font
                         font.pixelSize: 10
                         font.bold: true
                         height: 28
@@ -339,7 +340,7 @@ Rectangle {
                     text: String(workspaceButton.workspace.id)
                     color: workspaceButton.selected ? "#FFFFFF" : "#DBE8F3"
                     opacity: workspaceHover.hovered || workspaceButton.selected ? 1.0 : 0.60
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.font
                     font.pixelSize: 13
                     font.bold: workspaceButton.selected
                     Behavior on color { ColorAnimation { duration: Motion.quick } }
@@ -367,9 +368,9 @@ Rectangle {
             Text {
                 anchors.centerIn: parent
                 text: WorkspaceIcons.add
-                color: "#F1F6F8"
+                color: Theme.text
                 opacity: addHover.hovered ? 1 : 0.55
-                font.family: "JetBrainsMono Nerd Font"
+                font.family: Theme.font
                 font.pixelSize: 18
                 Behavior on opacity { NumberAnimation { duration: Motion.quick } }
             }

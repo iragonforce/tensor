@@ -37,11 +37,12 @@
 ; Transparent click-away layer below app windows; never apply glass to it.
 (defwidget calendar-dismiss []
   (eventbox :onclick "eww close calendar-window && eww close calendar-dismiss-window"
-    (box :class "dismiss-overlay" :width 3440 :height 1440)))
+    (box :class "dismiss-overlay" :hexpand true :vexpand true)))
 
+; Eww resolves GTK model names, not Hyprland connector names. Fall back to the first display.
 (defwindow calendar-dismiss-window
-  :monitor 0
-  :geometry (geometry :x "0" :y "0" :width "3440px" :height "1440px" :anchor "top left")
+  :monitor '["LG ULTRAWIDE", 0]'
+  :geometry (geometry :x "0" :y "0" :width "100%" :height "100%" :anchor "top left")
   :namespace "tensor-eww-dismiss"
   :stacking "bottom"
   :exclusive false
@@ -49,7 +50,7 @@
   (calendar-dismiss))
 
 (defwindow calendar-window
-  :monitor 0
+  :monitor '["LG ULTRAWIDE", 0]'
   :namespace "tensor-eww-glass"
   :geometry (geometry :x "0" :y "60px" :width "950px" :height "420px" :anchor "top center")
   :stacking "overlay"
@@ -115,7 +116,7 @@
 
 (defwindow audio-menu
   :namespace "tensor-eww-glass"
-	  :monitor 0
+  :monitor '["LG ULTRAWIDE", 0]'
 	  :geometry (geometry :x "0%"
 	                      :y "0%"
 	                      :width "190px"
@@ -175,7 +176,7 @@
 
 (defwindow powermenu
   :namespace "tensor-eww-glass"
-  :monitor 0
+  :monitor '["LG ULTRAWIDE", 0]'
   :geometry (geometry :x "0%"
                       :y "0%"
                       :width "430px"

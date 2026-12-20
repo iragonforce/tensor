@@ -1,6 +1,7 @@
 // One shared left-hand production pill, Arch logo plus active window.
 // The tested logo and active-title components remain independently reusable.
 import QtQuick
+import "Stillwater.js" as Theme
 import "glass"
 
 Rectangle {
@@ -10,10 +11,10 @@ Rectangle {
 
     implicitWidth: contents.implicitWidth + 14
     implicitHeight: 42
-    radius: 18
-    color: "#80121821"
+    radius: Theme.panelRadius
+    color: Theme.clear
     border.width: 1
-    border.color: "#62FFFFFF"
+    border.color: Theme.rim
 
 
     GlassSheen { radius: root.radius }

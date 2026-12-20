@@ -1,5 +1,6 @@
 // Production date/time capsule with SwayNC time-click action.
 import QtQuick
+import "Stillwater.js" as Theme
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
@@ -13,10 +14,10 @@ Rectangle {
 
     implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 18 : 28)
     implicitHeight: 42
-    radius: 18
-    color: root.glassEmbedded ? "transparent" : "#80121821"
+    radius: Theme.panelRadius
+    color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
-    border.color: "#62FFFFFF"    // rgba(255,255,255,0.16)
+    border.color: Theme.rim
 
     SystemClock {
         id: systemClock
@@ -47,8 +48,8 @@ Rectangle {
         Text {
             id: dateLabel
             text: Qt.formatDateTime(systemClock.date, "ddd MMM dd")
-            color: "#F1F6F8"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
 
@@ -67,8 +68,8 @@ Rectangle {
         Text {
             id: timeLabel
             text: Qt.formatDateTime(systemClock.date, "hh:mm AP")
-            color: "#F1F6F8"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
 

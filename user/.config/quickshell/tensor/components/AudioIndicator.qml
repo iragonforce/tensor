@@ -1,6 +1,7 @@
 // PipeWire audio indicator replacing Waybar's audio icon + volume.
 // Reads the default sink reactively; retains existing Eww and SwayOSD actions.
 import QtQuick
+import "Stillwater.js" as Theme
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Services.Pipewire
@@ -54,12 +55,19 @@ Rectangle {
     implicitWidth: items.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
-    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink]
+    }
+
+    // Native glass menu takes over ordinary clicks; Eww remains available
+    // through the explicit Advanced mixer action inside that menu.
+    AudioMenu {
+        id: audioPopup
+        anchorItem: root
     }
 
     Row {
@@ -73,8 +81,8 @@ Rectangle {
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: root.outputIcon
-            color: "#EAF4FF"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 18
 
             MouseArea {
@@ -87,7 +95,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        Quickshell.execDetached(["eww", "open", "--toggle", "audio-menu"]);
+                        audioPopup.visible = !audioPopup.visible;
                 }
 
                 ToolTip.visible: containsMouse
@@ -102,8 +110,8 @@ Rectangle {
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: root.audio ? (root.volumePercent + "%") : "N/A"
-            color: "#EAF4FF"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
 
@@ -117,7 +125,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        Quickshell.execDetached(["eww", "open", "--toggle", "audio-menu"]);
+                        audioPopup.visible = !audioPopup.visible;
                 }
                 onWheel: function(wheel) {
                     if (!root.audio)

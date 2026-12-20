@@ -4,6 +4,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import "components/Stillwater.js" as Theme
 import "components"
 import "components/glass"
 
@@ -45,10 +46,10 @@ Scope {
                 anchors.fill: parent
                 implicitWidth: rightReadouts.implicitWidth + 12
                 implicitHeight: 42
-                radius: 18
-                color: "#80121821"
+                radius: Theme.panelRadius
+                color: Theme.clear
                 border.width: 1
-                border.color: "#62FFFFFF"
+                border.color: Theme.rim
 
                 GlassSheen { radius: rightPreview.radius }
                 ChromeEdge {

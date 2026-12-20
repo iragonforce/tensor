@@ -2,6 +2,7 @@
 // Preserve reactive PipeWire status, existing SwayOSD wheel controls and
 // Eww audio-menu as an explicit advanced-mixer fallback.
 import QtQuick
+import "Stillwater.js" as Theme
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Services.Pipewire
@@ -48,7 +49,7 @@ PopupWindow {
     anchor.item: popup.anchorItem
     anchor.edges: Edges.Bottom | Edges.Right
     anchor.gravity: Edges.Bottom | Edges.Left
-    anchor.margins.bottom: 10
+    anchor.margins.bottom: 8
     implicitWidth: 540
     implicitHeight: 520
 
@@ -61,7 +62,6 @@ PopupWindow {
     GlassPopupSurface {
         id: glassCard
         anchors.fill: parent
-        glassRadius: 22
 
         Column {
             anchors.fill: parent
@@ -72,16 +72,16 @@ PopupWindow {
                 width: parent.width
                 Text {
                     text: "AUDIO"
-                    color: "#F1F6F8"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 18
                     font.bold: true
                 }
                 Item { width: Math.max(0, parent.width - 235); height: 1 }
                 Text {
                     text: "ESC / click outside"
-                    color: "#AABACB"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.secondary
+                    font.family: Theme.font
                     font.pixelSize: 10
                 }
             }
@@ -92,8 +92,8 @@ PopupWindow {
                 spacing: 8
                 Text {
                     text: "DEFAULT OUTPUT"
-                    color: "#A8D8D2"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.accent
+                    font.family: Theme.font
                     font.pixelSize: 12
                     font.bold: true
                 }
@@ -101,9 +101,9 @@ PopupWindow {
                     width: parent.width
                     text: popup.sink ? (popup.sink.description || popup.sink.name || "Audio output")
                                      : "No connected output"
-                    color: "#F1F6F8"
+                    color: Theme.text
                     elide: Text.ElideRight
-                    font.family: "JetBrainsMono Nerd Font"
+                    font.family: Theme.font
                     font.pixelSize: 13
                 }
                 Row {
@@ -112,8 +112,8 @@ PopupWindow {
                     Text {
                         width: 74
                         text: popup.audio && popup.audio.muted ? "MUTED" : popup.volumePercent + "%"
-                        color: "#F1F6F8"
-                        font.family: "JetBrainsMono Nerd Font"
+                        color: Theme.text
+                        font.family: Theme.font
                         font.pixelSize: 22
                         font.bold: true
                     }
@@ -138,9 +138,9 @@ PopupWindow {
                         Text {
                             anchors.centerIn: parent
                             text: popup.audio && popup.audio.muted ? "Unmute" : "Mute"
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.family: Theme.font
                             font.pixelSize: 11
-                            color: "#F1F6F8"
+                            color: Theme.text
                         }
                         MouseArea {
                             id: muteHit
@@ -158,8 +158,8 @@ PopupWindow {
 
             Text {
                 text: "OUTPUT DEVICE"
-                color: "#A8D8D2"
-                font.family: "JetBrainsMono Nerd Font"
+                color: Theme.accent
+                font.family: Theme.font
                 font.pixelSize: 12
                 font.bold: true
             }
@@ -183,7 +183,7 @@ PopupWindow {
                         radius: 15
                         readonly property bool active: popup.sink
                             && popup.sink.name === modelData.sinkName
-                        color: active ? "#36A8D8D2"
+                        color: active ? Theme.hover
                                       : tileHover.containsMouse ? "#253F5C73" : "#1A293A4A"
                         border.width: 1
                         border.color: active ? "#C0A8D8D2" : "#4DFFFFFF"
@@ -194,24 +194,24 @@ PopupWindow {
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: deviceTile.modelData.symbol
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.font
                                 font.pixelSize: 25
-                                color: "#F1F6F8"
+                                color: Theme.text
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: deviceTile.modelData.title
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.font
                                 font.pixelSize: 13
                                 font.bold: true
-                                color: "#F1F6F8"
+                                color: Theme.text
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: deviceTile.modelData.subtitle
-                                font.family: "JetBrainsMono Nerd Font"
+                                font.family: Theme.font
                                 font.pixelSize: 11
-                                color: "#C2CCD3"
+                                color: Theme.secondary
                             }
                         }
                         MouseArea {
@@ -233,8 +233,8 @@ PopupWindow {
                 Text {
                     width: 153
                     text: "MICROPHONE"
-                    color: "#C2CCD3"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.secondary
+                    font.family: Theme.font
                     font.pixelSize: 12
                     verticalAlignment: Text.AlignVCenter
                     height: 32
@@ -242,8 +242,8 @@ PopupWindow {
                 Text {
                     width: 185
                     text: popup.source ? (popup.source.description || "Default input") : "Not available"
-                    color: "#F1F6F8"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 11
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
@@ -259,8 +259,8 @@ PopupWindow {
                     Text {
                         anchors.centerIn: parent
                         text: popup.mic && popup.mic.muted ? "Unmute mic" : "Mute mic"
-                        color: "#F1F6F8"
-                        font.family: "JetBrainsMono Nerd Font"
+                        color: Theme.text
+                        font.family: Theme.font
                         font.pixelSize: 11
                     }
                     MouseArea {
@@ -285,8 +285,8 @@ PopupWindow {
                 Text {
                     anchors.centerIn: parent
                     text: "Open advanced mixer (existing Eww menu)"
-                    color: "#C2CCD3"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.secondary
+                    font.family: Theme.font
                     font.pixelSize: 11
                 }
                 MouseArea {

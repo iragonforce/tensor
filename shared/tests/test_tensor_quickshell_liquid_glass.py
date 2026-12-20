@@ -36,20 +36,20 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("property real rimOnly: 1", src)
         self.assertNotIn("awww", src.split("import QtQuick", 1)[1])
 
-    def test_chrome_and_refraction_present_in_three_preview_surfaces(self):
+    def test_production_surfaces_use_compositor_material_without_capture(self):
         for name in ("LeftPill.qml", "WorkspaceStrip.qml", "Clock.qml"):
             src = (ROOT / "components" / name).read_text()
             self.assertIn('import "glass"', src)
             self.assertIn("ChromeEdge {", src)
-            self.assertIn("Refraction {", src)
-            self.assertIn("captureEnabled: glassEdge.hovered", src)
+            self.assertNotIn("Refraction {", src)
+            self.assertNotIn("ScreencopyView {", src)
             self.assertIn("restIntensity: 0.82", src)
             if name == "Clock.qml":
                 self.assertIn("GlassSheen { radius: root.radius; visible: !root.glassEmbedded }", src)
-                self.assertIn('root.glassEmbedded ? "transparent" : "#130D151E"', src)
+                self.assertIn('root.glassEmbedded ? "transparent" : Theme.clear', src)
             else:
                 self.assertIn("GlassSheen { radius: root.radius }", src)
-                self.assertIn('color: "#130D151E"', src)
+                self.assertIn('color: Theme.clear', src)
 
     def test_glass_body_is_clear_not_legacy_gray(self):
         src = (GLASS / "GlassSheen.qml").read_text()
@@ -95,8 +95,8 @@ class GlassPreviewTests(unittest.TestCase):
     def test_right_hand_monolithic_glass_capsule(self):
         shell = (ROOT / "shell.qml").read_text()
         self.assertIn('import "components/glass"', shell)
-        self.assertIn('surfaceName: "right-group"', shell)
-        self.assertEqual(shell.count('surfaceName: "right-group"'), 1)
+        self.assertNotIn("Refraction {", shell)
+        self.assertEqual(shell.count("id: rightPreview"), 1)
         self.assertIn("implicitWidth: rightReadouts.implicitWidth + 12", shell)
         self.assertIn("spacing: 2", shell)
         for name in ("TrayIndicator", "BluetoothIndicator", "AudioIndicator",
@@ -121,7 +121,7 @@ class GlassPreviewTests(unittest.TestCase):
             self.assertIn('Quickshell.env("XDG_RUNTIME_DIR")', source)
             self.assertIn("onLoaded: root.acceptSnapshot()", source)
         clock = (ROOT / "components/Clock.qml").read_text()
-        self.assertIn("enableSurface: !root.glassEmbedded", clock)
+        self.assertIn("visible: !root.glassEmbedded", clock)
         self.assertIn("root.enableSurface && root.displayAwake",
                       (GLASS / "Refraction.qml").read_text())
 
@@ -135,9 +135,9 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertNotIn("top: 69", shell)
         self.assertNotIn("Waybar", shell)
         self.assertIn("ExclusionMode.Ignore", shell)
-        self.assertIn("glassWindowX: 8", shell)
-        self.assertIn("glassWindowX: Math.round(", shell)
-        self.assertIn("windowX: rightPanel.screen.width", shell)
+        self.assertIn("left: 8", shell)
+        self.assertIn("right: 8", shell)
+        self.assertNotIn("captureEnabled:", shell)
         self.assertIn("WorkspaceStrip {", shell)
         self.assertIn("Clock {", shell)
 

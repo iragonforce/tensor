@@ -1,6 +1,7 @@
 // Reactive Bluetooth status matching Waybar's indicator and click actions.
 // Reads BlueZ state via Quickshell; no polling subprocess.
 import QtQuick
+import "Stillwater.js" as Theme
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Bluetooth
@@ -48,7 +49,7 @@ Rectangle {
     implicitWidth: statusText.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
-    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
@@ -66,9 +67,9 @@ Rectangle {
         anchors.centerIn: parent
         text: (root.adapter && root.adapter.enabled ? Icons.bluetooth : Icons.bluetoothOff) + (root.connectedNames.length > 0
                       ? " " + root.connectedNames.length : "")
-        color: "#EAF4FF"
+        color: Theme.text
         opacity: root.adapter && root.adapter.enabled ? 1.0 : 0.45
-        font.family: "JetBrainsMono Nerd Font"
+        font.family: Theme.font
         font.pixelSize: 18
     }
 

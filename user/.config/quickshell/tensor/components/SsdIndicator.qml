@@ -1,7 +1,9 @@
 // Two physical SSDs with background 500ms I/O and ranked observed app scopes.
 // Popup uses implicit sizing as required by Quickshell 0.3.2.
 import QtQuick
+import "Stillwater.js" as Theme
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import "Icons.js" as Icons
 
@@ -18,7 +20,7 @@ Rectangle {
     implicitWidth: contents.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
-    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
@@ -29,20 +31,18 @@ Rectangle {
         visible: diskHover.hovered
         grabFocus: false
         color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: glassCard }
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
 
-        implicitWidth: 546
-        implicitHeight: tooltipContents.implicitHeight + 30
+        implicitWidth: 680
+        implicitHeight: tooltipContents.implicitHeight + 42
 
-        Rectangle {
+        GlassPopupSurface {
+            id: glassCard
             anchors.fill: parent
-            radius: 14
-            color: "#EF222C38"
-            border.width: 1
-            border.color: "#59FFFFFF"
 
             Column {
                 id: tooltipContents
@@ -58,17 +58,17 @@ Rectangle {
                     spacing: 12
                     Text {
                         text: "SSD ACTIVITY"
-                        color: "#EAF4FF"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 15
                         font.bold: true
                     }
                     Text {
                         text: root.drives.length + (root.drives.length === 1 ? " drive" : " drives")
                             + "  ·  500 ms"
-                        color: "#AABACB"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
+                        color: Theme.secondary
+                        font.family: Theme.font
+                        font.pixelSize: 12
                     }
                 }
 
@@ -95,18 +95,18 @@ Rectangle {
 
                             Text {
                                 text: "SSD " + (driveCard.index + 1) + " · " + driveCard.modelData.device
-                                color: "#EAF4FF"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 12
+                                color: Theme.text
+                                font.family: Theme.font
+                                font.pixelSize: 13
                                 font.bold: true
                             }
                             Text {
                                 width: Math.max(0, parent.width - x)
                                 text: driveCard.modelData.model || "Solid-state drive"
                                 elide: Text.ElideRight
-                                color: "#AABACB"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                color: Theme.secondary
+                                font.family: Theme.font
+                                font.pixelSize: 12
                             }
                         }
 
@@ -115,16 +115,16 @@ Rectangle {
                             Text {
                                 text: "↓ Read  " + (driveCard.modelData.readMiBps == null
                                     ? "…" : driveCard.modelData.readMiBps.toFixed(2)) + " MiB/s"
-                                color: "#B3DDFF"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                color: Theme.accent
+                                font.family: Theme.font
+                                font.pixelSize: 12
                             }
                             Text {
                                 text: "↑ Write  " + (driveCard.modelData.writeMiBps == null
                                     ? "…" : driveCard.modelData.writeMiBps.toFixed(2)) + " MiB/s"
-                                color: "#D4E5FF"
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 11
+                                color: Theme.highlight
+                                font.family: Theme.font
+                                font.pixelSize: 12
                             }
                         }
 
@@ -136,9 +136,9 @@ Rectangle {
                                     : "Used " + driveCard.modelData.usedPercent + "%"
                                         + " (" + driveCard.modelData.used + " / "
                                         + driveCard.modelData.size + ")")
-                            color: "#AABACB"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.secondary
+                            font.family: Theme.font
+                            font.pixelSize: 12
                             elide: Text.ElideRight
                         }
 
@@ -154,9 +154,9 @@ Rectangle {
 
                                 Text {
                                     text: root.traceMode ? "TOP 5 VFS READERS" : "TOP 5 SESSION READERS"
-                                    color: "#B3DDFF"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                    color: Theme.accent
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
                                     font.bold: true
                                 }
 
@@ -174,9 +174,9 @@ Rectangle {
                                         Text {
                                             width: readEntry.width - 74
                                             text: readEntry.entry ? readEntry.entry.name : "—"
-                                            color: readEntry.entry ? "#EAF4FF" : "#6E8194"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            color: readEntry.entry ? Theme.text : "#6E8194"
+                                            font.family: Theme.font
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                         Text {
@@ -185,9 +185,9 @@ Rectangle {
                                                 ? readEntry.entry.rateMiBps.toFixed(2) + " MiB/s"
                                                 : ""
                                             horizontalAlignment: Text.AlignRight
-                                            color: "#B3DDFF"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            color: Theme.accent
+                                            font.family: Theme.font
+                                            font.pixelSize: 11
                                         }
                                     }
                                 }
@@ -200,9 +200,9 @@ Rectangle {
 
                                 Text {
                                     text: root.traceMode ? "TOP 5 VFS WRITERS" : "TOP 5 SESSION WRITERS"
-                                    color: "#D4E5FF"
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 10
+                                    color: Theme.highlight
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
                                     font.bold: true
                                 }
 
@@ -220,9 +220,9 @@ Rectangle {
                                         Text {
                                             width: writeEntry.width - 74
                                             text: writeEntry.entry ? writeEntry.entry.name : "—"
-                                            color: writeEntry.entry ? "#EAF4FF" : "#6E8194"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            color: writeEntry.entry ? Theme.text : "#6E8194"
+                                            font.family: Theme.font
+                                            font.pixelSize: 11
                                             elide: Text.ElideRight
                                         }
                                         Text {
@@ -231,9 +231,9 @@ Rectangle {
                                                 ? writeEntry.entry.rateMiBps.toFixed(2) + " MiB/s"
                                                 : ""
                                             horizontalAlignment: Text.AlignRight
-                                            color: "#D4E5FF"
-                                            font.family: "JetBrainsMono Nerd Font"
-                                            font.pixelSize: 10
+                                            color: Theme.highlight
+                                            font.family: Theme.font
+                                            font.pixelSize: 11
                                         }
                                     }
                                 }
@@ -251,17 +251,17 @@ Rectangle {
                 Text {
                     visible: root.drives.length === 0
                     text: "No physical SSDs detected"
-                    color: "#AABACB"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
+                    color: Theme.secondary
+                    font.family: Theme.font
+                    font.pixelSize: 13
                 }
 
                 Text {
                     width: parent.width
                     text: root.attribution
                     color: "#8EA2B8"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.family: Theme.font
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                 }
             }
@@ -304,8 +304,8 @@ Rectangle {
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: Icons.disk
-            color: "#EAF4FF"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 18
 
             MouseArea {
@@ -327,8 +327,8 @@ Rectangle {
                 verticalAlignment: Text.AlignVCenter
                 text: (index + 1) + ":" +
                     (modelData.usedPercent == null ? "—" : modelData.usedPercent + "%")
-                color: "#EAF4FF"
-                font.family: "JetBrainsMono Nerd Font"
+                color: Theme.text
+                font.family: Theme.font
                 font.pixelSize: 12
                 font.bold: true
             }
@@ -339,8 +339,8 @@ Rectangle {
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: "—"
-            color: "#EAF4FF"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
         }

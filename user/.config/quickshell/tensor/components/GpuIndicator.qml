@@ -1,7 +1,9 @@
 // Separate RTX 5070 telemetry pill, populated by standby-aware user collector.
 // If Hyprland's DPMS state cannot be verified, never wake GPU to query it.
 import QtQuick
+import "Stillwater.js" as Theme
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import "Icons.js" as Icons
 
@@ -16,7 +18,7 @@ Rectangle {
     implicitWidth: labelRow.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
-    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
@@ -30,8 +32,8 @@ Rectangle {
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: Icons.gpu
-            color: "#EAF4FF"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 18
             opacity: root.gpu.available ? 1 : 0.5
         }
@@ -44,8 +46,8 @@ Rectangle {
             width: Math.ceil(temperatureSlot.advanceWidth)
             horizontalAlignment: Text.AlignRight
             TextMetrics { id: temperatureSlot; font: temperatureLabel.font; text: "100°" }
-            color: "#EAF4FF"
-            font.family: "JetBrainsMono Nerd Font"
+            color: Theme.text
+            font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
         }
@@ -59,7 +61,7 @@ Rectangle {
             horizontalAlignment: Text.AlignRight
             TextMetrics { id: percentSlot; font: percentLabel.font; text: "100%" }
             color: "#A8C8DC"
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: Theme.font
             font.pixelSize: 11
         }
     }
@@ -69,44 +71,42 @@ Rectangle {
         visible: hover.hovered || root.pinDetails
         grabFocus: false
         color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: glassCard }
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
-        implicitWidth: 305
-        implicitHeight: info.implicitHeight + 30
+        implicitWidth: 430
+        implicitHeight: info.implicitHeight + 42
 
-        Rectangle {
+        GlassPopupSurface {
+            id: glassCard
             anchors.fill: parent
-            radius: 13
-            color: "#EF1A222D"
-            border.width: 1
-            border.color: "#49FFFFFF"
             Column {
                 id: info
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 15 }
                 spacing: 9
                 Text {
                     text: "NVIDIA RTX 5070"
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 13
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 15
                     font.bold: true
                 }
                 Rectangle { width: parent.width; height: 1; color: "#28FFFFFF" }
                 Text {
                     text: "Die temperature    " + (root.gpu.temperatureC == null
                         ? "—" : root.gpu.temperatureC + "°C")
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 12
                 }
                 Text {
                     text: "GPU utilization    " + (root.gpu.utilizationPercent == null
                         ? "—" : root.gpu.utilizationPercent + "%")
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 12
                 }
                 Text {
                     text: "VRAM                " + (
@@ -114,8 +114,8 @@ Rectangle {
                         ? "—" : Math.round(root.gpu.usedMiB) + " / " +
                           Math.round(root.gpu.totalMiB) + " MiB")
                     color: "#B5CBDC"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 11
+                    font.family: Theme.font
+                    font.pixelSize: 12
                 }
                 Text {
                     width: parent.width
@@ -123,8 +123,8 @@ Rectangle {
                     text: root.gpu.available ? "Sampled every 5s while displays are awake"
                         : (root.gpu.reason || "NVIDIA telemetry unavailable")
                     color: "#8198AD"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.family: Theme.font
+                    font.pixelSize: 11
                 }
             }
         }

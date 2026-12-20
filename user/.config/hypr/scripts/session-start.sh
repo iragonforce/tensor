@@ -105,8 +105,15 @@ run_shell_once cliphist-text 'wl-paste --type text --watch cliphist -max-items 1
 run_shell_once cliphist-image 'wl-paste --type image --watch cliphist -max-items 10000 store'
 sleep 0.2
 
-# Eww widget backend.
-run_once eww-daemon eww daemon
+# Eww enumerates disks synchronously. Hide the network mounts only in its
+# process tree; an unreachable share must not block the widget IPC socket.
+if ! pgrep -u "$USER" -x eww >/dev/null && ! timeout 2 eww ping >/dev/null 2>&1; then
+  if command -v bwrap >/dev/null && [[ -d /mnt/nexus-smb ]]; then
+    run_once eww-daemon bwrap --bind / / --tmpfs /mnt/nexus-smb -- eww daemon --no-daemonize
+  else
+    run_once eww-daemon eww daemon
+  fi
+fi
 sleep 0.2
 
 # One supervised Quickshell bar at graphical login. Keep the independent

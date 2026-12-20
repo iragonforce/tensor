@@ -1,6 +1,7 @@
 // Read-only Hyprland window title, matching Waybar's title rewrites.
 // No polling subprocess or desktop changes; uses Quickshell's Hyprland integration.
 import QtQuick
+import "Stillwater.js" as Theme
 import Quickshell.Hyprland
 
 Rectangle {
@@ -28,7 +29,7 @@ Rectangle {
     implicitWidth: Math.max(115, Math.min(455, titleText.implicitWidth + 22))
     implicitHeight: 42
     radius: embedded ? 0 : 16
-    color: embedded ? "transparent" : "#33BEBEBE"
+    color: embedded ? "transparent" : Theme.clear
     border.width: embedded ? 0 : 1
     border.color: "#29FFFFFF"
 
@@ -36,8 +37,8 @@ Rectangle {
         id: titleText
         anchors.centerIn: parent
         width: root.width - 22
-        color: "#EAF4FF"
-        font.family: "JetBrainsMono Nerd Font"
+        color: Theme.text
+        font.family: Theme.font
         font.pixelSize: 13
         font.bold: true
         text: root.displayTitle

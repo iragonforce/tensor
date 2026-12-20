@@ -1,7 +1,9 @@
 // Preview-only network pill with 500ms background interface metrics.
 // Reads atomic snapshots from a systemd --user service, not a QML poller.
 import QtQuick
+import "Stillwater.js" as Theme
 import Quickshell
+import Quickshell.Wayland
 import Quickshell.Io
 import "Icons.js" as Icons
 
@@ -30,7 +32,7 @@ Rectangle {
     readonly property var uploadParts: rateParts(online ? upText : "")
     readonly property var downloadParts: rateParts(online ? downText : "")
     radius: 16
-    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
@@ -41,20 +43,18 @@ Rectangle {
         visible: networkHover.hovered
         grabFocus: false
         color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: glassCard }
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: 8
 
-        implicitWidth: 418
-        implicitHeight: popupContents.implicitHeight + 30
+        implicitWidth: 540
+        implicitHeight: popupContents.implicitHeight + 42
 
-        Rectangle {
+        GlassPopupSurface {
+            id: glassCard
             anchors.fill: parent
-            radius: 14
-            color: "#EF222C38"
-            border.width: 1
-            border.color: "#59FFFFFF"
 
             Column {
                 id: popupContents
@@ -70,16 +70,16 @@ Rectangle {
                     spacing: 12
                     Text {
                         text: "NETWORK ACTIVITY"
-                        color: "#EAF4FF"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
+                        color: Theme.text
+                        font.family: Theme.font
+                        font.pixelSize: 15
                         font.bold: true
                     }
                     Text {
                         text: "500 ms · 30s history"
-                        color: "#AABACB"
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 11
+                        color: Theme.secondary
+                        font.family: Theme.font
+                        font.pixelSize: 12
                     }
                 }
 
@@ -88,9 +88,9 @@ Rectangle {
                 Text {
                     text: (root.metrics.interface || "No default interface") +
                         " · " + (root.metrics.link || "monitor unavailable")
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 12
+                    color: Theme.text
+                    font.family: Theme.font
+                    font.pixelSize: 13
                     font.bold: true
                 }
 
@@ -100,16 +100,16 @@ Rectangle {
                         spacing: 6
                         Text {
                             text: "↓ DOWNLOAD"
-                            color: "#B3DDFF"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.accent
+                            font.family: Theme.font
+                            font.pixelSize: 12
                             font.bold: true
                         }
                         Text {
                             text: root.downText
-                            color: "#EAF4FF"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 16
                             font.bold: true
                         }
                     }
@@ -117,16 +117,16 @@ Rectangle {
                         spacing: 6
                         Text {
                             text: "↑ UPLOAD"
-                            color: "#D4E5FF"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.highlight
+                            font.family: Theme.font
+                            font.pixelSize: 12
                             font.bold: true
                         }
                         Text {
                             text: root.upText
-                            color: "#EAF4FF"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+                            color: Theme.text
+                            font.family: Theme.font
+                            font.pixelSize: 16
                             font.bold: true
                         }
                     }
@@ -142,28 +142,28 @@ Rectangle {
                         spacing: 5
                         Text {
                             text: "DOWNLOAD"
-                            color: "#B3DDFF"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 10
+                            color: Theme.accent
+                            font.family: Theme.font
+                            font.pixelSize: 11
                             font.bold: true
                         }
                         Text {
                             text: "30s avg: " + (root.metrics.avgDownText || "…")
-                            color: "#D8E5F2"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.secondary
+                            font.family: Theme.font
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "30s peak: " + (root.metrics.peakDownText || "…")
-                            color: "#D8E5F2"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.secondary
+                            font.family: Theme.font
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "Received: " + (root.metrics.totalDownText || "—")
-                            color: "#D8E5F2"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.secondary
+                            font.family: Theme.font
+                            font.pixelSize: 12
                         }
                     }
                     Column {
@@ -171,28 +171,28 @@ Rectangle {
                         spacing: 5
                         Text {
                             text: "UPLOAD"
-                            color: "#D4E5FF"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 10
+                            color: Theme.highlight
+                            font.family: Theme.font
+                            font.pixelSize: 11
                             font.bold: true
                         }
                         Text {
                             text: "30s avg: " + (root.metrics.avgUpText || "…")
-                            color: "#D8E5F2"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.secondary
+                            font.family: Theme.font
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "30s peak: " + (root.metrics.peakUpText || "…")
-                            color: "#D8E5F2"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.secondary
+                            font.family: Theme.font
+                            font.pixelSize: 12
                         }
                         Text {
                             text: "Sent: " + (root.metrics.totalUpText || "—")
-                            color: "#D8E5F2"
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            color: Theme.secondary
+                            font.family: Theme.font
+                            font.pixelSize: 12
                         }
                     }
                 }
@@ -202,8 +202,8 @@ Rectangle {
                 Text {
                     width: parent.width
                     color: "#8EA2B8"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.family: Theme.font
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                     text: "Packets RX/TX: " +
                         (root.metrics.rxPackets == null ? "—" : root.metrics.rxPackets) +
@@ -212,8 +212,8 @@ Rectangle {
                 Text {
                     width: parent.width
                     color: "#8EA2B8"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.family: Theme.font
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                     text: "Errors RX/TX: " +
                         (root.metrics.rxErrors == null ? "—" : root.metrics.rxErrors) +
@@ -225,8 +225,8 @@ Rectangle {
                 Text {
                     width: parent.width
                     color: "#8EA2B8"
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 10
+                    font.family: Theme.font
+                    font.pixelSize: 11
                     elide: Text.ElideRight
                     text: "Interface totals since selection; speeds in bits/sec"
                 }
@@ -264,9 +264,9 @@ Rectangle {
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: root.online ? Icons.ethernet : Icons.ethernetOff
-            color: "#EAF4FF"
+            color: Theme.text
             opacity: root.online ? 1.0 : 0.45
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: Theme.font
             font.pixelSize: 18
         }
 
@@ -278,8 +278,8 @@ Rectangle {
                 Text {
                     width: 10
                     text: "↑"
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -287,8 +287,8 @@ Rectangle {
                     width: 28
                     text: root.uploadParts.amount
                     horizontalAlignment: Text.AlignRight
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -296,8 +296,8 @@ Rectangle {
                     width: 27
                     text: root.uploadParts.unit
                     horizontalAlignment: Text.AlignLeft
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -308,8 +308,8 @@ Rectangle {
                 Text {
                     width: 10
                     text: "↓"
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -317,8 +317,8 @@ Rectangle {
                     width: 28
                     text: root.downloadParts.amount
                     horizontalAlignment: Text.AlignRight
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -326,8 +326,8 @@ Rectangle {
                     width: 27
                     text: root.downloadParts.unit
                     horizontalAlignment: Text.AlignLeft
-                    color: "#EAF4FF"
-                    font.family: "JetBrainsMono Nerd Font"
+                    color: Theme.text
+                    font.family: Theme.font
                     font.pixelSize: 10
                     font.bold: true
                 }

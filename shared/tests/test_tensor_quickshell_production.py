@@ -15,7 +15,7 @@ class QuickshellProductionTests(unittest.TestCase):
         self.assertEqual(shell.count("exclusiveZone: 50"), 1)
         self.assertEqual(shell.count("exclusionMode: ExclusionMode.Ignore"), 2)
         self.assertIn('screen.name === "DP-5"', shell)
-        self.assertIn('windowY: 8', shell)
+        self.assertEqual(shell.count('WlrLayershell.namespace: "tensor-glass-bar"'), 3)
         self.assertNotIn('Waybar', shell)
 
     def test_graphical_session_starts_one_supervised_bar(self):
@@ -55,7 +55,8 @@ class QuickshellProductionTests(unittest.TestCase):
         self.assertNotIn("waybar-workspaces/order.json", strip)
         for component in ("LeftPill.qml", "WorkspaceStrip.qml", "Clock.qml"):
             src = (Q / "components" / component).read_text()
-            self.assertIn("property real glassWindowY: 8", src)
+            self.assertNotIn("glassWindowY", src)
+            self.assertIn("Theme.panelRadius", src)
 
     def test_legacy_removal_is_explicit_and_guarded(self):
         script = (Q / "scripts/promote-quickshell.sh").read_text()

@@ -1,6 +1,7 @@
 // StatusNotifier tray beside Bluetooth; follows live background app entries.
 // Native platform menus require UseQApplication in root shell.qml.
 import QtQuick
+import "Stillwater.js" as Theme
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Services.SystemTray
@@ -20,7 +21,7 @@ Rectangle {
     implicitWidth: visible ? icons.implicitWidth + (root.glassEmbedded ? 8 : 16) : 0
     implicitHeight: 42
     radius: 16
-    color: root.glassEmbedded ? "transparent" : "#33BEBEBE"
+    color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
