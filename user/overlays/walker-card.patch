@@ -1,0 +1,13 @@
+diff --git a/.config/walker/config.toml b/.config/walker/config.toml
+--- a/.config/walker/config.toml
++++ b/.config/walker/config.toml
+@@ -4 +4,9 @@
++# Limit the compositor lens to the launcher's own surface.
++[shell]
++layer = "overlay"
++anchor_top = false
++anchor_bottom = false
++anchor_left = false
++anchor_right = false
++
+ [providers.actions]

@@ -139,7 +139,7 @@ hl.config({ ["decoration"] = { ["blur"] = { ["new_optimizations"] = true } } })
 hl.config({ ["decoration"] = { ["blur"] = { ["vibrancy"] = 0.25 } } })
 -- Native acrylic; no output capture by the bar.
 hl.config({ decoration = { blur = { variant = "acrylic", popups = true, acrylic = {
-    refraction = 10, bulb = 32, clarity = 0.68, aberration = 0.008, tint = "rgba(a8d8d210)"
+    refraction = 24, bulb = 48, clarity = 0.82, aberration = 0.025, tint = "rgba(a8d8d210)"
 } } } })
 
 hl.config({ ["animations"] = { ["enabled"] = true } })
