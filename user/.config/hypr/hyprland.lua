@@ -40,15 +40,13 @@ hl.monitor({ ["output"] = "", ["mode"] = "preferred", ["position"] = "auto", ["s
 --## MY PROGRAMS ###
 --##################
 
-hl.layer_rule({ ["name"] = "migrated-3", ["blur"] = true, ["match"] = { ["namespace"] = "rofi" } })
-hl.layer_rule({ ["name"] = "migrated-4", ["ignore_alpha"] = 0, ["match"] = { ["namespace"] = "rofi" } })
 hl.layer_rule({ ["name"] = "migrated-5", ["blur"] = true, ["match"] = { ["namespace"] = "hyprlock" } })
 hl.layer_rule({ ["name"] = "migrated-6", ["ignore_alpha"] = 0, ["match"] = { ["namespace"] = "hyprlock" } })
 
 -- Stillwater: blur visible glass, not transparent hit targets.
 hl.layer_rule({
     name = "stillwater-desktop-glass",
-    match = { namespace = "^(swaync-(notification-window|control-center)|tensor-notification-details|tensor-eww-glass)$" },
+    match = { namespace = "^(swaync-(notification-window|control-center)|tensor-notification-details|tensor-eww-glass|tensor-glass-bar|swayosd)$" },
     blur = true,
     ignore_alpha = 0.08,
 })
@@ -70,8 +68,8 @@ hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("QT_QPA_PLATFORM", "wayland")
-hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
-hl.env("QT_STYLE_OVERRIDE", "Breeze")
+hl.env("QT_QPA_PLATFORMTHEME", "qt6ct:qt5ct")
+hl.env("QT_STYLE_OVERRIDE", "Fusion")
 hl.env("GTK_THEME", "Adwaita:dark")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
@@ -109,9 +107,9 @@ hl.config({ ["general"] = { ["gaps_in"] = 2 } })
 hl.config({ ["general"] = { ["gaps_out"] = 4 } })
 
 -- Border size and colors define focused vs unfocused window outlines.
-hl.config({ ["general"] = { ["border_size"] = 0 } })
-hl.config({ ["general"] = { ["col"] = { ["active_border"] = { colors = {"rgba(33ccff88)", "rgba(00ff9988)"}, angle = 45 } } } })
-hl.config({ ["general"] = { ["col"] = { ["inactive_border"] = "rgba(59595944)" } } })
+hl.config({ ["general"] = { ["border_size"] = 1 } })
+hl.config({ ["general"] = { ["col"] = { ["active_border"] = { colors = {"rgba(a8d8d2b0)", "rgba(d8f1ec66)"}, angle = 45 } } } })
+hl.config({ ["general"] = { ["col"] = { ["inactive_border"] = "rgba(c2ccd32b)" } } })
 hl.config({ ["general"] = { ["resize_on_border"] = true } })
 hl.config({ ["general"] = { ["allow_tearing"] = false } })
 
@@ -119,11 +117,11 @@ hl.config({ ["general"] = { ["allow_tearing"] = false } })
 hl.config({ ["general"] = { ["layout"] = "dwindle" } })
 
 -- Opacity only affects non-fullscreen windows. Fullscreen remains fully opaque.
-hl.config({ ["decoration"] = { ["rounding"] = 10 } })
+hl.config({ ["decoration"] = { ["rounding"] = 18 } })
 hl.config({ ["decoration"] = { ["rounding_power"] = 2 } })
--- Push non-fullscreen windows into visibly translucent territory so the blur actually reads.
-hl.config({ ["decoration"] = { ["active_opacity"] = 0.95 } })
-hl.config({ ["decoration"] = { ["inactive_opacity"] = 0.75 } })
+-- Let surfaces provide transparency; preserve application text.
+hl.config({ ["decoration"] = { ["active_opacity"] = 1.0 } })
+hl.config({ ["decoration"] = { ["inactive_opacity"] = 0.97 } })
 hl.config({ ["decoration"] = { ["fullscreen_opacity"] = 1.0 } })
 
 -- Shadow is intentionally subtle because blur/opacities already provide depth.
@@ -138,7 +136,11 @@ hl.config({ ["decoration"] = { ["blur"] = { ["enabled"] = true } } })
 hl.config({ ["decoration"] = { ["blur"] = { ["size"] = 10 } } })
 hl.config({ ["decoration"] = { ["blur"] = { ["passes"] = 2 } } })
 hl.config({ ["decoration"] = { ["blur"] = { ["new_optimizations"] = true } } })
-hl.config({ ["decoration"] = { ["blur"] = { ["vibrancy"] = 0.6 } } })
+hl.config({ ["decoration"] = { ["blur"] = { ["vibrancy"] = 0.25 } } })
+-- Native acrylic; no output capture by the bar.
+hl.config({ decoration = { blur = { variant = "acrylic", popups = true, acrylic = {
+    refraction = 10, bulb = 32, clarity = 0.68, aberration = 0.008, tint = "rgba(a8d8d210)"
+} } } })
 
 hl.config({ ["animations"] = { ["enabled"] = true } })
 
@@ -150,23 +152,23 @@ hl.curve("gentleOvershot", { type = "bezier", points = { {0.16, 1}, {0.3, 1.08} 
 
 hl.animation({ ["leaf"] = "global", ["enabled"] = true, ["speed"] = 1, ["bezier"] = "default" })
 
-hl.animation({ ["leaf"] = "border", ["enabled"] = true, ["speed"] = 5, ["bezier"] = "easeOutQuart" })
-hl.animation({ ["leaf"] = "windows", ["enabled"] = true, ["speed"] = 4, ["bezier"] = "smooth" })
-hl.animation({ ["leaf"] = "windowsIn", ["enabled"] = true, ["speed"] = 4, ["bezier"] = "smooth", ["style"] = "popin 82%" })
-hl.animation({ ["leaf"] = "windowsOut", ["enabled"] = true, ["speed"] = 3, ["bezier"] = "easeInCubic", ["style"] = "popin 82%" })
+hl.animation({ ["leaf"] = "border", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "easeOutQuart" })
+hl.animation({ ["leaf"] = "windows", ["enabled"] = true, ["speed"] = 2.6, ["bezier"] = "smooth" })
+hl.animation({ ["leaf"] = "windowsIn", ["enabled"] = true, ["speed"] = 2.6, ["bezier"] = "smooth", ["style"] = "popin 95%" })
+hl.animation({ ["leaf"] = "windowsOut", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "easeInCubic", ["style"] = "popin 95%" })
 
-hl.animation({ ["leaf"] = "fadeIn", ["enabled"] = true, ["speed"] = 3, ["bezier"] = "easeOutCubic" })
-hl.animation({ ["leaf"] = "fadeOut", ["enabled"] = true, ["speed"] = 2.5, ["bezier"] = "easeInCubic" })
-hl.animation({ ["leaf"] = "fade", ["enabled"] = true, ["speed"] = 3, ["bezier"] = "easeOutCubic" })
+hl.animation({ ["leaf"] = "fadeIn", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "easeOutCubic" })
+hl.animation({ ["leaf"] = "fadeOut", ["enabled"] = true, ["speed"] = 1.4, ["bezier"] = "easeInCubic" })
+hl.animation({ ["leaf"] = "fade", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "easeOutCubic" })
 
-hl.animation({ ["leaf"] = "layers", ["enabled"] = true, ["speed"] = 4, ["bezier"] = "smooth" })
-hl.animation({ ["leaf"] = "layersIn", ["enabled"] = true, ["speed"] = 4, ["bezier"] = "smooth", ["style"] = "fade" })
-hl.animation({ ["leaf"] = "layersOut", ["enabled"] = true, ["speed"] = 3, ["bezier"] = "easeInCubic", ["style"] = "fade" })
+hl.animation({ ["leaf"] = "layers", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "smooth" })
+hl.animation({ ["leaf"] = "layersIn", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "smooth", ["style"] = "fade" })
+hl.animation({ ["leaf"] = "layersOut", ["enabled"] = true, ["speed"] = 1.4, ["bezier"] = "easeInCubic", ["style"] = "fade" })
 
-hl.animation({ ["leaf"] = "fadeLayersIn", ["enabled"] = true, ["speed"] = 3, ["bezier"] = "easeOutCubic" })
-hl.animation({ ["leaf"] = "fadeLayersOut", ["enabled"] = true, ["speed"] = 2.5, ["bezier"] = "easeInCubic" })
+hl.animation({ ["leaf"] = "fadeLayersIn", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "easeOutCubic" })
+hl.animation({ ["leaf"] = "fadeLayersOut", ["enabled"] = true, ["speed"] = 1.4, ["bezier"] = "easeInCubic" })
 
-hl.animation({ ["leaf"] = "workspaces", ["enabled"] = true, ["speed"] = 3.5, ["bezier"] = "smooth", ["style"] = "slide" })
+hl.animation({ ["leaf"] = "workspaces", ["enabled"] = true, ["speed"] = 2.6, ["bezier"] = "smooth", ["style"] = "slide" })
 
 -- Hyprland 0.55 removed the old dwindle:pseudotile config key.
 -- Keep pseudo control on the keybind instead: Command+P still uses the `pseudo` dispatcher.
@@ -624,9 +626,7 @@ bind_cmd("XF86AudioRaiseVolume", up, { repeating = true })
 --## LAYER RULES        ###
 --#########################
 
--- Do not blur the whole Waybar layer. The layer spans the full monitor width, so compositor
--- layer blur creates a visible full-width strip behind the three bubbles.
--- The bubbles themselves are rendered by Waybar CSS.
+-- See the Stillwater glass layer rules above.
 
 --#############################
 --## WINDOWS AND WORKSPACES ###

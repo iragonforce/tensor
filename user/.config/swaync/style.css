@@ -26,7 +26,7 @@
     border-radius: 18px;
     margin: 4px 8px;
     padding: 0;
-    transition: background-color 175ms ease, border-color 175ms ease;
+    transition: background-color 190ms ease, border-color 190ms ease;
 }
 .notification:hover {
     background-color: rgba(21, 29, 40, 0.78);
@@ -51,7 +51,7 @@
     color: #F1F6F8;
     background: rgba(255, 255, 255, 0.09);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 9px;
+    border-radius: 8px;
     margin: 6px;
     padding: 3px;
     min-width: 24px;
@@ -64,18 +64,18 @@
 .notification-action {
     background: rgba(168, 216, 210, 0.10);
     border: 1px solid rgba(168, 216, 210, 0.26);
-    border-radius: 10px;
+    border-radius: 12px;
     color: #D8F1EC;
     padding: 6px 14px;
     margin: 4px;
-    transition: background-color 145ms ease, border-color 145ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease;
 }
 .notification-action:hover {
     background: rgba(168, 216, 210, 0.20);
     border-color: rgba(168, 216, 210, 0.52);
 }
 .control-center {
-    border-radius: 23px;
+    border-radius: 22px;
     padding: 12px;
 }
 .control-center .notification {
@@ -96,10 +96,10 @@
     background: rgba(255, 255, 255, 0.08);
     color: #F1F6F8;
     border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 5px 14px;
     font-size: 12px;
-    transition: background-color 145ms ease;
+    transition: background-color 140ms ease;
 }
 .widget-title > button:hover { background: rgba(168, 216, 210, 0.18); }
 .widget-dnd { color: #C2CCD3; padding: 8px 12px; }

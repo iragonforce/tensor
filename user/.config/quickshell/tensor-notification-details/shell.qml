@@ -109,7 +109,7 @@ ShellRoot {
             anchors.fill: parent
             // Match the bar popover's material without a second capture or
             // imports outside this Quickshell config root.
-            radius: 23
+            radius: 22
             border.width: 1
             border.color: "#70FFFFFF"
             gradient: Gradient {
@@ -137,15 +137,15 @@ ShellRoot {
             scale: root.expanded ? 1 : 0.975
 
             Behavior on opacity {
-                NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
             }
             Behavior on scale {
-                NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
             }
             transform: Translate {
                 y: root.expanded ? 0 : -12
                 Behavior on y {
-                    NumberAnimation { duration: 145; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                 }
             }
 

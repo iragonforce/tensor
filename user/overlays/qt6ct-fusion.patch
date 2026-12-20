@@ -1,0 +1,6 @@
+diff --git a/.config/qt6ct/qt6ct.conf b/.config/qt6ct/qt6ct.conf
+--- a/.config/qt6ct/qt6ct.conf
++++ b/.config/qt6ct/qt6ct.conf
+@@ -6 +6 @@
+-style=Breeze
++style=Fusion

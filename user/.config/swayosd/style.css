@@ -1,0 +1,39 @@
+window#osd {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(18, 24, 33, 0.72);
+}
+
+window#osd #container {
+  margin: 10px 16px;
+}
+
+window#osd image,
+window#osd label {
+  color: #F1F6F8;
+  font-size: 11px;
+}
+
+window#osd progressbar,
+window#osd segmentedprogress {
+  min-height: 5px;
+  border-radius: 999px;
+  background: transparent;
+  border: none;
+}
+
+window#osd trough,
+window#osd segment {
+  min-height: inherit;
+  border-radius: inherit;
+  border: none;
+  background: rgba(168, 216, 210, 0.18);
+}
+
+window#osd progress,
+window#osd segment.active {
+  min-height: inherit;
+  border-radius: inherit;
+  border: none;
+  background: #A8D8D2;
+}
