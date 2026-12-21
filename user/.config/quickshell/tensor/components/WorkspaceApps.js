@@ -117,5 +117,8 @@ function displayName(app) {
         return "ChatGPT";
     if (name.indexOf("ghostty") !== -1)
         return "Ghostty";
-    return text(app.title) || text(app.className);
+    const labels = { "com.nousresearch.hermes": "Hermes", "zen": "Zen Browser",
+        "steam": "Steam", "thunar": "Thunar", "org.kde.dolphin": "Dolphin",
+        "com.btop.term": "btop", "obsidian": "Obsidian" };
+    return labels[name] || text(app.className) || text(app.appId);
 }

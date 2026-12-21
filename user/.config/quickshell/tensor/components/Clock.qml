@@ -53,9 +53,7 @@ Rectangle {
             font.pixelSize: 12
             font.bold: true
 
-            ToolTip.visible: dateHover.containsMouse
-            ToolTip.delay: 600
-            ToolTip.text: Qt.formatDateTime(systemClock.date, "dddd, MMMM d, yyyy")
+            GlassHint { targetItem: dateLabel; requested: dateHover.containsMouse; label: Qt.formatDateTime(systemClock.date, "dddd, MMMM d, yyyy") }
 
             MouseArea {
                 id: dateHover

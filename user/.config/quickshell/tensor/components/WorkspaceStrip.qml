@@ -1,6 +1,4 @@
-// Preview-only Quickshell workspace strip for Hyprland Lua.
-// Reactive native model, no hyprctl polling. Existing GTK strip remains
-// authoritative until drag reorder/close confirmation parity is verified.
+// Per-output workspace strip. Keep icons visible while a name is shown.
 import QtQuick
 import "Stillwater.js" as Theme
 import Quickshell
@@ -98,7 +96,7 @@ Rectangle {
     function nextFreeId() {
         const all = Hyprland.workspaces.values || [];
         const used = new Set(all.filter(ws => ws && ws.id > 0).map(ws => ws.id));
-        for (let id = 1; id < 1000; id++)
+        for (let id = root.outputName === "DP-3" ? 11 : 1; id < 1000; id++)
             if (id !== 10 && !used.has(id))
                 return id;
         return -1;
@@ -106,8 +104,7 @@ Rectangle {
 
     function activate(id) {
         if (id <= 0) return;
-        // Always target the primary preview output, even if the focused
-        // monitor was previously DP-3. Lua API matches the old GTK strip.
+        // Only activate this strip’s monitor.
         Hyprland.dispatch('hl.dsp.focus({monitor="' + root.outputName + '"})');
         Hyprland.dispatch('hl.dsp.focus({workspace="' + id + '"})');
     }
@@ -116,7 +113,7 @@ Rectangle {
         const all = Hyprland.workspaces.values || [];
         // Do not rely solely on ws.toplevels.count; Quickshell 0.3.2 can
         // expose zero toplevels during a Hyprland 0.57 workspace transition.
-        // Include all existing workspaces on DP-5, including the active empty
+        // Include all existing workspaces on this output, including the active empty
         // workspace, so buttons don't vanish when clients move or minimize.
         let visible = all.filter(ws =>
             ws && ws.id > 0 && ws.monitor &&
@@ -285,6 +282,12 @@ Rectangle {
                 Behavior on color { ColorAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
 
                 HoverHandler { id: workspaceHover }
+                GlassHint {
+                    targetItem: workspaceButton
+                    requested: workspaceHover.hovered
+                    label: "Desktop " + workspaceButton.workspace.id + (workspaceButton.appCount
+                        ? "  ·  " + workspaceButton.apps.map(app => WorkspaceApps.displayName(app)).join("  ·  ") : "")
+                }
 
                 // Underline gives the selected workspace a stable anchor,
                 // instead of using only a colored rounded rectangle.
@@ -300,13 +303,13 @@ Rectangle {
                 }
 
                 // Every workspace shows its live, distinct app identities.
-                // Hover reveals its numeric ID. An empty workspace shows
+                // Hover reveals the application names. An empty workspace shows
                 // only the ID: never imply Steam/Firefox/etc is still open.
                 Row {
                     id: appRow
                     anchors.centerIn: parent
                     spacing: Theme.gapBadge
-                    visible: !workspaceHover.hovered && workspaceButton.appCount > 0
+                    visible: workspaceButton.appCount > 0
 
                     Repeater {
                         model: workspaceButton.apps.slice(0, 3)
@@ -336,7 +339,7 @@ Rectangle {
 
                 Text {
                     anchors.centerIn: parent
-                    visible: workspaceHover.hovered || workspaceButton.appCount === 0
+                    visible: workspaceButton.appCount === 0
                     text: String(workspaceButton.workspace.id)
                     color: workspaceButton.selected ? Theme.workspaceText : Theme.workspaceLabel
                     opacity: workspaceHover.hovered || workspaceButton.selected ? 1.0 : 0.60

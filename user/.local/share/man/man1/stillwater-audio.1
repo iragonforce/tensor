@@ -1,0 +1,14 @@
+.TH STILLWATER-AUDIO 1 "2026-12-21" "Tensor" "User Commands"
+.SH NAME
+stillwater-audio \- inspect and change Stillwater output routing and fidelity
+.SH SYNOPSIS
+.B python3 ~/.config/quickshell/tensor/scripts/stillwater-audio.py
+status | select {phones|speakers|airpods} | pcm {phones|speakers} BITS RATE | codec {aac|sbc_xq|sbc|msbc|cvsd}
+.SH DESCRIPTION
+Print JSON with the selected route and available choices. Select moves current playback streams. The connected Apple headset is identified using the unique matching BlueZ card and its live sink, not an address or display name. Headset profiles change both playback and microphone availability.
+.PP
+PCM sets USB output format, not source bit depth or the global graph clock. It writes a managed user override and briefly restarts WirePlumber. Stop calls and recording first. Inactive hardware is probed with silence; a failed format readback restores the old override. For the Speaker path labelled Beyerdynamic use 16, 24 or 32 bits. The Edifier SPDIF path supports 16 bits. Use rates listed by status for the selected path.
+.SH RECOVERY
+Select phones and apply 32 192000; select speakers and apply 16 48000. Both defaults together remove the managed override. To recover manually, move only the managed 99-zz-stillwater-output.conf out of the user WirePlumber configuration directory and restart the user wireplumber service. Recheck the output and volume.
+.SH DEPENDENCIES
+Python 3, Linux ALSA procfs, PipeWire Pulse (pactl, pacat), systemd user manager, WirePlumber. Bluetooth requires a connected supported device.

@@ -65,11 +65,7 @@ Rectangle {
 
                 HoverHandler { id: hit }
 
-                ToolTip.visible: hit.hovered
-                ToolTip.delay: 800
-                ToolTip.text: iconSlot.modelData.tooltipTitle
-                    || iconSlot.modelData.title
-                    || iconSlot.modelData.id
+                GlassHint { targetItem: iconSlot; requested: hit.hovered; label: iconSlot.modelData.tooltipTitle || iconSlot.modelData.title || iconSlot.modelData.id || "" }
 
                 MouseArea {
                     anchors.fill: parent

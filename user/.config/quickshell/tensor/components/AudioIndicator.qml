@@ -48,9 +48,11 @@ Rectangle {
                                        : kind === "speakers" ? Icons.speakers
                                        : Icons.volume
 
-    readonly property string statusTooltip: !audio ? "Audio unavailable"
-        : "Default output: " + root.friendlyName
-          + "\nClick: choose headphones or speakers"
+    GlassHint {
+        targetItem: root
+        requested: (iconArea.containsMouse || valueArea.containsMouse) && !audioPopup.visible
+        label: root.friendlyName + "  ·  " + (root.muted ? "Muted" : root.volumePercent + "%")
+    }
 
     implicitWidth: items.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
@@ -98,9 +100,6 @@ Rectangle {
                         audioPopup.visible = !audioPopup.visible;
                 }
 
-                ToolTip.visible: containsMouse
-                ToolTip.delay: 600
-                ToolTip.text: root.statusTooltip
             }
         }
 
@@ -137,9 +136,6 @@ Rectangle {
                     wheel.accepted = true;
                 }
 
-                ToolTip.visible: containsMouse
-                ToolTip.delay: 600
-                ToolTip.text: root.statusTooltip
             }
         }
     }

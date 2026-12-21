@@ -6,6 +6,7 @@ import "Motion.js" as Motion
 import "Stillwater.js" as Theme
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import Quickshell.Wayland
 
@@ -19,21 +20,41 @@ PopupWindow {
     readonly property var mic: source && source.ready ? source.audio : null
     readonly property int volumePercent: audio ? Math.round(audio.volume * 100) : 0
 
-    readonly property string headphoneSink:
-        "alsa_output.usb-Generic_USB_Audio-00.HiFi__Speaker__sink"
-    readonly property string speakerSink:
-        "alsa_output.usb-Generic_USB_Audio-00.HiFi__SPDIF__sink"
-
-    function selectOutput(name) {
-        // Whitelisted sink identifiers only; migrate existing streams like the
-        // original GTK chooser. No dynamic command is accepted from users.
-        if (name !== headphoneSink && name !== speakerSink)
-            return;
-        const command = "sink=" + name +
-            '; pactl set-default-sink "$sink" && ' +
-            'pactl list short sink-inputs | while read -r id rest; do ' +
-            'pactl move-sink-input "$id" "$sink" || true; done';
-        Quickshell.execDetached(["bash", "-lc", command]);
+    property var stateInfo: ({})
+    property string issue: ""
+    property int bits: 0
+    property int rate: 0
+    property string codec: ""
+    readonly property bool wireless: stateInfo.active === "airpods"
+    readonly property bool wired: ["phones", "speakers"].includes(stateInfo.active)
+    readonly property bool changed: wireless ? codec !== stateInfo.codec
+        : wired && bits > 0 && rate > 0 && (bits !== stateInfo.bits || rate !== stateInfo.rate)
+    function request(args) {
+        if (control.running) return;
+        issue = "";
+        control.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/tensor/scripts/stillwater-audio.py"].concat(args);
+        control.running = true;
+    }
+    onVisibleChanged: if (visible) request(["status"])
+    onSinkChanged: if (visible) refresh.restart()
+    // Refresh on a device hotplug, not on every volume update.
+    readonly property int nodeCount: Pipewire.nodes.values.length
+    onNodeCountChanged: if (visible && !changed) refresh.restart()
+    Timer { id: refresh; interval: Motion.deliberate; onTriggered: if (popup.visible) popup.request(["status"]) }
+    Process {
+        id: control
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    if (result.error) { popup.issue = result.error; return; }
+                    popup.stateInfo = result;
+                    popup.bits = result.bits;
+                    popup.rate = result.rate;
+                    popup.codec = result.codec;
+                } catch (e) { popup.issue = "Audio status unavailable"; }
+            }
+        }
     }
 
     function setVolume(value) {
@@ -52,7 +73,7 @@ PopupWindow {
     anchor.gravity: Edges.Bottom | Edges.Left
     anchor.margins.bottom: Theme.popupGap
     implicitWidth: 540
-    implicitHeight: 520
+    implicitHeight: content.implicitHeight + 2 * Theme.gapWide
 
     BackgroundEffect.blurRegion: Region { item: glassCard }
 
@@ -63,8 +84,16 @@ PopupWindow {
     GlassPopupSurface {
         id: glassCard
         anchors.fill: parent
+        focus: true
+        Shortcut {
+            sequence: "Escape"
+            context: Qt.WindowShortcut
+            enabled: popup.visible
+            onActivated: popup.visible = false
+        }
 
         Column {
+            id: content
             anchors.fill: parent
             anchors.margins: Theme.gapWide
             spacing: Theme.gapAction
@@ -100,7 +129,7 @@ PopupWindow {
                 }
                 Text {
                     width: parent.width
-                    text: popup.sink ? (popup.sink.description || popup.sink.name || "Audio output")
+                    text: popup.wireless ? "AirPods" : popup.sink ? (popup.sink.description || popup.sink.name || "Audio output")
                                      : "No connected output"
                     color: Theme.text
                     elide: Text.ElideRight
@@ -173,19 +202,21 @@ PopupWindow {
                 Repeater {
                     model: [
                         { title: "Beyerdynamic", subtitle: "Headphones",
-                          sinkName: popup.headphoneSink, symbol: "󰋋" },
+                          route: "phones", symbol: "󰋋" },
                         { title: "Edifier", subtitle: "Speakers",
-                          sinkName: popup.speakerSink, symbol: "󰓃" }
+                          route: "speakers", symbol: "󰓃" },
+                        { title: "AirPods", subtitle: "Bluetooth", route: "airpods", symbol: "󰋋" }
                     ]
                     delegate: Rectangle {
                         id: deviceTile
                         required property var modelData
-                        width: (glassCard.width - 60) / 2
+                        width: (glassCard.width - 2 * Theme.gapWide - 2 * Theme.gapGroup) / 3
                         height: 98
                         radius: Theme.controlRadius
                         Behavior on color { ColorAnimation { duration: Motion.quick } }
-                        readonly property bool active: popup.sink
-                            && popup.sink.name === modelData.sinkName
+                        readonly property bool active: popup.stateInfo.active === modelData.route
+                        readonly property bool connected: (popup.stateInfo.available || []).includes(modelData.route)
+                        opacity: connected ? 1 : 0.55
                         color: active ? Theme.hover
                                       : tileHover.containsMouse ? Theme.control : Theme.deviceFill
                         border.width: 1
@@ -211,7 +242,7 @@ PopupWindow {
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: deviceTile.modelData.subtitle
+                                text: deviceTile.connected ? deviceTile.modelData.subtitle : "Unavailable"
                                 font.family: Theme.font
                                 font.pixelSize: 11
                                 color: Theme.secondary
@@ -222,8 +253,61 @@ PopupWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: popup.selectOutput(deviceTile.modelData.sinkName)
+                            enabled: deviceTile.connected && !control.running
+                            onClicked: popup.request(["select", deviceTile.modelData.route])
                         }
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: Theme.gapSmall
+                Text {
+                    text: control.running ? "Updating audio…" : popup.issue || (popup.wireless
+                        ? "AIRPODS  ·  " + String(popup.stateInfo.codec).toUpperCase().replace("_", "-") + "    /    AAC music  ·  mSBC calls"
+                        : popup.wired ? "OUTPUT PCM  ·  " + popup.stateInfo.bits + " bit  /  " + (popup.stateInfo.rate / 1000) + " kHz"
+                        : "Choose an available output")
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                    color: Theme.accent
+                }
+                QualityRow {
+                    width: parent.width
+                    visible: popup.wireless || popup.wired
+                    choices: popup.wireless ? (popup.stateInfo.codecs || []) : popup.stateInfo.active === "phones" ? [16, 24, 32] : [16]
+                    current: popup.wireless ? popup.codec : popup.bits
+                    unit: popup.wireless ? "codec" : "bit"
+                    onPicked: value => { if (popup.wireless) popup.codec = value; else popup.bits = value; }
+                }
+                QualityRow {
+                    visible: popup.wired
+                    width: parent.width
+                    choices: popup.stateInfo.rates || []
+                    current: popup.rate
+                    unit: "kHz"
+                    onPicked: value => popup.rate = value
+                }
+                Rectangle {
+                    height: 32
+                    width: parent.width
+                    radius: Theme.iconRadius
+                    color: applyHit.containsMouse ? Theme.hover : Theme.control
+                    Text {
+                        anchors.centerIn: parent
+                        text: popup.wireless ? "Apply codec  ·  call modes use mono audio" : "Apply format  ·  briefly interrupts audio"
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                        color: applyHit.enabled ? Theme.accent : Theme.secondary
+                    }
+                    MouseArea {
+                        id: applyHit
+                        anchors.fill: parent
+                        enabled: popup.changed && !control.running
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: popup.request(popup.wireless ? ["codec", popup.codec]
+                            : ["pcm", popup.stateInfo.active, String(popup.bits), String(popup.rate)])
                     }
                 }
             }

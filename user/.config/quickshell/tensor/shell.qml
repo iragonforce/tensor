@@ -1,6 +1,6 @@
 //@ pragma UseQApplication
 // Production Tensor bar: native tray, system metrics, clock and workspace navigation.
-// Sole permanent bar on DP-5; launched by quickshell-bar.service on login.
+// Per-monitor workspace bars; main controls on DP-5; launched by quickshell-bar.service on login.
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
@@ -113,7 +113,7 @@ Scope {
     }
     // Native center switcher: reserve room for all three top capsules.
     Variants {
-        model: Quickshell.screens.filter(screen => screen.name === "DP-5")
+        model: Quickshell.screens.filter(screen => screen.name === "DP-5" || screen.name === "DP-3")
 
         PanelWindow {
             WlrLayershell.namespace: "tensor-glass-bar"
@@ -139,7 +139,7 @@ Scope {
             WorkspaceStrip {
                 id: workspacePreview
                 anchors.fill: parent
-                outputName: "DP-5"
+                outputName: modelData.name
             }
         }
     }

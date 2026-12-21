@@ -232,7 +232,66 @@ hl.device({ name = "xp-pen-eraser", output = "DP-5", active_area_size = { 119, 5
 --######################
 
 -- Command+Space = App launcher (macOS Spotlight equivalent)
-hl.bind("SUPER + space", hl.dsp.exec_cmd("walker"))
+-- Desktop routing. Keep monitor-bound startup slots and special workspaces separate.
+local function free_desktop()
+    for id = 11, 999 do
+        if not hl.get_workspace(tostring(id)) then return id end
+    end
+end
+
+local function primary_walker()
+    local m = hl.get_monitor("DP-5")
+    if not m then return end
+    hl.dispatch(hl.dsp.focus({ monitor = m.name }))
+    -- Do not put a newly launched app behind or on top of a fullscreen game.
+    if m.active_workspace and m.active_workspace.has_fullscreen then
+        local target
+        for _, ws in ipairs(hl.get_workspaces()) do
+            if ws.id > 0 and ws.monitor and ws.monitor.name == m.name and not ws.has_fullscreen then
+                target = math.min(target or ws.id, ws.id)
+            end
+        end
+        target = target or free_desktop()
+        if target then hl.dispatch(hl.dsp.focus({ workspace = tostring(target) })) end
+    end
+    hl.exec_cmd("walker")
+end
+hl.bind("SUPER + space", primary_walker)
+hl.bind("F4", primary_walker)
+hl.bind("XF86Search", primary_walker)
+
+-- Native and keyboard fullscreen use the same reversible move. Maximize stays local.
+do
+    local homes = {}
+    local function reconcile(w)
+        if not w or not w.mapped or not w.workspace or w.workspace.id < 1 or w.pinned
+            or w.class == "steam_app_431960" or not w.monitor then return end
+        local key, ws = w.address, w.workspace
+        local home = homes[key]
+        if w.fullscreen == 2 then
+            if home or not w.active then return end
+            local id = free_desktop()
+            if not id then return end
+            homes[key] = { origin = ws.id, isolated = id, output = w.monitor.name }
+            hl.dispatch(hl.dsp.window.move({ window = w, workspace = tostring(id), follow = true }))
+        elseif home then
+            homes[key] = nil
+            local dest = hl.get_workspace(tostring(home.origin))
+            if ws.id ~= home.isolated or w.monitor.name ~= home.output
+                or (dest and (not dest.monitor or dest.monitor.name ~= home.output or dest.has_fullscreen)) then return end
+            hl.dispatch(hl.dsp.window.move({ window = w, workspace = tostring(home.origin), follow = w.active }))
+        end
+    end
+    local function check(w)
+        if not w then return end
+        local address = w.address
+        hl.timer(function() reconcile(hl.get_window("address:" .. address)) end,
+            { timeout = 60, type = "oneshot" })
+    end
+    hl.on("window.fullscreen", check)
+    hl.on("window.open", check)
+    hl.on("window.destroy", function(w) if w then homes[w.address] = nil end end)
+end
 
 -- Command+T = Open terminal (macOS convention)
 hl.bind("SUPER + T", hl.dsp.exec_cmd("ghostty"))
@@ -264,7 +323,7 @@ hl.bind("SUPER + Q", hl.dsp.window.close())
 -- Command+F = Fullscreen (macOS equivalent)
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 
--- Command+Shift+F = Fullscreen (all monitors)
+-- Command+Shift+F = Maximize within the usable area
 hl.bind("SUPER + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
 
 -- Command+C/V/X use native Ghostty shortcuts in terminals and Ctrl+C/V/X in GUI apps.
@@ -363,15 +422,28 @@ hl.bind("SUPER + SHIFT + 7", hl.dsp.window.move({ workspace = "7", follow = true
 hl.bind("SUPER + SHIFT + 8", hl.dsp.window.move({ workspace = "8", follow = true }))
 hl.bind("SUPER + SHIFT + 9", hl.dsp.window.move({ workspace = "9", follow = true }))
 
--- Command+Tab = Next workspace (macOS Command+Tab app switcher equivalent)
-hl.bind("SUPER + Tab", function()
-    hl.dispatch(hl.dsp.focus({ monitor = "DP-5" }))
-    hl.dispatch(hl.dsp.focus({ workspace = "m+1" }))
-end)
-hl.bind("SUPER + SHIFT + Tab", function()
-    hl.dispatch(hl.dsp.focus({ monitor = "DP-5" }))
-    hl.dispatch(hl.dsp.focus({ workspace = "m-1" }))
-end)
+-- Cycle existing normal workspaces only on the output under the pointer.
+local function cycle_desktop(step)
+    local m = hl.get_monitor_at_cursor() or hl.get_active_monitor()
+    if not m or not m.active_workspace then return end
+    local ids = {}
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if ws.id > 0 and ws.monitor and ws.monitor.name == m.name then
+            table.insert(ids, ws.id)
+        end
+    end
+    table.sort(ids)
+    for i, id in ipairs(ids) do
+        if id == m.active_workspace.id and #ids > 1 then
+            local target = ids[(i - 1 + step) % #ids + 1]
+            hl.dispatch(hl.dsp.focus({ monitor = m.name }))
+            hl.dispatch(hl.dsp.focus({ workspace = tostring(target) }))
+            return
+        end
+    end
+end
+hl.bind("SUPER + Tab", function() cycle_desktop(1) end)
+hl.bind("SUPER + SHIFT + Tab", function() cycle_desktop(-1) end)
 --#########################
 --## SCREENSHOT & PASTE ###
 --#########################
@@ -418,7 +490,7 @@ do
         return false
     end
 
-    -- Minimize into a hidden scratchpad; restore into normal tiling.
+    -- Minimize into a hidden scratchpad; restore as floating.
     local function toggle_desktop_app(class_part, name, command)
         local target
 
@@ -453,7 +525,7 @@ do
             return
         end
 
-        -- Restore into the current normal tiling workspace.
+        -- Restore into the current normal workspace.
         local ws = hl.get_active_workspace()
         if not ws then return end
 
@@ -463,9 +535,9 @@ do
             follow = false
         }))
 
-        -- Remove any previous floating/overlay state.
+        -- Restore Hermes and ChatGPT as movable windows.
         hl.dispatch(hl.dsp.window.float({
-            action = "disable",
+            action = "enable",
             window = target
         }))
 
@@ -588,8 +660,7 @@ hl.bind("F3", function()
 end)
 
 -- F4: Application search
-bind_cmd("F4", "walker")
-bind_cmd("XF86Search", "walker")
+-- Search keys share primary_walker above.
 
 
 -- F6: Toggle microphone mute
@@ -653,7 +724,7 @@ hl.window_rule({ ["name"] = "migrated-14", ["float"] = true, ["match"] = { ["tit
 -- - 1..6 live on the ultrawide
 -- - 10 lives on the vertical 4K monitor
 -- - `default:true` keeps unassigned/new workspaces on the ultrawide by default
-hl.workspace_rule({ ["workspace"] = "1", ["monitor"] = "DP-5", ["default"] = true })
+hl.workspace_rule({ ["workspace"] = "1", ["monitor"] = "DP-5", ["default"] = true, ["persistent"] = true })
 hl.workspace_rule({ ["workspace"] = "2", ["monitor"] = "DP-5" })
 hl.workspace_rule({ ["workspace"] = "3", ["monitor"] = "DP-5" })
 hl.workspace_rule({ ["workspace"] = "4", ["monitor"] = "DP-5" })
@@ -665,8 +736,10 @@ hl.workspace_rule({ ["workspace"] = "10", ["monitor"] = "DP-3", ["default"] = tr
 -- These rules apply to any headless output created via sunshine-remote.sh
 
 -- Normal launches use the current workspace. The startup script owns startup placement.
-hl.window_rule({ name = "obsidian-fullscreen", match = { class = "^(obsidian|md\\.obsidian\\.Obsidian)$" }, fullscreen = true })
-hl.window_rule({ ["name"] = "migrated-26", ["fullscreen"] = true, ["match"] = { ["class"] = "steam" } })
+-- Ordinary desktop clients float. Preserve native game, terminal and dialog handling.
+hl.window_rule({ name = "stillwater-desktop-float",
+    match = { class = [=[(?i)^(obsidian|md\.obsidian\.Obsidian|steam|zen|chatgpt|com\.nousresearch\.hermes|org\.kde\.dolphin|thunar|code|codex|firefox|chromium|proton-mail|tailscale-gui|tailscale|bambu[-_ ]?studio|com\.bambulab\.BambuStudio|org\.gnome\.Calculator|com\.btop\.term)$]=] },
+    float = true, center = true, suppress_event = "maximize" })
 -- Preserve Steam game fullscreen and immediate mode without forcing a workspace.
 hl.window_rule({ ["name"] = "migrated-28", ["fullscreen"] = true, ["match"] = { ["class"] = "^(steam_app_.*)$" } })
 hl.window_rule({ ["name"] = "migrated-29", ["immediate"] = true, ["match"] = { ["class"] = "^(steam_app_.*)$" } })
@@ -690,8 +763,7 @@ hl.on("window.open", function(w)
             hl.dispatch(hl.dsp.window.resize({ x = 600, y = 650, window = tw }))
             hl.dispatch(hl.dsp.window.center({ window = tw }))
             hl.dispatch(hl.dsp.focus({ window = tw }))
-        else
-            hl.dispatch(hl.dsp.window.float({ action = "disable", window = tw }))
+
         end
     end)
 end)
@@ -701,18 +773,6 @@ hl.window_rule({ name = "openrgb-floating", match = { class = "^(org\\.openrgb\\
 -- Keep utility windows movable, unpinned and free of compositor decorations.
 -- Override the general Steam fullscreen rule for the actual picker only;
 -- Wallpaper Engine's blank Wine desktop window has an empty title.
--- ChatGPT and Hermes participate in ordinary Hyprland tiling.
-hl.window_rule({
-    name = "chatgpt-native-tiling",
-    match = { class = "^(Chatgpt|chatgpt)$" },
-    tile = true
-})
-hl.window_rule({
-    name = "hermes-native-tiling",
-    match = { class = "^(com\\.nousresearch\\.hermes)$" },
-    tile = true
-})
-
 hl.window_rule({ name = "wallpaper-picker-floating", match = { class = "^(steam_app_431960)$", initial_title = "^(Wallpaper UI)$" }, fullscreen = false, float = true, pin = false, size = "1400 900", center = true, decorate = false, border_size = 0, no_shadow = true })
 
 -- Hide Wine-generated border surfaces, not the main Wallpaper UI.

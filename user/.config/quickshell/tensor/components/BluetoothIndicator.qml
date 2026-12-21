@@ -53,9 +53,7 @@ Rectangle {
     border.width: root.glassEmbedded ? 0 : 1
     border.color: Theme.indicatorRim
 
-    ToolTip.visible: pointer.containsMouse
-    ToolTip.delay: 600
-    ToolTip.text: root.tooltipText
+    GlassHint { targetItem: root; requested: pointer.containsMouse; label: root.tooltipText }
 
     Process {
         id: toggleAdapter
