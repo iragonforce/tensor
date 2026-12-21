@@ -1,6 +1,7 @@
 // Two physical SSDs with background 500ms I/O and ranked observed app scopes.
 // Popup uses implicit sizing as required by Quickshell 0.3.2.
 import QtQuick
+import "Motion.js" as Motion
 import "Stillwater.js" as Theme
 import Quickshell
 import Quickshell.Wayland
@@ -20,15 +21,17 @@ Rectangle {
     implicitWidth: contents.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
-    color: root.glassEmbedded ? "transparent" : Theme.clear
+    color: (diskHover.hovered) ? Theme.control
+        : (root.glassEmbedded ? "transparent" : Theme.clear)
+    Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
-    HoverHandler { id: diskHover }
+    DetailHover { id: diskHover }
 
     PopupWindow {
         id: diskPopup
-        visible: diskHover.hovered
+        visible: diskHover.settled
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: glassCard }

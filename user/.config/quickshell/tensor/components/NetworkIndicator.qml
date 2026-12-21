@@ -1,6 +1,7 @@
 // Preview-only network pill with 500ms background interface metrics.
 // Reads atomic snapshots from a systemd --user service, not a QML poller.
 import QtQuick
+import "Motion.js" as Motion
 import "Stillwater.js" as Theme
 import Quickshell
 import Quickshell.Wayland
@@ -32,15 +33,17 @@ Rectangle {
     readonly property var uploadParts: rateParts(online ? upText : "")
     readonly property var downloadParts: rateParts(online ? downText : "")
     radius: 16
-    color: root.glassEmbedded ? "transparent" : Theme.clear
+    color: (networkHover.hovered) ? Theme.control
+        : (root.glassEmbedded ? "transparent" : Theme.clear)
+    Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
-    HoverHandler { id: networkHover }
+    DetailHover { id: networkHover }
 
     PopupWindow {
         id: networkPopup
-        visible: networkHover.hovered
+        visible: networkHover.settled
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: glassCard }

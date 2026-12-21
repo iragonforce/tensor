@@ -2,6 +2,7 @@
 // Preserve reactive PipeWire status, existing SwayOSD wheel controls and
 // Eww audio-menu as an explicit advanced-mixer fallback.
 import QtQuick
+import "Motion.js" as Motion
 import "Stillwater.js" as Theme
 import QtQuick.Controls
 import Quickshell
@@ -131,8 +132,9 @@ PopupWindow {
                     Rectangle {
                         width: 60
                         height: 36
-                        radius: 11
-                        color: muteHit.containsMouse ? "#338FAAC2" : "#24405260"
+                        radius: Theme.controlRadius
+                        Behavior on color { ColorAnimation { duration: Motion.quick } }
+                        color: muteHit.containsMouse ? Theme.hover : Theme.control
                         border.width: 1
                         border.color: "#60FFFFFF"
                         Text {
@@ -180,11 +182,12 @@ PopupWindow {
                         required property var modelData
                         width: (glassCard.width - 60) / 2
                         height: 98
-                        radius: 15
+                        radius: Theme.controlRadius
+                        Behavior on color { ColorAnimation { duration: Motion.quick } }
                         readonly property bool active: popup.sink
                             && popup.sink.name === modelData.sinkName
                         color: active ? Theme.hover
-                                      : tileHover.containsMouse ? "#253F5C73" : "#1A293A4A"
+                                      : tileHover.containsMouse ? Theme.control : "#1A293A4A"
                         border.width: 1
                         border.color: active ? "#C0A8D8D2" : "#4DFFFFFF"
 
@@ -252,8 +255,9 @@ PopupWindow {
                 Rectangle {
                     width: 105
                     height: 32
-                    radius: 10
-                    color: micHit.containsMouse ? "#338FAAC2" : "#24405260"
+                    radius: Theme.controlRadius
+                    Behavior on color { ColorAnimation { duration: Motion.quick } }
+                    color: micHit.containsMouse ? Theme.hover : Theme.control
                     border.width: 1
                     border.color: "#50FFFFFF"
                     Text {
@@ -278,8 +282,9 @@ PopupWindow {
             Rectangle {
                 width: parent.width
                 height: 36
-                radius: 11
-                color: legacyHit.containsMouse ? "#28465F73" : "#18283848"
+                radius: Theme.controlRadius
+                Behavior on color { ColorAnimation { duration: Motion.quick } }
+                color: legacyHit.containsMouse ? Theme.hover : Theme.control
                 border.width: 1
                 border.color: "#42FFFFFF"
                 Text {

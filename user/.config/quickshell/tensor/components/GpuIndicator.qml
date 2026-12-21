@@ -1,6 +1,7 @@
 // Separate RTX 5070 telemetry pill, populated by standby-aware user collector.
 // If Hyprland's DPMS state cannot be verified, never wake GPU to query it.
 import QtQuick
+import "Motion.js" as Motion
 import "Stillwater.js" as Theme
 import Quickshell
 import Quickshell.Wayland
@@ -18,11 +19,13 @@ Rectangle {
     implicitWidth: labelRow.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: 16
-    color: root.glassEmbedded ? "transparent" : Theme.clear
+    color: (hover.hovered || root.pinDetails) ? Theme.control
+        : (root.glassEmbedded ? "transparent" : Theme.clear)
+    Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
 
-    HoverHandler { id: hover }
+    DetailHover { id: hover }
 
     Row {
         id: labelRow
@@ -68,7 +71,7 @@ Rectangle {
 
     PopupWindow {
         id: detail
-        visible: hover.hovered || root.pinDetails
+        visible: hover.settled || root.pinDetails
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: glassCard }

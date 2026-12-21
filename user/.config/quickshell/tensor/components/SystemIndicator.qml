@@ -29,13 +29,13 @@ Rectangle {
     implicitHeight: 42
     radius: 16
     color: root.glassEmbedded
-        ? ((barHover.hovered || root.pinned) ? "#1BFFFFFF" : "transparent")
+        ? ((barHover.hovered || root.pinned) ? Theme.control : "transparent")
         : ((barHover.hovered || root.pinned) ? "#43CAD7E2" : Theme.clear)
     border.width: root.glassEmbedded ? 0 : 1
     border.color: "#29FFFFFF"
     Behavior on color { ColorAnimation { duration: Motion.quick } }
 
-    HoverHandler { id: barHover }
+    DetailHover { id: barHover }
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
@@ -86,7 +86,7 @@ Rectangle {
 
     PopupWindow {
         id: detail
-        visible: root.pinned || barHover.hovered
+        visible: root.pinned || barHover.settled
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: glassCard }
