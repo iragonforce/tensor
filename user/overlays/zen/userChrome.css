@@ -1,0 +1,38 @@
+/* Stillwater: browser controls only. Keep workspace colours and private indicators. */
+@-moz-document url("chrome://browser/content/browser.xhtml") {
+  :root {
+    --sw-ink: #121821;
+    --sw-panel: #192330;
+    --sw-text: #F1F6F8;
+    --sw-accent: #A8D8D2;
+    --sw-hover: rgb(168 216 210 / 21%);
+    --toolbarbutton-hover-background: var(--sw-hover) !important;
+    --panel-background: var(--sw-panel) !important;
+    --panel-color: var(--sw-text) !important;
+  }
+  #navigator-toolbox {
+    background-color: rgb(18 24 33 / 82%) !important;
+    color: var(--sw-text) !important;
+    font-family: "JetBrains Mono NL", sans-serif !important;
+  }
+  .tabbrowser-tab[visuallyselected] .tab-background,
+  #urlbar .urlbar-background {
+    background-color: var(--sw-panel) !important;
+    border-radius: 12px !important;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%) !important;
+  }
+  .tabbrowser-tab[visuallyselected] .tab-label,
+  #urlbar-input { color: var(--sw-text) !important; }
+  #urlbar[focused] .urlbar-background,
+  .tabbrowser-tab[visuallyselected] .tab-background {
+    box-shadow: inset 0 0 0 1px var(--sw-accent) !important;
+  }
+  .tabbrowser-tab:not([visuallyselected]):hover .tab-background {
+    background-color: var(--sw-hover) !important;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tab-background, #urlbar .urlbar-background {
+      transition: background-color 140ms ease-out, box-shadow 140ms ease-out !important;
+    }
+  }
+}

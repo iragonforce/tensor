@@ -37,3 +37,25 @@ window.thunar,
   background-color: #1D2633;
   color: #F1F6F8;
 }
+
+/* Stillwater GTK 3 transient surfaces; leave unrelated application views alone. */
+filechooser, filechooser .view, filechooser placessidebar,
+menu, tooltip.background {
+  background-color: #192330;
+  color: #F1F6F8;
+}
+menuitem, filechooser button, .thunar button {
+  border-radius: 12px;
+}
+menuitem:hover, filechooser .view:selected, filechooser row:selected {
+  background-image: none;
+  background-color: #A8D8D2;
+  color: #121821;
+}
+menuitem:hover label, filechooser row:selected label { color: inherit; }
+menuitem:disabled { color: #8896A4; }
+tooltip label { color: #F1F6F8; }
+filechooser entry:focus, .thunar entry:focus {
+  border-color: #A8D8D2;
+  box-shadow: inset 0 0 0 1px #A8D8D2;
+}
