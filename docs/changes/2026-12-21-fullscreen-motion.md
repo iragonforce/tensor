@@ -1,0 +1,7 @@
+# Tensor — fullscreen motion
+
+Implementation eb3b23abac319b847d81d55614d6c08ecf1decbb on feat/tensor-desktop-glass-20261213. The fullscreen resize and delayed desktop slide overlapped. In `user/.config/hypr/hyprland.lua` the transfer helper suppresses workspace motion during entry and return. Immediate restoration still slid; a 40 ms one-shot delay retained window resizing without the lateral restart. This is a global animation leaf: another desktop switch inside that interval may also skip its slide.
+
+Reproduction: on an empty desktop, center a 710×460 undecorated magenta GTK window. Repeatedly capture a 12-pixel horizontal center strip with grim for about half a second, triggering entry after 60 ms. Track the outer columns with red and blue above 185 and green below 80 as rounded percentages. Before, DP-5 keyboard entry moved from 11–89% to 97–100% between samples. After, 284 samples across DP-3 and DP-5, Super+F, double middle-click and native GTK fullscreen showed no missing strip or inward edge reversal over one percentage point. All six reached full width on a separate desktop and returned to origin. This checks horizontal travel, not every frame, app or GPU presentation time.
+
+Live and tracked Lua passed syntax and Hyprland validation. No compositor config errors; workspace slide read back enabled at 2.6 smooth. 20 Stillwater and 66 Quickshell tests passed. To roll back, exit isolated fullscreen, reverse only the implementation hunks in the current live configuration, validate and reload. Preserve local bindings.

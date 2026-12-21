@@ -2,13 +2,15 @@
 
 ## Window policy
 
+- Verified: Tensor briefly disables workspace sliding during fullscreen transfers and restores it after 40 ms (`user/.config/hypr/hyprland.lua:171-174,269-295`, eb3b23a). Center-strip pixel sampling on DP-3 and DP-5 found no large horizontal reversal during keyboard, double-wheel or native fullscreen entry. See `docs/changes/2026-12-21-fullscreen-motion.md` for reproduction and limits.
+
 - Verified: Tensor keyboard Super+F and double middle-click inside an application share the floating → fullscreen → tiled → floating cycle (`user/.config/hypr/hyprland.lua:328-379`, 4a17f17). Virtual keyboard and mouse input on DP-3 and DP-5 returned the probe to its original workspace and restored its 550×420 floating size. The second click must be within 360 ms and 10 logical pixels per axis on the same window.
 - Verified: On Tensor, a held wheel drag moved floating probes on both displays. Test clients using the Ghostty and Chatgpt classes ignored both wheel gestures but accepted Super+F (`hyprland.lua:351-379`, 4a17f17). Separate local single-click actions are outside this binding.
 
 - Verified: On Tensor, `user/.config/hypr/hyprland.lua:242` at a88e968 routes Super+Space, F4 and XF86Search to DP-5. From DP-3, Super+Space mapped Walker on DP-5 and selecting Thunar created a floating DP-5 client. Existing singleton windows and application-owned placement were not tested.
-- Verified: Tensor cycles existing normal workspaces under the pointer with Super+Tab and Super+Shift+Tab (`hyprland.lua:482`). Live tests on each monitor left the other output unchanged. The configured Alt/Win swap matters for physical input tests.
-- Verified: True fullscreen (state 2) is isolated by `hyprland.lua:265`. Native fullscreen can return to its original desktop. The explicit mode cycle below exits to tiled instead. Super+Shift+F maximized in place (state 1). This is compositor policy, not a claim of exclusive GPU ownership. The return map lives only in the current Lua configuration instance.
-- Verified: The Tensor desktop float list (`hyprland.lua:796`) excludes ordinary Ghostty. A real Ghostty opened tiled and Thunar floated. Super+Alt+V toggles floating; Super+left drag moves, Super+right drag resizes. The startup script still owns initial workspace placement.
+- Verified: Tensor cycles existing normal workspaces under the pointer with Super+Tab and Super+Shift+Tab (`hyprland.lua:494`). Live tests on each monitor left the other output unchanged. The configured Alt/Win swap matters for physical input tests.
+- Verified: True fullscreen (state 2) is isolated by `hyprland.lua:268`. Native fullscreen can return to its original desktop. The explicit mode cycle below exits to tiled instead. Super+Shift+F maximized in place (state 1). This is compositor policy, not a claim of exclusive GPU ownership. The return map lives only in the current Lua configuration instance.
+- Verified: The Tensor desktop float list (`hyprland.lua:808`) excludes ordinary Ghostty. A real Ghostty opened tiled and Thunar floated. Super+Alt+V toggles floating; Super+left drag moves, Super+right drag resizes. The startup script still owns initial workspace placement.
 - Verified: The central app strip in `user/.config/quickshell/tensor/shell.qml:142` follows each display. On Tensor, layer inspection found three DP-5 capsules and a DP-3 workspace capsule; the portrait plus button created a local desktop and Super+Tab returned to 10. Main telemetry remains on DP-5. Workspace labels and audio summary were checked by display-region text recognition.
 
 ## Audio
