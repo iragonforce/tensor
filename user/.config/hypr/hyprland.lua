@@ -168,7 +168,10 @@ hl.animation({ ["leaf"] = "layersOut", ["enabled"] = true, ["speed"] = 1.4, ["be
 hl.animation({ ["leaf"] = "fadeLayersIn", ["enabled"] = true, ["speed"] = 1.9, ["bezier"] = "easeOutCubic" })
 hl.animation({ ["leaf"] = "fadeLayersOut", ["enabled"] = true, ["speed"] = 1.4, ["bezier"] = "easeInCubic" })
 
-hl.animation({ ["leaf"] = "workspaces", ["enabled"] = true, ["speed"] = 2.6, ["bezier"] = "smooth", ["style"] = "slide" })
+local function workspace_motion(enabled)
+    hl.animation({ ["leaf"] = "workspaces", ["enabled"] = enabled, ["speed"] = 2.6, ["bezier"] = "smooth", ["style"] = "slide" })
+end
+workspace_motion(true)
 
 -- Hyprland 0.55 removed the old dwindle:pseudotile config key.
 -- Keep pseudo control on the keybind instead: Command+P still uses the `pseudo` dispatcher.
@@ -263,6 +266,15 @@ hl.bind("XF86Search", primary_walker)
 -- Native and keyboard fullscreen use the same reversible move. Maximize stays local.
 do
     local homes = {}
+    -- The window already animates its geometry. Do not also slide the desktop.
+    local function transfer(w, id, follow)
+        local move = hl.dsp.window.move({ window = w, workspace = tostring(id), follow = follow })
+        workspace_motion(false)
+        local ok, err = pcall(hl.dispatch, move)
+        -- Keep the override through the first compositor frame.
+        hl.timer(function() workspace_motion(true) end, { timeout = 40, type = "oneshot" })
+        if not ok then error(err) end
+    end
     local function reconcile(w)
         if not w or not w.mapped or not w.workspace or w.workspace.id < 1 or w.pinned
             or w.class == "steam_app_431960" or not w.monitor then return end
@@ -273,13 +285,13 @@ do
             local id = free_desktop()
             if not id then return end
             homes[key] = { origin = ws.id, isolated = id, output = w.monitor.name }
-            hl.dispatch(hl.dsp.window.move({ window = w, workspace = tostring(id), follow = true }))
+            transfer(w, id, true)
         elseif home then
             homes[key] = nil
             local dest = hl.get_workspace(tostring(home.origin))
             if ws.id ~= home.isolated or w.monitor.name ~= home.output
                 or (dest and (not dest.monitor or dest.monitor.name ~= home.output or dest.has_fullscreen)) then return end
-            hl.dispatch(hl.dsp.window.move({ window = w, workspace = tostring(home.origin), follow = w.active }))
+            transfer(w, home.origin, w.active)
         end
     end
     local function check(w)
