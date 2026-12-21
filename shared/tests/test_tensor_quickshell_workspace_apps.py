@@ -93,7 +93,10 @@ class WorkspaceAppsTests(unittest.TestCase):
                 sandbox.visibleApps(windows, 3, "DP-5")[0]
             ).includes("proton-mail_proton-mail"));
 
-            const game = sandbox.visibleApps(windows, 4, "DP-5")[0];
+            assert.equal(sandbox.visibleApps(windows, 4, "DP-5").length, 0);
+            windows.push(win(4, "steam_app_570"));
+            assert.equal(sandbox.visibleApps(windows, 4, "DP-5")[0].className, "steam_app_570");
+            const game = {className: "steam_app_431960"};
             const steam = sandbox.visibleApps(windows, 5, "DP-5")[0];
             assert.equal(sandbox.steamGameId(game), "431960");
             assert.ok(sandbox.candidates(game).includes("steam_icon_431960"));

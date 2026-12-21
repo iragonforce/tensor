@@ -32,7 +32,8 @@ function visibleApps(toplevels, workspaceId, outputName) {
         if (!name)
             continue;
         const id = normalize(name);
-        if (seen[id])
+        // Wallpaper Engine has its own tray shortcut, not a workspace badge.
+        if (id === "steam_app_431960" || seen[id])
             continue;
         seen[id] = true;
         result.push({

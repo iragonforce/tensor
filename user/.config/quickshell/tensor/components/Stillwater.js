@@ -79,3 +79,13 @@ var badgeRadius = 7;
 var popupGap = 8;
 var cardInset = 15;
 var compactInset = 14;
+// Display bands for rounded readings, not hardware throttle limits.
+var metricWarning = "#FFC56F";
+var metricCritical = "#FF646E";
+var metricColor = function(value, kind, normal) {
+    if (value == null || !isFinite(value)) return normal;
+    const reading = Math.round(value);
+    const warning = kind === "gpuTemp" ? 75 : 80;
+    const critical = kind === "gpuTemp" ? 85 : kind === "cpuTemp" ? 90 : 95;
+    return reading >= critical ? metricCritical : reading >= warning ? metricWarning : normal;
+};

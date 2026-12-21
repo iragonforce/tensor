@@ -30,7 +30,7 @@ Rectangle {
     Row {
         id: labelRow
         anchors.centerIn: parent
-        spacing: Theme.gapSmall
+        spacing: Theme.gapLine
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
@@ -47,9 +47,9 @@ Rectangle {
                   Math.round(root.gpu.temperatureC) + "°"
             id: temperatureLabel
             width: Math.ceil(temperatureSlot.advanceWidth)
-            horizontalAlignment: Text.AlignRight
+            horizontalAlignment: Text.AlignLeft
             TextMetrics { id: temperatureSlot; font: temperatureLabel.font; text: "100°" }
-            color: Theme.text
+            color: Theme.metricColor(root.gpu.temperatureC, "gpuTemp", Theme.text)
             font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
@@ -61,9 +61,9 @@ Rectangle {
                   Math.round(root.gpu.utilizationPercent) + "%"
             id: percentLabel
             width: Math.ceil(percentSlot.advanceWidth)
-            horizontalAlignment: Text.AlignRight
+            horizontalAlignment: Text.AlignLeft
             TextMetrics { id: percentSlot; font: percentLabel.font; text: "100%" }
-            color: Theme.metricValue
+            color: Theme.metricColor(root.gpu.utilizationPercent, "load", Theme.metricValue)
             font.family: Theme.font
             font.pixelSize: 11
         }
@@ -100,14 +100,14 @@ Rectangle {
                 Text {
                     text: "Die temperature    " + (root.gpu.temperatureC == null
                         ? "—" : root.gpu.temperatureC + "°C")
-                    color: Theme.text
+                    color: Theme.metricColor(root.gpu.temperatureC, "gpuTemp", Theme.text)
                     font.family: Theme.font
                     font.pixelSize: 12
                 }
                 Text {
                     text: "GPU utilization    " + (root.gpu.utilizationPercent == null
                         ? "—" : root.gpu.utilizationPercent + "%")
-                    color: Theme.text
+                    color: Theme.metricColor(root.gpu.utilizationPercent, "load", Theme.text)
                     font.family: Theme.font
                     font.pixelSize: 12
                 }

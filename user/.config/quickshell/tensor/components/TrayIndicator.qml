@@ -17,7 +17,7 @@ Rectangle {
     // Quickshell's ObjectModel exposes its reactive contents via values.
     // `count` is not a documented property and can evaluate as undefined,
     // permanently hiding the entire tray even while Waybar shows SNI icons.
-    visible: SystemTray.items.values.length > 0
+    visible: SystemTray.items.values.length > 0 || wallpaper.visible
     implicitWidth: visible ? icons.implicitWidth + (root.glassEmbedded ? 8 : 16) : 0
     implicitHeight: 42
     radius: Theme.indicatorRadius
@@ -29,6 +29,38 @@ Rectangle {
         id: icons
         anchors.centerIn: parent
         spacing: Theme.gapBadge
+
+        // The Linux picker is a launcher, not a StatusNotifier service.
+        Item {
+            id: wallpaper
+            width: 28
+            height: 34
+            visible: wallpaperIcon.status === Image.Ready
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.iconRadius
+                color: wallpaperHover.hovered ? Theme.workspaceHover : "transparent"
+                Behavior on color { ColorAnimation { duration: Motion.quick } }
+            }
+            Image {
+                id: wallpaperIcon
+                anchors.centerIn: parent
+                width: 20
+                height: 20
+                source: Quickshell.iconPath("steam_icon_431960", true)
+                sourceSize.width: 32
+                sourceSize.height: 32
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
+            HoverHandler { id: wallpaperHover }
+            GlassHint { targetItem: wallpaper; requested: wallpaperHover.hovered; label: "Wallpaper Engine" }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/wallpaper-engine-browser"])
+            }
+        }
 
         Repeater {
             model: SystemTray.items

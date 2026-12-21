@@ -46,7 +46,7 @@ Rectangle {
     Row {
         id: header
         anchors.centerIn: parent
-        spacing: Theme.gapRow
+        spacing: Theme.gapLine
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
@@ -61,9 +61,9 @@ Rectangle {
             text: root.valueText
             id: percentLabel
             width: Math.ceil(percentSlot.advanceWidth)
-            horizontalAlignment: Text.AlignRight
+            horizontalAlignment: Text.AlignLeft
             TextMetrics { id: percentSlot; font: percentLabel.font; text: "100%" }
-            color: Theme.text
+            color: Theme.metricColor(root.cpuMode ? root.section.usagePercent : root.section.usedPercent, "load", Theme.text)
             font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
@@ -76,9 +76,9 @@ Rectangle {
                   Math.round(root.section.temperatureC) + "°"
             id: temperatureLabel
             width: Math.ceil(temperatureSlot.advanceWidth)
-            horizontalAlignment: Text.AlignRight
+            horizontalAlignment: Text.AlignLeft
             TextMetrics { id: temperatureSlot; font: temperatureLabel.font; text: "100°" }
-            color: Theme.metricValue
+            color: Theme.metricColor(root.section.temperatureC, "cpuTemp", Theme.metricValue)
             font.family: Theme.font
             font.pixelSize: 11
         }
@@ -135,7 +135,7 @@ Rectangle {
                     spacing: Theme.gapSection
                     Text {
                         text: root.valueText
-                        color: Theme.text
+                        color: Theme.metricColor(root.cpuMode ? root.section.usagePercent : root.section.usedPercent, "load", Theme.text)
                         font.family: Theme.font
                         font.pixelSize: 30
                         font.bold: true
@@ -147,7 +147,7 @@ Rectangle {
                                 ? ("Temperature  " + (root.section.temperatureC == null
                                     ? "—" : root.section.temperatureC + "°C"))
                                 : ("Available  " + root.formatBytes(root.section.availableBytes))
-                            color: Theme.metricHeading
+                            color: Theme.metricColor(root.section.temperatureC, "cpuTemp", Theme.metricHeading)
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
