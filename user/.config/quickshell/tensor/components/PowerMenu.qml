@@ -53,7 +53,7 @@ PanelWindow {
 
         Column {
             anchors.centerIn: parent
-            spacing: 16
+            spacing: Theme.gapSection
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -65,7 +65,7 @@ PanelWindow {
             }
 
             Row {
-                spacing: 17
+                spacing: Theme.gapAction
 
                 Repeater {
                     model: [
@@ -85,7 +85,7 @@ PanelWindow {
                         color: buttonArea.containsMouse ? Theme.hover : Theme.control
                         Behavior on color { ColorAnimation { duration: Motion.quick } }
                         border.width: 1
-                        border.color: "#4DFFFFFF"
+                        border.color: Theme.buttonRim
 
                         Process {
                             id: invokeAction
@@ -94,7 +94,7 @@ PanelWindow {
 
                         Column {
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: Theme.gapCompact
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter

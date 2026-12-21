@@ -20,15 +20,15 @@ Rectangle {
     visible: SystemTray.items.values.length > 0
     implicitWidth: visible ? icons.implicitWidth + (root.glassEmbedded ? 8 : 16) : 0
     implicitHeight: 42
-    radius: 16
+    radius: Theme.indicatorRadius
     color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
 
     Row {
         id: icons
         anchors.centerIn: parent
-        spacing: 3
+        spacing: Theme.gapBadge
 
         Repeater {
             model: SystemTray.items
@@ -40,8 +40,8 @@ Rectangle {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 8
-                    color: hit.hovered ? "#1DFFFFFF" : "transparent"
+                    radius: Theme.iconRadius
+                    color: hit.hovered ? Theme.workspaceHover : "transparent"
                     Behavior on color { ColorAnimation { duration: Motion.quick } }
                 }
 

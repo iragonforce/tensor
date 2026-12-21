@@ -43,7 +43,7 @@ Rectangle {
     Row {
         id: labels
         anchors.centerIn: parent
-        spacing: 12
+        spacing: Theme.gapGroup
 
         Text {
             id: dateLabel

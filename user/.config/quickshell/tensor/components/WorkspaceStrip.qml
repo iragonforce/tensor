@@ -248,7 +248,7 @@ Rectangle {
     Row {
         id: buttons
         anchors.centerIn: parent
-        spacing: 3
+        spacing: Theme.gapBadge
 
         Repeater {
             model: root.entries
@@ -275,13 +275,13 @@ Rectangle {
                         + (appCount > 3 ? 23 : 0))
                 height: 34
                 Behavior on width { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
-                radius: 10
-                color: selected ? "#2E93B3C7"
-                     : urgent ? "#35C08078"
-                     : workspaceHover.hovered ? "#1EFFFFFF"
+                radius: Theme.workspaceRadius
+                color: selected ? Theme.workspaceSelected
+                     : urgent ? Theme.workspaceUrgent
+                     : workspaceHover.hovered ? Theme.workspaceHover
                      : "transparent"
                 border.width: selected ? 1 : 0
-                border.color: "#55A6D2E8"
+                border.color: Theme.workspaceRim
                 Behavior on color { ColorAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
 
                 HoverHandler { id: workspaceHover }
@@ -305,7 +305,7 @@ Rectangle {
                 Row {
                     id: appRow
                     anchors.centerIn: parent
-                    spacing: 3
+                    spacing: Theme.gapBadge
                     visible: !workspaceHover.hovered && workspaceButton.appCount > 0
 
                     Repeater {
@@ -315,7 +315,7 @@ Rectangle {
                             iconSources: root.appIconSources(modelData)
                             appName: WorkspaceApps.displayName(modelData)
                             normalizedInfo: root.normalizedIcons[modelData.key] || ({})
-                            tint: workspaceButton.selected ? "#FFFFFF" : "#CEDBE7"
+                            tint: workspaceButton.selected ? Theme.workspaceText : Theme.workspaceIcon
                             selected: workspaceButton.selected
                             width: 28
                             height: 28
@@ -325,7 +325,7 @@ Rectangle {
                     Text {
                         visible: workspaceButton.appCount > 3
                         text: "+" + (workspaceButton.appCount - 3)
-                        color: workspaceButton.selected ? "#FFFFFF" : "#C5D5E2"
+                        color: workspaceButton.selected ? Theme.workspaceText : Theme.workspaceCount
                         font.family: Theme.font
                         font.pixelSize: 10
                         font.bold: true
@@ -338,7 +338,7 @@ Rectangle {
                     anchors.centerIn: parent
                     visible: workspaceHover.hovered || workspaceButton.appCount === 0
                     text: String(workspaceButton.workspace.id)
-                    color: workspaceButton.selected ? "#FFFFFF" : "#DBE8F3"
+                    color: workspaceButton.selected ? Theme.workspaceText : Theme.workspaceLabel
                     opacity: workspaceHover.hovered || workspaceButton.selected ? 1.0 : 0.60
                     font.family: Theme.font
                     font.pixelSize: 13
@@ -359,10 +359,10 @@ Rectangle {
             id: addButton
             width: 32
             height: 32
-            radius: 11
-            color: addHover.hovered ? "#22FFFFFF" : "#11FFFFFF"
+            radius: Theme.addRadius
+            color: addHover.hovered ? Theme.addHoverFill : Theme.addFill
             border.width: 1
-            border.color: addHover.hovered ? "#55FFFFFF" : "#25FFFFFF"
+            border.color: addHover.hovered ? Theme.addRim : Theme.fineLine
             Behavior on color { ColorAnimation { duration: Motion.standard } }
             HoverHandler { id: addHover }
             Text {

@@ -48,10 +48,10 @@ Rectangle {
 
     implicitWidth: statusText.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
-    radius: 16
+    radius: Theme.indicatorRadius
     color: root.glassEmbedded ? "transparent" : Theme.clear
     border.width: root.glassEmbedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
 
     ToolTip.visible: pointer.containsMouse
     ToolTip.delay: 600

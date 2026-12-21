@@ -2,6 +2,7 @@
 // Prefer a CPU-normalized transparent foreground; while loading or missing,
 // preserve contrast with the original icon in the same badge geometry.
 import QtQuick
+import "Stillwater.js" as Theme
 import QtQuick.Effects
 
 Item {
@@ -9,7 +10,7 @@ Item {
     property var iconSources: []
     property var normalizedInfo: ({})
     property string appName: ""
-    property color tint: "#F3F7FC"
+    property color tint: Theme.badgeText
     property bool selected: false
     property int sourceIndex: 0
     readonly property string iconSource:
@@ -25,10 +26,10 @@ Item {
     Rectangle {
         id: badge
         anchors.fill: parent
-        radius: 7
-        color: "#340B111A"
+        radius: Theme.badgeRadius
+        color: Theme.badgeFill
         border.width: 1
-        border.color: "#3DFFFFFF"
+        border.color: Theme.badgeRim
     }
 
     Image {

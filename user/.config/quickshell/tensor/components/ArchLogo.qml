@@ -11,10 +11,10 @@ Rectangle {
 
     implicitWidth: logo.implicitWidth + 26
     implicitHeight: 42
-    radius: embedded ? 0 : 16
+    radius: embedded ? 0 : Theme.indicatorRadius
     color: embedded ? "transparent" : Theme.clear
     border.width: embedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
 
     Text {
         id: logo

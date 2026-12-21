@@ -50,7 +50,7 @@ PopupWindow {
     anchor.item: popup.anchorItem
     anchor.edges: Edges.Bottom | Edges.Right
     anchor.gravity: Edges.Bottom | Edges.Left
-    anchor.margins.bottom: 8
+    anchor.margins.bottom: Theme.popupGap
     implicitWidth: 540
     implicitHeight: 520
 
@@ -66,8 +66,8 @@ PopupWindow {
 
         Column {
             anchors.fill: parent
-            anchors.margins: 24
-            spacing: 17
+            anchors.margins: Theme.gapWide
+            spacing: Theme.gapAction
 
             Row {
                 width: parent.width
@@ -86,11 +86,11 @@ PopupWindow {
                     font.pixelSize: 10
                 }
             }
-            Rectangle { width: parent.width; height: 1; color: "#3FFFFFFF" }
+            Rectangle { width: parent.width; height: 1; color: Theme.divider }
 
             Column {
                 width: parent.width
-                spacing: 8
+                spacing: Theme.gapSmall
                 Text {
                     text: "DEFAULT OUTPUT"
                     color: Theme.accent
@@ -109,7 +109,7 @@ PopupWindow {
                 }
                 Row {
                     width: parent.width
-                    spacing: 16
+                    spacing: Theme.gapSection
                     Text {
                         width: 74
                         text: popup.audio && popup.audio.muted ? "MUTED" : popup.volumePercent + "%"
@@ -136,7 +136,7 @@ PopupWindow {
                         Behavior on color { ColorAnimation { duration: Motion.quick } }
                         color: muteHit.containsMouse ? Theme.hover : Theme.control
                         border.width: 1
-                        border.color: "#60FFFFFF"
+                        border.color: Theme.audioRim
                         Text {
                             anchors.centerIn: parent
                             text: popup.audio && popup.audio.muted ? "Unmute" : "Mute"
@@ -156,7 +156,7 @@ PopupWindow {
                 }
             }
 
-            Rectangle { width: parent.width; height: 1; color: "#3FFFFFFF" }
+            Rectangle { width: parent.width; height: 1; color: Theme.divider }
 
             Text {
                 text: "OUTPUT DEVICE"
@@ -168,7 +168,7 @@ PopupWindow {
 
             Row {
                 width: parent.width
-                spacing: 12
+                spacing: Theme.gapGroup
 
                 Repeater {
                     model: [
@@ -187,13 +187,13 @@ PopupWindow {
                         readonly property bool active: popup.sink
                             && popup.sink.name === modelData.sinkName
                         color: active ? Theme.hover
-                                      : tileHover.containsMouse ? Theme.control : "#1A293A4A"
+                                      : tileHover.containsMouse ? Theme.control : Theme.deviceFill
                         border.width: 1
-                        border.color: active ? "#C0A8D8D2" : "#4DFFFFFF"
+                        border.color: active ? Theme.selectedRim : Theme.buttonRim
 
                         Column {
                             anchors.centerIn: parent
-                            spacing: 5
+                            spacing: Theme.gapStack
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: deviceTile.modelData.symbol
@@ -228,11 +228,11 @@ PopupWindow {
                 }
             }
 
-            Rectangle { width: parent.width; height: 1; color: "#3FFFFFFF" }
+            Rectangle { width: parent.width; height: 1; color: Theme.divider }
 
             Row {
                 width: parent.width
-                spacing: 12
+                spacing: Theme.gapGroup
                 Text {
                     width: 153
                     text: "MICROPHONE"
@@ -259,7 +259,7 @@ PopupWindow {
                     Behavior on color { ColorAnimation { duration: Motion.quick } }
                     color: micHit.containsMouse ? Theme.hover : Theme.control
                     border.width: 1
-                    border.color: "#50FFFFFF"
+                    border.color: Theme.micRim
                     Text {
                         anchors.centerIn: parent
                         text: popup.mic && popup.mic.muted ? "Unmute mic" : "Mute mic"
@@ -278,7 +278,7 @@ PopupWindow {
                 }
             }
 
-            Rectangle { width: parent.width; height: 1; color: "#3FFFFFFF" }
+            Rectangle { width: parent.width; height: 1; color: Theme.divider }
             Rectangle {
                 width: parent.width
                 height: 36
@@ -286,7 +286,7 @@ PopupWindow {
                 Behavior on color { ColorAnimation { duration: Motion.quick } }
                 color: legacyHit.containsMouse ? Theme.hover : Theme.control
                 border.width: 1
-                border.color: "#42FFFFFF"
+                border.color: Theme.secondaryRim
                 Text {
                     anchors.centerIn: parent
                     text: "Open advanced mixer (existing Eww menu)"

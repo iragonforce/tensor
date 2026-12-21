@@ -1,4 +1,6 @@
 import QtQuick
+import "Stillwater.js" as Theme
+import "Motion.js" as Motion
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -55,14 +57,14 @@ ShellRoot {
 
     Timer {
         id: openDelay
-        interval: 16
+        interval: Motion.mapDelay
         repeat: false
         onTriggered: root.expanded = true
     }
 
     Timer {
         id: closeDelay
-        interval: 160
+        interval: Motion.quick + Motion.exitGuard
         repeat: false
         onTriggered: root.mapped = false
     }
@@ -109,14 +111,14 @@ ShellRoot {
             anchors.fill: parent
             // Match the bar popover's material without a second capture or
             // imports outside this Quickshell config root.
-            radius: 22
+            radius: Theme.menuRadius
             border.width: 1
-            border.color: "#70FFFFFF"
+            border.color: Theme.brightRim
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#AD48535B" }
-                GradientStop { position: 0.24; color: "#A81D242D" }
-                GradientStop { position: 0.78; color: "#A810151D" }
-                GradientStop { position: 1.0; color: "#AD28393E" }
+                GradientStop { position: 0.0; color: Theme.detailTop }
+                GradientStop { position: 0.24; color: Theme.detailShoulder }
+                GradientStop { position: 0.78; color: Theme.detailBody }
+                GradientStop { position: 1.0; color: Theme.detailBottom }
             }
 
             // HoverHandler observes the whole card without stealing events from
@@ -137,22 +139,22 @@ ShellRoot {
             scale: root.expanded ? 1 : 0.975
 
             Behavior on opacity {
-                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Motion.quick; easing.type: Easing.OutCubic }
             }
             Behavior on scale {
-                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Motion.quick; easing.type: Easing.OutCubic }
             }
             transform: Translate {
                 y: root.expanded ? 0 : -12
                 Behavior on y {
-                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Motion.quick; easing.type: Easing.OutCubic }
                 }
             }
 
             Column {
                 anchors.fill: parent
-                anchors.margins: 16
-                spacing: 12
+                anchors.margins: Theme.gapSection
+                spacing: Theme.gapGroup
 
                 Item {
                     width: parent.width
@@ -162,10 +164,10 @@ ShellRoot {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 45
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.font
                         font.pixelSize: 15
                         font.bold: true
-                        color: "#F1F6F8"
+                        color: Theme.text
                         elide: Text.ElideRight
                         text: root.notificationTitle
                     }
@@ -174,13 +176,13 @@ ShellRoot {
                         anchors.right: parent.right
                         width: 30
                         height: 30
-                        radius: 8
-                        color: closeMouse.containsMouse ? "#33A8D8D2" : "#17FFFFFF"
+                        radius: Theme.iconRadius
+                        color: closeMouse.containsMouse ? Theme.hover : Theme.control
 
                         Text {
                             anchors.centerIn: parent
                             text: "×"
-                            color: "#F1F6F8"
+                            color: Theme.text
                             font.pixelSize: 20
                         }
 
@@ -196,7 +198,7 @@ ShellRoot {
                 Rectangle {
                     width: parent.width
                     height: 1
-                    color: "#24FFFFFF"
+                    color: Theme.fineLine
                 }
 
                 Flickable {
@@ -213,9 +215,9 @@ ShellRoot {
                         width: scroll.width
                         text: root.notificationBody
                         textFormat: Text.PlainText
-                        color: "#C2CCD3"
+                        color: Theme.secondary
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.font
                         font.pixelSize: 13
                         lineHeight: 1.3
                     }

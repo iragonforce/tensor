@@ -32,12 +32,12 @@ Rectangle {
 
     readonly property var uploadParts: rateParts(online ? upText : "")
     readonly property var downloadParts: rateParts(online ? downText : "")
-    radius: 16
+    radius: Theme.indicatorRadius
     color: (networkHover.hovered) ? Theme.control
         : (root.glassEmbedded ? "transparent" : Theme.clear)
     Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
 
     DetailHover { id: networkHover }
 
@@ -50,7 +50,7 @@ Rectangle {
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
-        anchor.margins.bottom: 8
+        anchor.margins.bottom: Theme.popupGap
 
         implicitWidth: 540
         implicitHeight: popupContents.implicitHeight + 42
@@ -65,12 +65,12 @@ Rectangle {
                     top: parent.top
                     left: parent.left
                     right: parent.right
-                    margins: 15
+                    margins: Theme.cardInset
                 }
-                spacing: 10
+                spacing: Theme.gapRow
 
                 Row {
-                    spacing: 12
+                    spacing: Theme.gapGroup
                     Text {
                         text: "NETWORK ACTIVITY"
                         color: Theme.text
@@ -86,7 +86,7 @@ Rectangle {
                     }
                 }
 
-                Rectangle { width: parent.width; height: 1; color: "#3FFFFFFF" }
+                Rectangle { width: parent.width; height: 1; color: Theme.divider }
 
                 Text {
                     text: (root.metrics.interface || "No default interface") +
@@ -98,9 +98,9 @@ Rectangle {
                 }
 
                 Row {
-                    spacing: 22
+                    spacing: Theme.gapSplit
                     Column {
-                        spacing: 6
+                        spacing: Theme.gapCompact
                         Text {
                             text: "↓ DOWNLOAD"
                             color: Theme.accent
@@ -117,7 +117,7 @@ Rectangle {
                         }
                     }
                     Column {
-                        spacing: 6
+                        spacing: Theme.gapCompact
                         Text {
                             text: "↑ UPLOAD"
                             color: Theme.highlight
@@ -135,14 +135,14 @@ Rectangle {
                     }
                 }
 
-                Rectangle { width: parent.width; height: 1; color: "#2CFFFFFF" }
+                Rectangle { width: parent.width; height: 1; color: Theme.subDivider }
 
                 Row {
-                    spacing: 14
+                    spacing: Theme.gapColumn
 
                     Column {
                         width: (popupContents.width - 14) / 2
-                        spacing: 5
+                        spacing: Theme.gapStack
                         Text {
                             text: "DOWNLOAD"
                             color: Theme.accent
@@ -171,7 +171,7 @@ Rectangle {
                     }
                     Column {
                         width: (popupContents.width - 14) / 2
-                        spacing: 5
+                        spacing: Theme.gapStack
                         Text {
                             text: "UPLOAD"
                             color: Theme.highlight
@@ -200,11 +200,11 @@ Rectangle {
                     }
                 }
 
-                Rectangle { width: parent.width; height: 1; color: "#2CFFFFFF" }
+                Rectangle { width: parent.width; height: 1; color: Theme.subDivider }
 
                 Text {
                     width: parent.width
-                    color: "#8EA2B8"
+                    color: Theme.metricMuted
                     font.family: Theme.font
                     font.pixelSize: 11
                     elide: Text.ElideRight
@@ -214,7 +214,7 @@ Rectangle {
                 }
                 Text {
                     width: parent.width
-                    color: "#8EA2B8"
+                    color: Theme.metricMuted
                     font.family: Theme.font
                     font.pixelSize: 11
                     elide: Text.ElideRight
@@ -227,7 +227,7 @@ Rectangle {
                 }
                 Text {
                     width: parent.width
-                    color: "#8EA2B8"
+                    color: Theme.metricMuted
                     font.family: Theme.font
                     font.pixelSize: 11
                     elide: Text.ElideRight
@@ -261,7 +261,7 @@ Rectangle {
     Row {
         id: labels
         anchors.centerIn: parent
-        spacing: 6
+        spacing: Theme.gapCompact
 
         Text {
             height: 26
@@ -277,7 +277,7 @@ Rectangle {
             spacing: 1
 
             Row {
-                spacing: 2
+                spacing: Theme.gapMicro
                 Text {
                     width: 10
                     text: "↑"
@@ -307,7 +307,7 @@ Rectangle {
             }
 
             Row {
-                spacing: 2
+                spacing: Theme.gapMicro
                 Text {
                     width: 10
                     text: "↓"

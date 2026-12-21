@@ -28,10 +28,10 @@ Rectangle {
 
     implicitWidth: Math.max(115, Math.min(455, titleText.implicitWidth + 22))
     implicitHeight: 42
-    radius: embedded ? 0 : 16
+    radius: embedded ? 0 : Theme.indicatorRadius
     color: embedded ? "transparent" : Theme.clear
     border.width: embedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
 
     Text {
         id: titleText

@@ -20,12 +20,12 @@ Rectangle {
 
     implicitWidth: contents.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
-    radius: 16
+    radius: Theme.indicatorRadius
     color: (diskHover.hovered) ? Theme.control
         : (root.glassEmbedded ? "transparent" : Theme.clear)
     Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
 
     DetailHover { id: diskHover }
 
@@ -38,7 +38,7 @@ Rectangle {
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
-        anchor.margins.bottom: 8
+        anchor.margins.bottom: Theme.popupGap
 
         implicitWidth: 680
         implicitHeight: tooltipContents.implicitHeight + 42
@@ -53,12 +53,12 @@ Rectangle {
                     top: parent.top
                     left: parent.left
                     right: parent.right
-                    margins: 15
+                    margins: Theme.cardInset
                 }
-                spacing: 10
+                spacing: Theme.gapRow
 
                 Row {
-                    spacing: 12
+                    spacing: Theme.gapGroup
                     Text {
                         text: "SSD ACTIVITY"
                         color: Theme.text
@@ -78,7 +78,7 @@ Rectangle {
                 Rectangle {
                     width: parent.width
                     height: 1
-                    color: "#3FFFFFFF"
+                    color: Theme.divider
                 }
 
                 Repeater {
@@ -90,11 +90,11 @@ Rectangle {
                         required property int index
 
                         width: tooltipContents.width
-                        spacing: 6
+                        spacing: Theme.gapCompact
 
                         Row {
                             width: parent.width
-                            spacing: 10
+                            spacing: Theme.gapRow
 
                             Text {
                                 text: "SSD " + (driveCard.index + 1) + " · " + driveCard.modelData.device
@@ -114,7 +114,7 @@ Rectangle {
                         }
 
                         Row {
-                            spacing: 24
+                            spacing: Theme.gapWide
                             Text {
                                 text: "↓ Read  " + (driveCard.modelData.readMiBps == null
                                     ? "…" : driveCard.modelData.readMiBps.toFixed(2)) + " MiB/s"
@@ -148,12 +148,12 @@ Rectangle {
                         Row {
                             id: processColumns
                             width: parent.width
-                            spacing: 14
+                            spacing: Theme.gapColumn
 
                             Column {
                                 id: readColumn
                                 width: (processColumns.width - processColumns.spacing) / 2
-                                spacing: 4
+                                spacing: Theme.gapLine
 
                                 Text {
                                     text: root.traceMode ? "TOP 5 VFS READERS" : "TOP 5 SESSION READERS"
@@ -177,7 +177,7 @@ Rectangle {
                                         Text {
                                             width: readEntry.width - 74
                                             text: readEntry.entry ? readEntry.entry.name : "—"
-                                            color: readEntry.entry ? Theme.text : "#6E8194"
+                                            color: readEntry.entry ? Theme.text : Theme.metricEmpty
                                             font.family: Theme.font
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
@@ -199,7 +199,7 @@ Rectangle {
                             Column {
                                 id: writeColumn
                                 width: readColumn.width
-                                spacing: 4
+                                spacing: Theme.gapLine
 
                                 Text {
                                     text: root.traceMode ? "TOP 5 VFS WRITERS" : "TOP 5 SESSION WRITERS"
@@ -223,7 +223,7 @@ Rectangle {
                                         Text {
                                             width: writeEntry.width - 74
                                             text: writeEntry.entry ? writeEntry.entry.name : "—"
-                                            color: writeEntry.entry ? Theme.text : "#6E8194"
+                                            color: writeEntry.entry ? Theme.text : Theme.metricEmpty
                                             font.family: Theme.font
                                             font.pixelSize: 11
                                             elide: Text.ElideRight
@@ -246,7 +246,7 @@ Rectangle {
                         Rectangle {
                             width: parent.width
                             height: 1
-                            color: "#2CFFFFFF"
+                            color: Theme.subDivider
                         }
                     }
                 }
@@ -262,7 +262,7 @@ Rectangle {
                 Text {
                     width: parent.width
                     text: root.attribution
-                    color: "#8EA2B8"
+                    color: Theme.metricMuted
                     font.family: Theme.font
                     font.pixelSize: 11
                     elide: Text.ElideRight
@@ -301,7 +301,7 @@ Rectangle {
     Row {
         id: contents
         anchors.centerIn: parent
-        spacing: 10
+        spacing: Theme.gapRow
 
         Text {
             height: 26

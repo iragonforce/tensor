@@ -18,19 +18,19 @@ Rectangle {
 
     implicitWidth: labelRow.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
-    radius: 16
+    radius: Theme.indicatorRadius
     color: (hover.hovered || root.pinDetails) ? Theme.control
         : (root.glassEmbedded ? "transparent" : Theme.clear)
     Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
 
     DetailHover { id: hover }
 
     Row {
         id: labelRow
         anchors.centerIn: parent
-        spacing: 8
+        spacing: Theme.gapSmall
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
@@ -63,7 +63,7 @@ Rectangle {
             width: Math.ceil(percentSlot.advanceWidth)
             horizontalAlignment: Text.AlignRight
             TextMetrics { id: percentSlot; font: percentLabel.font; text: "100%" }
-            color: "#A8C8DC"
+            color: Theme.metricValue
             font.family: Theme.font
             font.pixelSize: 11
         }
@@ -78,7 +78,7 @@ Rectangle {
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
-        anchor.margins.bottom: 8
+        anchor.margins.bottom: Theme.popupGap
         implicitWidth: 430
         implicitHeight: info.implicitHeight + 42
 
@@ -87,8 +87,8 @@ Rectangle {
             anchors.fill: parent
             Column {
                 id: info
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 15 }
-                spacing: 9
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.cardInset }
+                spacing: Theme.gapRow
                 Text {
                     text: "NVIDIA RTX 5070"
                     color: Theme.text
@@ -96,7 +96,7 @@ Rectangle {
                     font.pixelSize: 15
                     font.bold: true
                 }
-                Rectangle { width: parent.width; height: 1; color: "#28FFFFFF" }
+                Rectangle { width: parent.width; height: 1; color: Theme.fineLine }
                 Text {
                     text: "Die temperature    " + (root.gpu.temperatureC == null
                         ? "—" : root.gpu.temperatureC + "°C")
@@ -116,7 +116,7 @@ Rectangle {
                         root.gpu.usedMiB == null || root.gpu.totalMiB == null
                         ? "—" : Math.round(root.gpu.usedMiB) + " / " +
                           Math.round(root.gpu.totalMiB) + " MiB")
-                    color: "#B5CBDC"
+                    color: Theme.metricHeading
                     font.family: Theme.font
                     font.pixelSize: 12
                 }
@@ -125,7 +125,7 @@ Rectangle {
                     wrapMode: Text.WordWrap
                     text: root.gpu.available ? "Sampled every 5s while displays are awake"
                         : (root.gpu.reason || "NVIDIA telemetry unavailable")
-                    color: "#8198AD"
+                    color: Theme.metricMuted
                     font.family: Theme.font
                     font.pixelSize: 11
                 }

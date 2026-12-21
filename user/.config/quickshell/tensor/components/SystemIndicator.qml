@@ -27,12 +27,12 @@ Rectangle {
 
     implicitWidth: header.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
-    radius: 16
+    radius: Theme.indicatorRadius
     color: root.glassEmbedded
         ? ((barHover.hovered || root.pinned) ? Theme.control : "transparent")
-        : ((barHover.hovered || root.pinned) ? "#43CAD7E2" : Theme.clear)
+        : ((barHover.hovered || root.pinned) ? Theme.standaloneHover : Theme.clear)
     border.width: root.glassEmbedded ? 0 : 1
-    border.color: "#29FFFFFF"
+    border.color: Theme.indicatorRim
     Behavior on color { ColorAnimation { duration: Motion.quick } }
 
     DetailHover { id: barHover }
@@ -46,7 +46,7 @@ Rectangle {
     Row {
         id: header
         anchors.centerIn: parent
-        spacing: 10
+        spacing: Theme.gapRow
         Text {
             height: 26
             verticalAlignment: Text.AlignVCenter
@@ -78,7 +78,7 @@ Rectangle {
             width: Math.ceil(temperatureSlot.advanceWidth)
             horizontalAlignment: Text.AlignRight
             TextMetrics { id: temperatureSlot; font: temperatureLabel.font; text: "100°" }
-            color: "#A8C8DC"
+            color: Theme.metricValue
             font.family: Theme.font
             font.pixelSize: 11
         }
@@ -93,7 +93,7 @@ Rectangle {
         anchor.item: root
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
-        anchor.margins.bottom: 8
+        anchor.margins.bottom: Theme.popupGap
         implicitWidth: 610
         implicitHeight: popContents.implicitHeight + 40
 
@@ -107,9 +107,9 @@ Rectangle {
                     top: parent.top
                     left: parent.left
                     right: parent.right
-                    margins: 14
+                    margins: Theme.compactInset
                 }
-                spacing: 10
+                spacing: Theme.gapRow
 
                 Row {
                     width: parent.width
@@ -125,14 +125,14 @@ Rectangle {
                         width: 100
                         horizontalAlignment: Text.AlignRight
                         text: "LIVE · 500 ms"
-                        color: "#91A4B6"
+                        color: Theme.metricLabel
                         font.family: Theme.font
                         font.pixelSize: 11
                     }
                 }
 
                 Row {
-                    spacing: 16
+                    spacing: Theme.gapSection
                     Text {
                         text: root.valueText
                         color: Theme.text
@@ -141,13 +141,13 @@ Rectangle {
                         font.bold: true
                     }
                     Column {
-                        spacing: 5
+                        spacing: Theme.gapStack
                         Text {
                             text: root.cpuMode
                                 ? ("Temperature  " + (root.section.temperatureC == null
                                     ? "—" : root.section.temperatureC + "°C"))
                                 : ("Available  " + root.formatBytes(root.section.availableBytes))
-                            color: "#CBDAE8"
+                            color: Theme.metricHeading
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
@@ -158,14 +158,14 @@ Rectangle {
                                     + " · " + (root.section.cores || "—") + " threads")
                                 : ("Swap  " + root.formatBytes(root.section.swapUsedBytes)
                                     + " / " + root.formatBytes(root.section.swapTotalBytes))
-                            color: "#91A4B6"
+                            color: Theme.metricLabel
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
                     }
                 }
 
-                Rectangle { width: parent.width; height: 1; color: "#25FFFFFF" }
+                Rectangle { width: parent.width; height: 1; color: Theme.fineLine }
 
                 Row {
                     width: parent.width
@@ -181,7 +181,7 @@ Rectangle {
                         width: 100
                         horizontalAlignment: Text.AlignRight
                         text: "LAST 60 SECONDS"
-                        color: "#91A4B6"
+                        color: Theme.metricLabel
                         font.family: Theme.font
                         font.pixelSize: 11
                     }
@@ -226,12 +226,12 @@ Rectangle {
                             ctx.stroke();
                         }
                         if (root.cpuMode) {
-                            plot("user", "#7FC2D9");
-                            plot("system", "#B4ACD6");
+                            plot("user", Theme.plotPrimary);
+                            plot("system", Theme.plotSecondary);
                         } else {
-                            plot("ram", "#7FC2D9");
+                            plot("ram", Theme.plotPrimary);
                         }
-                        ctx.fillStyle = "#91A4B6";
+                        ctx.fillStyle = Theme.metricLabel;
                         ctx.font = "10px monospace";
                         ctx.fillText("-60s", 4, height - 3);
                         ctx.fillText("now", width - 26, height - 3);
@@ -239,29 +239,29 @@ Rectangle {
                 }
 
                 Row {
-                    spacing: 14
+                    spacing: Theme.gapColumn
                     Text {
                         text: root.cpuMode ? "● User" : "● RAM used"
-                        color: "#7FC2D9"
+                        color: Theme.plotPrimary
                         font.family: Theme.font
                         font.pixelSize: 11
                     }
                     Text {
                         visible: root.cpuMode
                         text: "● System"
-                        color: "#B4ACD6"
+                        color: Theme.plotSecondary
                         font.family: Theme.font
                         font.pixelSize: 11
                     }
                     Text {
                         text: "0–100%"
-                        color: "#91A4B6"
+                        color: Theme.metricLabel
                         font.family: Theme.font
                         font.pixelSize: 11
                     }
                 }
 
-                Rectangle { width: parent.width; height: 1; color: "#25FFFFFF" }
+                Rectangle { width: parent.width; height: 1; color: Theme.fineLine }
 
                 Row {
                     width: parent.width
@@ -278,7 +278,7 @@ Rectangle {
                         width: 130
                         text: root.cpuMode ? "% of one logical CPU" : "resident memory"
                         horizontalAlignment: Text.AlignRight
-                        color: "#91A4B6"
+                        color: Theme.metricLabel
                         font.family: Theme.font
                         font.pixelSize: 9
                     }
@@ -296,7 +296,7 @@ Rectangle {
 
                         Text {
                             width: 25
-                            color: "#6E859A"
+                            color: Theme.metricEmpty
                             font.family: Theme.font
                             font.pixelSize: 11
                             text: String(processRow.index + 1).padStart(2, "0")
@@ -304,7 +304,7 @@ Rectangle {
                         Text {
                             width: processRow.width - 155
                             elide: Text.ElideRight
-                            color: processRow.entry ? "#DCEAF6" : "#607387"
+                            color: processRow.entry ? Theme.processName : Theme.processEmpty
                             font.family: Theme.font
                             font.pixelSize: 12
                             text: processRow.entry
@@ -314,7 +314,7 @@ Rectangle {
                         Text {
                             width: 130
                             horizontalAlignment: Text.AlignRight
-                            color: "#B7D6E8"
+                            color: Theme.metricValue
                             font.family: Theme.font
                             font.pixelSize: 12
                             text: !processRow.entry ? ""
@@ -331,7 +331,7 @@ Rectangle {
                     text: root.cpuMode
                         ? "CPU time since sample · per-core process percentages"
                         : "PSS proportional shared RAM · RSS marked when used"
-                    color: "#7E94A6"
+                    color: Theme.metricMuted
                     font.family: Theme.font
                     font.pixelSize: 11
                     elide: Text.ElideRight
