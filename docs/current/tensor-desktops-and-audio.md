@@ -13,6 +13,11 @@
 - Verified: The Tensor desktop float list (`hyprland.lua:808`) excludes ordinary Ghostty. A real Ghostty opened tiled and Thunar floated. Super+Alt+V toggles floating; Super+left drag moves, Super+right drag resizes. The startup script still owns initial workspace placement.
 - Verified: The central app strip in `user/.config/quickshell/tensor/shell.qml:142` follows each display. On Tensor, layer inspection found three DP-5 capsules and a DP-3 workspace capsule; the portrait plus button created a local desktop and Super+Tab returned to 10. Main telemetry remains on DP-5. Workspace labels and audio summary were checked by display-region text recognition.
 
+## Tray and telemetry
+
+- Verified: Tensor excludes `steam_app_431960` from workspace app badges but keeps other Steam games and the workspace itself (`user/.config/quickshell/tensor/components/WorkspaceApps.js:36`, e1c91bf; Node identity regression). `TrayIndicator.qml:34-63` provides a separate Wallpaper Engine shortcut to the existing picker. Live tray hover text was verified with region OCR; this is a launcher, not a StatusNotifier service.
+- Verified: Tensor CPU, RAM and GPU readings use a four-pixel icon gap and stable left-aligned slots in `SystemIndicator.qml` and `GpuIndicator.qml`. Isolated QML label readback and `shared/tests/test_tensor_stillwater_roles.py` checked `Stillwater.js:85` display bands: amber/red at 80/95% utilization, 80/90 °C CPU and 75/85 °C GPU. These apply to rounded values and are not thermal control limits.
+
 ## Audio
 
 - Verified: `user/.config/quickshell/tensor/scripts/stillwater-audio.py:124` changes device PCM format, not the graph clock. On Tensor the active Beyerdynamic path is the USB Speaker node, not the disabled Headphones node. A 24-bit/96 kHz request produced ALSA S24_3LE at 96000 and restoring 32-bit/192 kHz produced S32_LE at 192000. The Edifier SPDIF USB path advertised S16_LE only in ALSA stream descriptors.
