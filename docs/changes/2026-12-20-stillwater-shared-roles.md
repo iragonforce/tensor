@@ -1,0 +1,9 @@
+# Tensor — shared visual roles and acrylic cost check
+
+Published 4626ffcb9e23531192fe768d9923af6d67ef0ba0 to feat/tensor-desktop-glass-20261213. Replaced component-local colors, repeated radii and spacing in the shell with shared roles. Notification details consume the same JS through relative links. Kept native toolkit styles and Hyprland settings independent; existing cross-toolkit tests remain in place. No service, wallpaper policy or persistent GPU settings changed.
+
+Readback: compared deployed files against the reviewed snapshot. Both Quickshell configs reloaded without a new service restart. Checked the three bar surfaces, live hover timing and notification display/dismissal. The new spacing check caught a remaining GPU card literal; that card now uses gapRow. The workspace badge test now follows its role and still checks 7 px. Clean staged-tree archive: 14 Stillwater and 66 Quickshell tests passed. Gitleaks and staged whitespace checks passed.
+
+For the session-only comparison, held the same two renderer layers, used an empty ultrawide workspace and verified wallpaper motion before each sampling block. Alternated compositor blur on/off/on/off/on with settling time, eight NVIDIA device samples per block about half a second apart. Both off blocks had lower mean utilization and board power than the adjacent on blocks. This comparison is not a gaming benchmark, a measurement of wallpaper cost, or a hardware budget. Restored acrylic, verified variant 8 and both original workspaces, and checked compositor errors. Keep the visual effect enabled. No frame-time or physical hotplug acceptance inferred.
+
+Rollback: restore affected QML and role files together from bf98163 after a live diff, then retire only the two added JS links once no longer imported. Verify bar and details reload, notification dismissal and hover behavior. Inspection: `docs/current/stillwater-shared-roles.md`.
