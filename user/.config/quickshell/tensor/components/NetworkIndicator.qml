@@ -21,7 +21,7 @@ Rectangle {
 
     // Auto-size once from fixed column widths, never from changing transfer
     // text. This matches the compact Waybar pill without rate-induced jitter.
-    implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 10 : 14)
+    implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 8 : 14)
     implicitHeight: 42
 
     function rateParts(text) {
@@ -264,9 +264,12 @@ Rectangle {
         spacing: Theme.gapCompact
 
         Text {
-            height: 26
+            height: rates.implicitHeight
+            width: 20
+            horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            text: root.online ? Icons.ethernet : Icons.ethernetOff
+            topPadding: 2
+            text: root.online ? Icons.globe : Icons.ethernetOff
             color: Theme.text
             opacity: root.online ? 1.0 : 0.45
             font.family: Theme.font
@@ -274,6 +277,7 @@ Rectangle {
         }
 
         Column {
+            id: rates
             spacing: 1
 
             Row {

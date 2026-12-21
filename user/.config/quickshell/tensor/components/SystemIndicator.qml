@@ -25,7 +25,7 @@ Rectangle {
         ? (section.usagePercent == null ? "—" : Math.round(section.usagePercent) + "%")
         : (section.usedPercent == null ? "—" : Math.round(section.usedPercent) + "%")
 
-    implicitWidth: header.implicitWidth + (root.glassEmbedded ? 14 : 26)
+    implicitWidth: header.implicitWidth + (root.glassEmbedded ? 8 : 26)
     implicitHeight: 42
     radius: Theme.indicatorRadius
     color: root.glassEmbedded

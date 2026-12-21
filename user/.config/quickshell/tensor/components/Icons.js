@@ -15,5 +15,5 @@ var disk = "󰋊";             // md-harddisk            U+F02CA
 var memory = "󰍛";           // md-memory              U+F035B
 var cpu = "󰘚";              // md-chip                U+F061A
 var gpu = "󰾲";              // md-expansion_card_variant U+F0FB2
-var ethernet = "󰈀";         // md-ethernet            U+F0200
+var globe = "󰖟";            // md-web                 U+F059F
 var ethernetOff = "󰈂";      // md-ethernet_cable_off  U+F0202

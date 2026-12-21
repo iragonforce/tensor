@@ -130,9 +130,9 @@ Rectangle {
                     if (!root.audio)
                         return;
                     if (wheel.angleDelta.y > 0)
-                        Quickshell.execDetached(["swayosd-client", "--output-volume", "raise", "--max-volume", "100"]);
+                        Quickshell.execDetached(["swayosd-client", "--monitor", "DP-5", "--output-volume", "raise", "--max-volume", "100"]);
                     else if (wheel.angleDelta.y < 0)
-                        Quickshell.execDetached(["swayosd-client", "--output-volume", "lower", "--max-volume", "100"]);
+                        Quickshell.execDetached(["swayosd-client", "--monitor", "DP-5", "--output-volume", "lower", "--max-volume", "100"]);
                     wheel.accepted = true;
                 }
 

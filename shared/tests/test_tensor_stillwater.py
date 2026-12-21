@@ -16,6 +16,14 @@ def roles(name):
 
 
 class StillwaterTests(unittest.TestCase):
+    def test_audio_osd_targets_main_output(self):
+        for entry in [CONFIG / 'hypr/hyprland.lua', COMPONENTS / 'AudioIndicator.qml']:
+            calls = [line.replace('", "', ' ') for line in entry.read_text().splitlines()
+                     if 'swayosd-client' in line and '-volume' in line]
+            self.assertTrue(calls)
+            for line in calls:
+                self.assertIn('swayosd-client --monitor DP-5', line)
+
     def test_shared_materials(self):
         theme = roles('Stillwater.js')
         for path, radius in [('walker/themes/expanded/style.css', 'menuRadius'),

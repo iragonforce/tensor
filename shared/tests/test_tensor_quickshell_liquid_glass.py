@@ -68,9 +68,9 @@ class GlassPreviewTests(unittest.TestCase):
             "BluetoothIndicator.qml": "root.glassEmbedded ? 14 : 26",
             "AudioIndicator.qml": "root.glassEmbedded ? 14 : 26",
             "SsdIndicator.qml": "root.glassEmbedded ? 14 : 26",
-            "SystemIndicator.qml": "root.glassEmbedded ? 14 : 26",
-            "GpuIndicator.qml": "root.glassEmbedded ? 14 : 26",
-            "NetworkIndicator.qml": "root.glassEmbedded ? 10 : 14",
+            "SystemIndicator.qml": "root.glassEmbedded ? 8 : 26",
+            "GpuIndicator.qml": "root.glassEmbedded ? 8 : 26",
+            "NetworkIndicator.qml": "root.glassEmbedded ? 8 : 14",
             "Clock.qml": "root.glassEmbedded ? 18 : 28",
         }
         for filename, value in expected.items():

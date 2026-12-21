@@ -20,7 +20,7 @@ ICONS = {
     "memory": 0xF035B,
     "cpu": 0xF061A,
     "gpu": 0xF0FB2,
-    "ethernet": 0xF0200,
+    "globe": 0xF059F,
     "ethernetOff": 0xF0202,
 }
 USAGES = {
@@ -29,7 +29,7 @@ USAGES = {
     "SsdIndicator.qml": ("disk",),
     "SystemIndicator.qml": ("cpu", "memory"),
     "GpuIndicator.qml": ("gpu",),
-    "NetworkIndicator.qml": ("ethernet", "ethernetOff"),
+    "NetworkIndicator.qml": ("globe", "ethernetOff"),
 }
 
 

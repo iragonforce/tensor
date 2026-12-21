@@ -689,14 +689,14 @@ hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { ["mouse"] = true })
 --#########################
 
 -- Volume keys show a top-screen OSD and control the current default PipeWire sink.
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --output-volume raise --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --output-volume lower --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("swayosd-client --output-volume mute-toggle --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
-hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"), { ["repeating"] = true, ["locked"] = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --monitor DP-5 --output-volume raise --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --monitor DP-5 --output-volume lower --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("swayosd-client --monitor DP-5 --output-volume mute-toggle --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("swayosd-client --monitor DP-5 --input-volume mute-toggle"), { ["repeating"] = true, ["locked"] = true })
 
 -- Mac keyboard function-row fallback. Keep these explicit because this keyboard reports F11/F12.
-hl.bind("F11", hl.dsp.exec_cmd("swayosd-client --output-volume lower --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
-hl.bind("F12", hl.dsp.exec_cmd("swayosd-client --output-volume raise --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
+hl.bind("F11", hl.dsp.exec_cmd("swayosd-client --monitor DP-5 --output-volume lower --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
+hl.bind("F12", hl.dsp.exec_cmd("swayosd-client --monitor DP-5 --output-volume raise --max-volume 100"), { ["repeating"] = true, ["locked"] = true })
 
 -- Playback control: qubit via SonoBus/SSH when present, otherwise tensor.
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("~/.local/bin/qubit-media next plain"), { ["locked"] = true })
@@ -732,7 +732,7 @@ end)
 
 
 -- F6: Toggle microphone mute
-local mic = "swayosd-client --input-volume mute-toggle"
+local mic = "swayosd-client --monitor DP-5 --input-volume mute-toggle"
 bind_cmd("F6", mic)
 
 -- F7: Previous track
@@ -748,17 +748,17 @@ local next = "~/.local/bin/qubit-media next osd"
 bind_cmd("F9", next)
 
 -- F10: Mute speaker audio
-local mute = "swayosd-client --output-volume mute-toggle --max-volume 100"
+local mute = "swayosd-client --monitor DP-5 --output-volume mute-toggle --max-volume 100"
 bind_cmd("F10", mute)
 bind_cmd("XF86AudioMute", mute)
 
 -- F11: Volume DOWN, repeating
-local down = "swayosd-client --output-volume lower --max-volume 100"
+local down = "swayosd-client --monitor DP-5 --output-volume lower --max-volume 100"
 bind_cmd("F11", down, { repeating = true })
 bind_cmd("XF86AudioLowerVolume", down, { repeating = true })
 
 -- F12: Volume UP, max 100%, repeating
-local up = "swayosd-client --output-volume raise --max-volume 100"
+local up = "swayosd-client --monitor DP-5 --output-volume raise --max-volume 100"
 bind_cmd("F12", up, { repeating = true })
 bind_cmd("XF86AudioRaiseVolume", up, { repeating = true })
 --#########################
