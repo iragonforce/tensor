@@ -20,6 +20,18 @@ class Desktops(unittest.TestCase):
             self.assertIn(item, lua)
         self.assertNotIn('ghostty', lua.split('stillwater-desktop-float')[1].split('float = true')[0])
 
+    def test_shared_window_cycle(self):
+        lua = (CONFIG / 'hypr/hyprland.lua').read_text()
+        self.assertEqual(lua.count('hl.bind("SUPER + F",'), 1)
+        self.assertIn('hl.bind("SUPER + F", cycle_mode)', lua)
+        wheel = lua.split('local function wheel_click()', 1)[1].split('local function sync_wheel()', 1)[0]
+        for rule in ('pending.address == w.address', 'cycle_mode()', 'timeout = 360',
+                     'hl.bind("mouse:274", wheel_click, { click = true })',
+                     'hl.bind("mouse:274", hl.dsp.window.drag()'):
+            self.assertIn(rule, wheel)
+        for app in ('com.mitchellh.ghostty', 'Chatgpt'):
+            self.assertIn(f'w.class ~= "{app}"', lua)
+
     def test_output_scoped_labels(self):
         shell = (BAR / 'shell.qml').read_text()
         self.assertIn('screen.name === "DP-3"', shell)

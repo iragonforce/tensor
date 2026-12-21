@@ -320,8 +320,64 @@ hl.bind("SUPER + Q", hl.dsp.window.close())
 
 -- Command+M = Minimize (Hyprland doesn't have native minimize, hide window instead)
 
--- Command+F = Fullscreen (macOS equivalent)
-hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+-- One cycle for keyboard and wheel: floating -> fullscreen -> tiled -> floating.
+do
+    local pending
+    local sizes = {}
+    hl.on("window.destroy", function(w) if w then sizes[w.address] = nil end end)
+    local function cycle_mode()
+        pending = nil
+        local w = hl.get_active_window()
+        if not w or not w.mapped then return end
+        if w.fullscreen == 2 then
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+            if w.floating then hl.dispatch(hl.dsp.window.float({ window = w, action = "disable" })) end
+        elseif w.floating or w.fullscreen == 1 then
+            if w.floating and w.fullscreen == 0 then
+                sizes[w.address] = { x = w.size.x, y = w.size.y, output = w.monitor.name }
+            end
+            hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+        else
+            hl.dispatch(hl.dsp.window.float({ window = w, action = "enable" }))
+            local size = sizes[w.address]
+            if size and size.output == w.monitor.name then
+                hl.dispatch(hl.dsp.window.resize({ window = w, x = size.x, y = size.y, relative = false }))
+                hl.dispatch(hl.dsp.window.center({ window = w }))
+            end
+        end
+    end
+    hl.bind("SUPER + F", cycle_mode)
+
+    local function eligible(w)
+        return w and w.mapped and w.class ~= "com.mitchellh.ghostty" and w.class ~= "Chatgpt"
+    end
+    local function wheel_click()
+        local w, p = hl.get_active_window(), hl.get_cursor_pos()
+        if not eligible(w) or not p or p.x < w.at.x or p.y < w.at.y
+            or p.x >= w.at.x + w.size.x or p.y >= w.at.y + w.size.y then return end
+        if pending and pending.address == w.address and math.abs(pending.x - p.x) <= 10
+            and math.abs(pending.y - p.y) <= 10 then
+            cycle_mode()
+            return
+        end
+        local first = { address = w.address, x = p.x, y = p.y }
+        pending = first
+        hl.timer(function() if pending == first then pending = nil end end,
+            { timeout = 360, type = "oneshot" })
+    end
+    local click = hl.bind("mouse:274", wheel_click, { click = true })
+    local drag = hl.bind("mouse:274", hl.dsp.window.drag(), { mouse = true })
+    local function sync_wheel()
+        local w = hl.get_active_window()
+        local enabled = eligible(w) or false
+        click:set_enabled(enabled)
+        drag:set_enabled(enabled and w.fullscreen == 0)
+    end
+    hl.on("window.active", sync_wheel)
+    hl.on("window.class", sync_wheel)
+    hl.on("window.fullscreen", sync_wheel)
+    sync_wheel()
+end
 
 -- Command+Shift+F = Maximize within the usable area
 hl.bind("SUPER + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized" }))
