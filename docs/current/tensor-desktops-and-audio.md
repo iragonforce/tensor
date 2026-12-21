@@ -18,6 +18,12 @@
 - Verified: Tensor excludes `steam_app_431960` from workspace app badges but keeps other Steam games and the workspace itself (`user/.config/quickshell/tensor/components/WorkspaceApps.js:36`, e1c91bf; Node identity regression). `TrayIndicator.qml:34-63` provides a separate Wallpaper Engine shortcut to the existing picker. Live tray hover text was verified with region OCR; this is a launcher, not a StatusNotifier service.
 - Verified: Tensor CPU, RAM and GPU readings use a four-pixel icon gap and stable left-aligned slots in `SystemIndicator.qml` and `GpuIndicator.qml`. Isolated QML label readback and `shared/tests/test_tensor_stillwater_roles.py` checked `Stillwater.js:85` display bands: amber/red at 80/95% utilization, 80/90 °C CPU and 75/85 °C GPU. These apply to rounded values and are not thermal control limits.
 
+- Verified: Tensor’s embedded system, GPU and network indicators use eight logical pixels of total horizontal padding per group. `user/.config/quickshell/tensor/components/NetworkIndicator.qml:261-281` aligns the online md-web glyph with both rate rows. Live bar pixel bounds and installed font glyph checks confirmed the meridian icon at fc70925.
+
+## Volume overlay
+
+- Verified: Tensor’s Hyprland audio bindings and Quickshell audio wheel explicitly pass `--monitor DP-5` to SwayOSD (`user/.config/hypr/hyprland.lua:692-761`, `user/.config/quickshell/tensor/components/AudioIndicator.qml:133-135`, fc70925). With DP-3 focused, a volume key produced one DP-5 layer; the panel wheel also produced only a DP-5 layer. The shared GTK4 style is `user/.config/swayosd/style.css`; this is per-invocation routing, not a server-wide monitor restriction.
+
 ## Audio
 
 - Verified: `user/.config/quickshell/tensor/scripts/stillwater-audio.py:124` changes device PCM format, not the graph clock. On Tensor the active Beyerdynamic path is the USB Speaker node, not the disabled Headphones node. A 24-bit/96 kHz request produced ALSA S24_3LE at 96000 and restoring 32-bit/192 kHz produced S32_LE at 192000. The Edifier SPDIF USB path advertised S16_LE only in ALSA stream descriptors.

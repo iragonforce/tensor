@@ -1,0 +1,7 @@
+# Tensor — telemetry spacing and volume feedback
+
+Implementation fc70925ebec6466a38a97aac84034dd500433b08 on feat/tensor-desktop-glass-20261213. Reduced the embedded padding around RAM, CPU, GPU and network, replaced the connected Ethernet glyph with a globe, and aligned it with the transfer rows. Updated SwayOSD with a frosted gradient, light rim, mint fill and monospaced percentage. Volume actions target the ultrawide; unrelated brightness and player commands remain unchanged. Inspect `docs/current/tensor-desktops-and-audio.md` for references.
+
+Verified both Lua variants with luac and Hyprland, parsed the stylesheet with GTK4, and loaded the candidate Quickshell components. 22 Stillwater and 66 Quickshell checks passed. Preserved local Lua differences. Reloaded the bar and compositor and restarted only the verified SwayOSD process under the existing worker lock using the guarded audio startup path. Checked live files, no compositor errors, bar glyph pixels, and a single 284×54 DP-5 volume surface on key and wheel input. Confirmed dismissal and restored sink level, mute state, focus and workspaces. Microphone and mute routing checked in source only. Physical disconnect not tested.
+
+Rollback: reverse fc70925 on the task branch, compare the changed components and CSS to 1b1a981 and reverse only the matching live Lua hunks. Validate and reload; restart only SwayOSD when awake and the GPU queue permits. Do not rerun full audio startup.
