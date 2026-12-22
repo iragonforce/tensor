@@ -3,7 +3,8 @@
 ## Shared materials and movement
 
 - Verified: Tensor Quickshell reads shared surface, text, accent, font and geometry roles in `user/.config/quickshell/tensor/components/Stillwater.js:1-16` at 126e127. `shared/tests/test_tensor_stillwater.py` cross-checks selected palette and radius values against Walker, Eww, SwayNC and SwayOSD in a clean Git archive. Native CSS is not generated automatically.
-- Verified: The Tensor shared popup body replays a 140 ms entrance when the window becomes visible, not on each data sample (`GlassPopupSurface.qml:22-36`, `Motion.js:4-6` under the same components directory). A noninteractive QML harness mapped audio, disk, memory, CPU, GPU, network and power cards on both outputs; all reached full opacity. The motion regression test converts Hyprland deciseconds to milliseconds and checks matching animation roles at 126e127.
+- Verified: Tensor's shared Quickshell popup runs a 140 ms fade and 260 ms scale entrance on mapping, not telemetry refresh, with a reduced-motion guard. See `user/.config/quickshell/tensor/components/GlassPopupSurface.qml:21-50` and `Motion.js:4-6` at e533cc1. The audio and power menus opened and dismissed in the live session.
+- Verified: Tensor’s Quickshell pointer glint in `user/.config/quickshell/tensor/components/glass/ChromeEdge.qml` at e533cc1 changed the top rim during hover and returned near baseline on pointer exit over a fixed test background. It is a local highlight, separate from compositor reflections.
 
 ## Eww placement and startup
 
