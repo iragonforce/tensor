@@ -21,7 +21,8 @@ Rectangle {
 
     // Auto-size once from fixed column widths, never from changing transfer
     // text. This matches the compact Waybar pill without rate-induced jitter.
-    implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 8 : 14)
+    // Optical padding accounts for the trailing glyph and next icon bearings.
+    implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 12 : 14)
     implicitHeight: 42
 
     function rateParts(text) {
@@ -265,7 +266,7 @@ Rectangle {
 
         Text {
             height: rates.implicitHeight
-            width: 20
+            width: 16
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             topPadding: 2

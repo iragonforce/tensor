@@ -16,7 +16,8 @@ Rectangle {
     property var gpu: ({})
     property bool pinDetails: false
 
-    implicitWidth: labelRow.implicitWidth + (root.glassEmbedded ? 8 : 26)
+    // Optical padding accounts for the trailing glyph and next icon bearings.
+    implicitWidth: labelRow.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: Theme.indicatorRadius
     color: (hover.hovered || root.pinDetails) ? Theme.control
@@ -45,10 +46,10 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             text: root.gpu.temperatureC == null ? "—°" :
                   Math.round(root.gpu.temperatureC) + "°"
-            id: temperatureLabel
-            width: Math.ceil(temperatureSlot.advanceWidth)
+            width: 24
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 9
             horizontalAlignment: Text.AlignLeft
-            TextMetrics { id: temperatureSlot; font: temperatureLabel.font; text: "100°" }
             color: Theme.metricColor(root.gpu.temperatureC, "gpuTemp", Theme.text)
             font.family: Theme.font
             font.pixelSize: 12
@@ -59,10 +60,10 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             text: root.gpu.utilizationPercent == null ? "—%" :
                   Math.round(root.gpu.utilizationPercent) + "%"
-            id: percentLabel
-            width: Math.ceil(percentSlot.advanceWidth)
-            horizontalAlignment: Text.AlignLeft
-            TextMetrics { id: percentSlot; font: percentLabel.font; text: "100%" }
+            width: 24
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 9
+            horizontalAlignment: Text.AlignRight
             color: Theme.metricColor(root.gpu.utilizationPercent, "load", Theme.metricValue)
             font.family: Theme.font
             font.pixelSize: 11

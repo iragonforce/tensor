@@ -59,6 +59,19 @@ class GlassPreviewTests(unittest.TestCase):
         self.assertIn("property real restIntensity: 0.82", chrome)
         self.assertIn("property real echo: 0.28", chrome)
 
+    def test_telemetry_trailing_values_anchor_the_group_gap(self):
+        components = ROOT / "components"
+        for name in ("SystemIndicator.qml", "GpuIndicator.qml"):
+            with self.subTest(name=name):
+                header = (components / name).read_text().split("PopupWindow {", 1)[0]
+                self.assertEqual(header.count("fontSizeMode: Text.HorizontalFit"), 2)
+                self.assertEqual(header.count("width: 24"), 2)
+                self.assertIn("horizontalAlignment: Text.AlignRight", header.rsplit("Text {", 1)[1])
+                if name == "SystemIndicator.qml":
+                    self.assertIn("root.cpuMode ? Text.AlignLeft : Text.AlignRight", header)
+        network = (components / "NetworkIndicator.qml").read_text().split("id: labels", 1)[1]
+        self.assertIn("width: 16", network.split("Icons.globe", 1)[0])
+
     def test_right_readouts_use_compact_embedded_spacing(self):
         shell = (ROOT / "shell.qml").read_text()
         self.assertIn("id: rightReadouts", shell)
@@ -68,9 +81,9 @@ class GlassPreviewTests(unittest.TestCase):
             "BluetoothIndicator.qml": "root.glassEmbedded ? 14 : 26",
             "AudioIndicator.qml": "root.glassEmbedded ? 14 : 26",
             "SsdIndicator.qml": "root.glassEmbedded ? 14 : 26",
-            "SystemIndicator.qml": "root.glassEmbedded ? 8 : 26",
-            "GpuIndicator.qml": "root.glassEmbedded ? 8 : 26",
-            "NetworkIndicator.qml": "root.glassEmbedded ? 8 : 14",
+            "SystemIndicator.qml": "root.glassEmbedded ? 16 : 26",
+            "GpuIndicator.qml": "root.glassEmbedded ? 14 : 26",
+            "NetworkIndicator.qml": "root.glassEmbedded ? 12 : 14",
             "Clock.qml": "root.glassEmbedded ? 18 : 28",
         }
         for filename, value in expected.items():

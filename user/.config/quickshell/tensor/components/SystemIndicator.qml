@@ -25,7 +25,8 @@ Rectangle {
         ? (section.usagePercent == null ? "—" : Math.round(section.usagePercent) + "%")
         : (section.usedPercent == null ? "—" : Math.round(section.usedPercent) + "%")
 
-    implicitWidth: header.implicitWidth + (root.glassEmbedded ? 8 : 26)
+    // Optical padding accounts for the trailing glyph and next icon bearings.
+    implicitWidth: header.implicitWidth + (root.glassEmbedded ? 16 : 26)
     implicitHeight: 42
     radius: Theme.indicatorRadius
     color: root.glassEmbedded
@@ -59,10 +60,10 @@ Rectangle {
             height: 26
             verticalAlignment: Text.AlignVCenter
             text: root.valueText
-            id: percentLabel
-            width: Math.ceil(percentSlot.advanceWidth)
-            horizontalAlignment: Text.AlignLeft
-            TextMetrics { id: percentSlot; font: percentLabel.font; text: "100%" }
+            width: 24
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 9
+            horizontalAlignment: root.cpuMode ? Text.AlignLeft : Text.AlignRight
             color: Theme.metricColor(root.cpuMode ? root.section.usagePercent : root.section.usedPercent, "load", Theme.text)
             font.family: Theme.font
             font.pixelSize: 12
@@ -74,10 +75,10 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             text: root.section.temperatureC == null ? "—°" :
                   Math.round(root.section.temperatureC) + "°"
-            id: temperatureLabel
-            width: Math.ceil(temperatureSlot.advanceWidth)
-            horizontalAlignment: Text.AlignLeft
-            TextMetrics { id: temperatureSlot; font: temperatureLabel.font; text: "100°" }
+            width: 24
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 9
+            horizontalAlignment: Text.AlignRight
             color: Theme.metricColor(root.section.temperatureC, "cpuTemp", Theme.metricValue)
             font.family: Theme.font
             font.pixelSize: 11
