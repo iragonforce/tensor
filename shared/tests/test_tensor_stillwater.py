@@ -40,6 +40,20 @@ class StillwaterTests(unittest.TestCase):
             self.assertIn(theme['secondary'], (CONFIG / path).read_text())
         self.assertIn('Theme.frost', (COMPONENTS / 'GlassPopupSurface.qml').read_text())
 
+    def test_swaync_matches_notification_details(self):
+        theme = roles('Stillwater.js')
+        css = (CONFIG / 'swaync/style.css').read_text()
+        for key in ('accent', 'highlight', 'metricCritical'):
+            self.assertIn(theme[key], css)
+        self.assertIn(f"border-radius: {theme['menuRadius']}px", css)
+        # Quickshell uses AARRGGBB; GTK uses RGB and fractional alpha.
+        gradient = css.split('linear-gradient(', 1)[1].split(';', 1)[0]
+        for key in ('detailTop', 'detailShoulder', 'detailBody', 'detailBottom'):
+            a, r, g, b = bytes.fromhex(theme[key][1:])
+            stop = f'rgba({r}, {g}, {b}, {a / 255:.2f})'
+            self.assertIn(stop, gradient)
+            gradient = gradient.split(stop, 1)[1]
+
     def test_motion_units(self):
         motion = roles('Motion.js')
         self.assertEqual(json.loads((CONFIG / 'swaync/config.json').read_text())['transition-time'],
