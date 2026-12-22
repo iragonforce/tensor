@@ -16,9 +16,9 @@
 ## Tray and telemetry
 
 - Verified: Tensor excludes `steam_app_431960` from workspace app badges but keeps other Steam games and the workspace itself (`user/.config/quickshell/tensor/components/WorkspaceApps.js:36`, e1c91bf; Node identity regression). `TrayIndicator.qml:34-63` provides a separate Wallpaper Engine shortcut to the existing picker. Live tray hover text was verified with region OCR; this is a launcher, not a StatusNotifier service.
-- Verified: Tensor CPU, RAM and GPU readings use a four-pixel icon gap and stable left-aligned slots in `SystemIndicator.qml` and `GpuIndicator.qml`. Isolated QML label readback and `shared/tests/test_tensor_stillwater_roles.py` checked `Stillwater.js:85` display bands: amber/red at 80/95% utilization, 80/90 °C CPU and 75/85 °C GPU. These apply to rounded values and are not thermal control limits.
+- Verified: Tensor CPU, RAM and GPU readings use four-pixel row spacing and fixed-width value slots in `SystemIndicator.qml` and `GpuIndicator.qml`. Isolated QML label readback and `shared/tests/test_tensor_stillwater_roles.py` checked `Stillwater.js:85` display bands: amber/red at 80/95% utilization, 80/90 °C CPU and 75/85 °C GPU. These apply to rounded values and are not thermal control limits.
 
-- Verified: Tensor’s embedded system, GPU and network indicators use eight logical pixels of total horizontal padding per group. `user/.config/quickshell/tensor/components/NetworkIndicator.qml:261-281` aligns the online md-web glyph with both rate rows. Live bar pixel bounds and installed font glyph checks confirmed the meridian icon at fc70925.
+- Verified: Tensor uses right-aligned trailing values and optical padding in `SystemIndicator.qml:28-81`, `GpuIndicator.qml:19-66` and `NetworkIndicator.qml:24-25` at c251fc3. Repeated DP-5 pixel samples measured 18 px between each consecutive RAM, CPU, GPU and globe group. Isolated QML probes at 5, 35 and 100 showed no label truncation. `user/.config/quickshell/tensor/components/NetworkIndicator.qml:261-281` aligns the online md-web glyph with both rate rows. Live bar pixel bounds and installed font glyph checks confirmed the meridian icon at fc70925.
 
 ## Volume overlay
 
