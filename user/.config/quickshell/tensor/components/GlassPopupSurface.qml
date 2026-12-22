@@ -26,14 +26,27 @@ Rectangle {
                 appear.restart();
         }
     }
-    NumberAnimation {
+    // The lens grows down from its anchor. Keep the settled hit geometry unchanged.
+    transformOrigin: Item.Top
+    ParallelAnimation {
         id: appear
-        target: root
-        property: "opacity"
-        from: 0.55
-        to: 1
-        duration: Motion.quick
-        easing.type: Easing.OutCubic
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            from: 0.55
+            to: 1
+            duration: Motion.quick
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "scale"
+            from: 0.964
+            to: 1
+            duration: Motion.deliberate
+            easing.type: Easing.OutBack
+            easing.overshoot: 0.82
+        }
     }
 
     GlassSheen { radius: root.glassRadius }

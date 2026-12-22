@@ -1,9 +1,9 @@
 .pragma library
 // Quickshell material roles. QML uses #AARRGGBB. Durations live in Motion.js.
-var clear = "#80121821";
-var frost = "#96121821";
-var rim = "#62FFFFFF";
-var brightRim = "#70FFFFFF";
+var clear = "#32121821";
+var frost = "#4B121821";
+var rim = "#38FFFFFF";
+var brightRim = "#43FFFFFF";
 var text = "#F1F6F8";
 var secondary = "#C2CCD3";
 var accent = "#A8D8D2";
@@ -38,10 +38,10 @@ var workspaceLabel = "#DBE8F3";
 var addHoverFill = "#22FFFFFF";
 var addFill = "#11FFFFFF";
 var addRim = "#55FFFFFF";
-var detailTop = "#AD48535B";
-var detailShoulder = "#A81D242D";
-var detailBody = "#A810151D";
-var detailBottom = "#AD28393E";
+var detailTop = "#5348535B";
+var detailShoulder = "#401D242D";
+var detailBody = "#4810151D";
+var detailBottom = "#4A28393E";
 
 // Logical pixels. Keep fixed-size card content within the existing bounds.
 var indicatorRadius = 16;

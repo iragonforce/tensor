@@ -54,6 +54,36 @@ class StillwaterTests(unittest.TestCase):
             self.assertIn(stop, gradient)
             gradient = gradient.split(stop, 1)[1]
 
+    def test_optical_surface_scope(self):
+        lua = (CONFIG / 'hypr/hyprland.lua').read_text()
+        optics = lua.split('-- One optical pass', 1)[1].split('\nhl.config(', 1)[0]
+        self.assertIn('if file then', optics)
+        self.assertIn('if hg then', optics)
+        self.assertIn('enabled = false, default_theme', optics)
+        self.assertIn('fullscreen = false', optics)
+        self.assertNotIn('hyprlock', optics)
+        self.assertNotIn('SKIP_VERSION_CHECK', optics)
+        for name in ('capsule', 'card', 'sheet'):
+            values = re.search(r'material\("' + name + r'", ([\d., ]+)\)', optics)
+            width, height, blur, reflection = map(float, values[1].split(','))
+            self.assertTrue(0 < width < height and blur > 0 and 0 < reflection < 1)
+        for layer in ('swaync-notification-window', 'swaync-control-center',
+                      'tensor-notification-details', 'tensor-eww-glass', 'tensor-power-menu', 'swayosd'):
+            self.assertIn(f'outline("{layer}",', optics)
+        self.assertIn('WlrLayershell.namespace: "tensor-power-menu"',
+                      (COMPONENTS / 'PowerMenu.qml').read_text())
+        self.assertIn('mask_mode = "contour"', optics)
+        self.assertIn('popups = { enabled = true', optics)
+        self.assertIn('hg.layer("walker"', optics)
+        self.assertIn('hg.layer("tensor-glass-bar"', optics)
+        css = (CONFIG / 'swaync/style.css').read_text()
+        self.assertIn('.control-center {\n    background: transparent;', css)
+        self.assertIn('.control-center .notification, .floating-notifications', css)
+        threshold = float(re.search(r'"contour", mask_threshold = ([0-9.]+) \}\)', optics)[1])
+        theme = roles('Stillwater.js')
+        for key in ('detailTop', 'detailShoulder', 'detailBody', 'detailBottom', 'frost'):
+            self.assertGreater(int(theme[key][1:3], 16) / 255, threshold)
+
     def test_motion_units(self):
         motion = roles('Motion.js')
         self.assertEqual(json.loads((CONFIG / 'swaync/config.json').read_text())['transition-time'],

@@ -46,7 +46,7 @@ hl.layer_rule({ ["name"] = "migrated-6", ["ignore_alpha"] = 0, ["match"] = { ["n
 -- Stillwater: blur visible glass, not transparent hit targets.
 hl.layer_rule({
     name = "stillwater-desktop-glass",
-    match = { namespace = "^(swaync-(notification-window|control-center)|tensor-notification-details|tensor-eww-glass|tensor-glass-bar|swayosd)$" },
+    match = { namespace = "^(swaync-(notification-window|control-center)|tensor-notification-details|tensor-eww-glass|tensor-glass-bar|tensor-power-menu|swayosd)$" },
     blur = true,
     ignore_alpha = 0.08,
 })
@@ -141,6 +141,52 @@ hl.config({ ["decoration"] = { ["blur"] = { ["vibrancy"] = 0.25 } } })
 hl.config({ decoration = { blur = { variant = "acrylic", popups = true, acrylic = {
     refraction = 24, bulb = 48, clarity = 0.82, aberration = 0.025, tint = "rgba(a8d8d210)"
 } } } })
+
+-- One optical pass per visible surface. Keep native acrylic available without the plugin.
+do
+    local path = os.getenv("HOME") .. "/.local/lib/stillwater/hyprglass-1.3.0-hyprland-0.57.2.so"
+    local file = io.open(path, "rb")
+    if file then
+        file:close()
+        hl.plugin.load(path)
+    end
+    local hg = hl.plugin.hyprglass
+    if hg then
+        hg.config({
+            enabled = false, default_theme = "dark",
+            layers = { enabled = true, manage_blur = true, live_resample = true, live_resample_fps = 30 },
+        })
+        local function material(name, width, height, blur, reflection)
+            hg.preset(name, {
+                edge_thickness_px = width, edge_height = height, fresnel_reflection = reflection,
+                refraction_strength = 0.88, chromatic_aberration = 0.18,
+                specular_strength = 0.58, specular_angle = 325, fresnel_strength = 0.42,
+                fresnel_tint = 0.52, blur_strength = blur, glass_opacity = 1.0,
+                tint_color = 0x9ed9ef0c, brightness = 1.04, contrast = 1.03, saturation = 1.22,
+                adaptive_mode = "local", adaptive_contrast = 4.5, adaptive_color = 0x0e1620ff,
+                adaptive_spread = 90, adaptive_ceiling = 0.68, xray = false,
+            })
+        end
+        material("capsule", 9, 18, 0.39, 0.64)
+        material("card", 15, 30, 0.58, 0.60)
+        material("sheet", 20, 36, 0.84, 0.54)
+        hg.layer("tensor-glass-bar", { preset = "capsule", mask_mode = "alpha", shape = { radius = 18 },
+            popups = { enabled = true, preset = "card", mask_mode = "contour", mask_threshold = 0.10 } })
+        local function outline(namespace, preset)
+            hg.layer(namespace, { preset = preset, mask_mode = "contour", mask_threshold = 0.12 })
+        end
+        outline("swaync-notification-window", "card")
+        outline("swaync-control-center", "card")
+        outline("tensor-notification-details", "card")
+        outline("tensor-eww-glass", "card")
+        outline("tensor-power-menu", "card")
+        hg.layer("walker", { preset = "sheet", mask_mode = "alpha", shape = { radius = 22 } })
+        outline("swayosd", "capsule")
+        local apps = [=[^(com\.mitchellh\.ghostty|zen|thunar|Thunar|org\.kde\.dolphin)$]=]
+        hl.window_rule({ name = "stillwater-lens", match = { class = apps, fullscreen = false }, tag = "+hyprglass_enabled" })
+        hl.window_rule({ name = "stillwater-depth", match = { class = apps, fullscreen = false }, tag = "+hyprglass_preset_sheet" })
+    end
+end
 
 hl.config({ ["animations"] = { ["enabled"] = true } })
 

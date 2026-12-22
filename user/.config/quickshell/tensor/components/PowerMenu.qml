@@ -1,4 +1,4 @@
-// Native Quickshell power menu (preview only), preserving Eww's center position.
+// Centered power menu with its own compositor lens.
 // HyprlandFocusGrab dismisses clicks outside the 430x150 hitbox without
 // overlaying or intercepting the rest of the desktop.
 import QtQuick
@@ -11,6 +11,7 @@ import Quickshell.Wayland
 
 PanelWindow {
     id: popup
+    WlrLayershell.namespace: "tensor-power-menu"
     required property var modelData
     signal dismissed()
 

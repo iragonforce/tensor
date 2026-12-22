@@ -1,5 +1,4 @@
-// Subtle glass body above the screen-refraction layer and below content.
-// The actual prismatic rim/refraction are provided by upstream GLSL shaders.
+// Low-opacity fill above the compositor lens. Keep the rim clear for reflected detail.
 import QtQuick
 
 Item {
@@ -12,8 +11,8 @@ Item {
         radius: root.radius
         border.width: 0
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#29FFFFFF" }
-            GradientStop { position: 0.20; color: "#12FFFFFF" }
+            GradientStop { position: 0.0; color: "#19FFFFFF" }
+            GradientStop { position: 0.20; color: "#09FFFFFF" }
             GradientStop { position: 0.65; color: "#04FFFFFF" }
             GradientStop { position: 1.0; color: "#10000000" }
         }
@@ -27,6 +26,6 @@ Item {
         height: 1
         radius: 1
         color: "#80FFFFFF"
-        opacity: 0.45
+        opacity: 0.24
     }
 }

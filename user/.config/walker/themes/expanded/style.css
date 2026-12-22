@@ -1,6 +1,6 @@
 /* Stillwater | Walker: GTK4.24+ requests compositor background blur via
    backdrop-filter. Walker ext_background_effect_blur selects the rounded
-   .box-wrapper region. Keep the full-screen dismissal area clear. */
+   .box-wrapper region. The Wayland layer is sized to the visible card. */
 * {
     font-family: "JetBrainsMono Nerd Font";
     color: #F1F6F8;
@@ -11,18 +11,18 @@ window, window.background, .window {
 }
 .box-wrapper {
     backdrop-filter: blur(20px);
-    background-color: rgba(12, 20, 29, 0.32);
+    background-color: rgba(12, 20, 29, 0.23);
     background-image: linear-gradient(145deg,
-        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.13) 0%,
         rgba(255, 255, 255, 0.05) 12%,
         rgba(255, 255, 255, 0.00) 36%,
         rgba(8, 16, 26, 0.09) 78%,
         rgba(168, 216, 210, 0.14) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.26);
     border-radius: 22px;
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.66),
-                inset 1px 0 5px rgba(216, 241, 236, 0.22),
-                inset 0 -2px 3px rgba(168, 216, 210, 0.28),
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.20),
+                inset 1px 0 5px rgba(216, 241, 236, 0.10),
+                inset 0 -2px 3px rgba(168, 216, 210, 0.14),
                 inset 0 0 18px rgba(255, 255, 255, 0.08),
                 0 24px 72px rgba(0, 0, 0, 0.34);
     padding: 18px;

@@ -3,6 +3,7 @@
 // Shader is the original upstream prismatic ChromeEdge implementation.
 import QtQuick
 import "../Motion.js" as Motion
+import "../Stillwater.js" as Theme
 
 Item {
     id: root
@@ -81,6 +82,25 @@ Item {
         _aimAngle(Math.atan2(x - width / 2, -(y - height / 2)));
     }
 
+    // A small glint on the near lip follows the pointer, even along a wide bar.
+    // Keep it inside the straight part of the rim, clear of text and hit testing.
+    Rectangle {
+        readonly property point cursor: root._hover ? root._hover.point.position : Qt.point(0, 0)
+        width: Math.max(0, Math.min(104, root.width - 2 * root.radius))
+        height: 2
+        radius: 1
+        x: Math.max(root.radius, Math.min(root.width - root.radius - width, cursor.x - width / 2))
+        y: cursor.y < root.height / 2 ? 0 : root.height - height
+        opacity: root.hovered && !root.reduceMotion ? (root._press && root._press.active ? 0.94 : 0.56) : 0
+        Behavior on opacity { NumberAnimation { duration: Motion.quick; easing.type: Easing.OutCubic } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 0.5; color: Theme.highlight }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+
     ShaderEffect {
         anchors.fill: parent
         anchors.margins: -10
@@ -95,7 +115,8 @@ Item {
         property real angle: root.angle
         property real echo: 0.28
         property real bloomOut: 1
-        property real intensity: root.hovered ? root.hoverIntensity : root.restIntensity
+        // Static rim light comes from the backdrop. Aim a secondary glint at the pointer.
+        property real intensity: root.hovered ? 0.76 * root.hoverIntensity : 0.32 * root.restIntensity
         Behavior on intensity {
             NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic }
         }
