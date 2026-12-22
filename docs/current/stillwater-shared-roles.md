@@ -8,3 +8,9 @@
 
 - Verified: Tensor SwayNC uses the same four gradient stops as Quickshell notification details, with 22 px center and 18 px toast radii. `shared/tests/test_tensor_stillwater.py` compares the CSS with `Stillwater.js` at 70945c4. GTK4 parsed `user/.config/swaync/style.css` without errors.
 - Verified: Tensor SwayNC 0.12.7 accepted an in-place `swaync-client -rs` stylesheet reload. Normal and critical transient progress probes showed mint fills and only the critical probe showed the red accent. The center opened and closed without restarting the daemon, changing the history count or toggling DND. See `docs/changes/2026-12-22-swaync-stillwater.md`.
+
+## Rendering boundaries on Tensor
+
+- Verified: Tensor’s production Quickshell rim draws a highlight rather than reflecting the desktop. At a41706c, `user/.config/quickshell/tensor/components/glass/chromeedge.frag:12-29,90` takes light and shape parameters but has no scene sampler. The bar (`shell.qml:54-55`) and popovers (`components/GlassPopupSurface.qml:39-40`) use this rim. `shared/tests/test_tensor_quickshell_liquid_glass.py:39-45,111` checks that the separate capture-based Refraction item stays out of production surfaces. The compositor can still add optical effects.
+- Verified: Tensor’s SwayNC control center paints one gradient and rim behind the list, not one per notification. The separate floating toast also gets this treatment. See `user/.config/swaync/style.css:21-34` at a41706c.
+- Verified: On Tensor’s Hyprland 0.57.2 build (`hyprwm/Hyprland` 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947), the live blur path derives the acrylic lens from a render box. See `src/render/ElementRenderer.cpp:518-533`, `src/render/gl/blur/Acrylic.cpp:63-70` and the boundary and displacement calculations in `src/render/shaders/glsl/acrylicfinish.frag:123-132,156-160`. Enabling acrylic and setting a CSS radius do not establish that every nested GTK widget has its own lens.
