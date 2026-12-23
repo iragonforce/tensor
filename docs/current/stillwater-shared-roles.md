@@ -8,6 +8,7 @@
 
 - Verified: Tensor SwayNC uses the same four gradient stops as Quickshell notification details, with 22 px center and 18 px toast radii. `shared/tests/test_tensor_stillwater.py` compares the CSS with `Stillwater.js` at e533cc1. GTK4 parsed `user/.config/swaync/style.css` without errors.
 - Verified: Tensor SwayNC 0.12.7 accepted an in-place `swaync-client -rs` stylesheet reload. Normal and critical transient progress probes showed mint fills and only the critical probe showed the red accent. The center opened and closed without restarting the daemon, changing the history count or toggling DND. See `docs/changes/2026-12-22-swaync-stillwater.md`.
+- Verified: Tensor’s DP-5 already reserves 58 px for the bar. `user/.config/swaync/config.json:9` avoids adding that height twice. Resetting stock widget spacing and accounting for GTK row insets in `user/.config/swaync/style.css:31-70,97-102` at 50029e7 aligned the header, DND and cards. Two flat-background pixel checks measured matching 415 px outer widths, 16 px right insets and 12 px outer gaps; antialiased edges can vary by one pixel with threshold. See `docs/changes/2026-12-22-stillwater-audio-and-spacing.md`.
 
 ## Rendering boundaries on Tensor
 
