@@ -10,17 +10,18 @@ import "Icons.js" as Icons
 
 Rectangle {
     id: root
+    required property var dashboard
+    readonly property bool pinnedHere: dashboard.pinned === detail
     // Transparent inside the shared right-hand glass surface; collectors,
     // event handlers and popup behavior are otherwise unchanged.
     property bool glassEmbedded: false
     property var gpu: ({})
-    property bool pinDetails: false
 
     // Optical padding accounts for the trailing glyph and next icon bearings.
     implicitWidth: labelRow.implicitWidth + (root.glassEmbedded ? 14 : 26)
     implicitHeight: 42
     radius: Theme.indicatorRadius
-    color: (hover.hovered || root.pinDetails) ? Theme.control
+    color: (hover.hovered || root.pinnedHere) ? Theme.control
         : (root.glassEmbedded ? "transparent" : Theme.clear)
     Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
@@ -72,7 +73,7 @@ Rectangle {
 
     PopupWindow {
         id: detail
-        visible: hover.settled || root.pinDetails
+        visible: root.pinnedHere || (!root.dashboard.pinned && hover.settled)
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: glassCard }
@@ -80,7 +81,7 @@ Rectangle {
         anchor.edges: Edges.Bottom | Edges.Right
         anchor.gravity: Edges.Bottom | Edges.Left
         anchor.margins.bottom: Theme.popupGap
-        implicitWidth: 430
+        implicitWidth: 548
         implicitHeight: info.implicitHeight + 42
 
         GlassPopupSurface {
@@ -121,11 +122,61 @@ Rectangle {
                     font.family: Theme.font
                     font.pixelSize: 12
                 }
+                Rectangle { width: parent.width; height: 1; color: Theme.fineLine }
+                Row {
+                    spacing: Theme.gapColumn
+                    Repeater {
+                        model: ["sm", "vram"]
+                        delegate: Column {
+                            id: rank
+                            required property string modelData
+                            readonly property var rows: (root.gpu.leaders || {})[modelData] || []
+                            width: (info.width - Theme.gapColumn) / 2
+                            spacing: Theme.gapCompact
+                            Text {
+                                text: rank.modelData === "sm" ? "GPU · SM USE" : "VRAM"
+                                color: Theme.accent
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+                            Text {
+                                visible: !rank.rows.length
+                                text: "No process samples"
+                                color: Theme.metricMuted
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                            }
+                            Repeater {
+                                model: rank.rows
+                                delegate: Row {
+                                    required property var modelData
+                                    width: rank.width
+                                    Text {
+                                        width: rank.width - 80
+                                        text: parent.modelData.name + " · " + parent.modelData.pid
+                                        textFormat: Text.PlainText
+                                        elide: Text.ElideRight
+                                        font.family: Theme.font
+                                        font.pixelSize: 11
+                                        color: Theme.text
+                                    }
+                                    Text {
+                                        width: 80
+                                        horizontalAlignment: Text.AlignRight
+                                        text: rank.modelData === "sm" ? parent.modelData.sm + "%" : parent.modelData.vram + " MiB"
+                                        font.family: Theme.font
+                                        font.pixelSize: 11
+                                        color: Theme.highlight
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 Text {
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    text: root.gpu.available ? "Sampled every 5s while displays are awake"
-                        : (root.gpu.reason || "NVIDIA telemetry unavailable")
+                    visible: !root.gpu.available
+                    text: root.gpu.reason || "NVIDIA telemetry unavailable"
                     color: Theme.metricMuted
                     font.family: Theme.font
                     font.pixelSize: 11
@@ -138,7 +189,7 @@ Rectangle {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton
-        onClicked: root.pinDetails = !root.pinDetails
+        onClicked: root.dashboard.toggle(detail)
     }
 
     FileView {

@@ -10,6 +10,8 @@ import "Icons.js" as Icons
 
 Rectangle {
     id: root
+    required property var dashboard
+    readonly property bool pinnedHere: dashboard.pinned === audioPopup
     // Transparent inside the shared right-hand glass surface; collectors,
     // event handlers and popup behavior are otherwise unchanged.
     property bool glassEmbedded: false
@@ -52,13 +54,12 @@ Rectangle {
     DetailHover {
         id: audioHover
         blocking: false
-        onSettledChanged: if (settled) audioPopup.showMenu(false)
+        onSettledChanged: if (settled && !root.dashboard.pinned) root.dashboard.pinned = audioPopup
     }
-    // Bridge the gap between the two Wayland surfaces, including slow diagonal travel.
-    Timer {
-        interval: Motion.deliberate
-        running: audioPopup.visible && !audioHover.hovered && !audioPopup.pointerInside
-        onTriggered: audioPopup.visible = false
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.dashboard.pinned = audioPopup
     }
 
     implicitWidth: items.implicitWidth + (root.glassEmbedded ? 14 : 26)
@@ -75,6 +76,7 @@ Rectangle {
     AudioMenu {
         id: audioPopup
         anchorItem: root
+        visible: root.pinnedHere
     }
 
     Row {
@@ -102,7 +104,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        audioPopup.showMenu(true);
+                        root.dashboard.pinned = audioPopup;
                 }
 
             }
@@ -129,7 +131,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        audioPopup.showMenu(true);
+                        root.dashboard.pinned = audioPopup;
                 }
                 onWheel: function(wheel) {
                     if (!root.audio)

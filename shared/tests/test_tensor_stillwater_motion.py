@@ -13,12 +13,11 @@ class MotionTests(unittest.TestCase):
             self.assertIn(token, handler)
 
     def test_hover_does_not_delay_pins(self):
-        for name, condition in [('Ssd', 'diskHover.settled'), ('Network', 'networkHover.settled'),
-                                ('Gpu', 'hover.settled || root.pinDetails'),
-                                ('System', 'root.pinned || barHover.settled')]:
+        for name, hover in [('Ssd', 'diskHover'), ('Network', 'networkHover'),
+                            ('Gpu', 'hover'), ('System', 'barHover')]:
             source = (COMP / (name + 'Indicator.qml')).read_text()
             self.assertIn('DetailHover {', source)
-            self.assertIn('visible: ' + condition, source)
+            self.assertIn('visible: root.pinnedHere || (!root.dashboard.pinned && ' + hover + '.settled)', source)
             self.assertIn('Behavior on color { ColorAnimation { duration: Motion.quick', source)
 
     def test_audio_controls_share_feedback(self):
@@ -30,9 +29,9 @@ class MotionTests(unittest.TestCase):
         indicator = (COMP / 'AudioIndicator.qml').read_text()
         menu = (COMP / 'AudioMenu.qml').read_text()
         self.assertIn('DetailHover {', indicator)
-        self.assertIn('if (settled) audioPopup.showMenu(false)', indicator)
-        self.assertIn('!audioHover.hovered && !audioPopup.pointerInside', indicator)
-        self.assertIn('cardHover.hovered || volume.pressed', menu)
+        self.assertIn('if (settled && !root.dashboard.pinned) root.dashboard.pinned = audioPopup', indicator)
+        self.assertNotIn('!audioHover.hovered', indicator)
+        self.assertNotIn('Move away to close', menu)
         self.assertIn('deviceTile.connected || deviceTile.airpods', menu)
         self.assertNotIn('legacyHit', menu)
         self.assertNotIn('audio-menu', menu)

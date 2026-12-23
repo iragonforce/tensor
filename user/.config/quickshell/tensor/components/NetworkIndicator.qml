@@ -10,6 +10,8 @@ import "Icons.js" as Icons
 
 Rectangle {
     id: root
+    required property var dashboard
+    readonly property bool pinnedHere: dashboard.pinned === networkPopup
     // Transparent inside the shared right-hand glass surface; collectors,
     // event handlers and popup behavior are otherwise unchanged.
     property bool glassEmbedded: false
@@ -34,17 +36,22 @@ Rectangle {
     readonly property var uploadParts: rateParts(online ? upText : "")
     readonly property var downloadParts: rateParts(online ? downText : "")
     radius: Theme.indicatorRadius
-    color: (networkHover.hovered) ? Theme.control
+    color: (networkHover.hovered || root.pinnedHere) ? Theme.control
         : (root.glassEmbedded ? "transparent" : Theme.clear)
     Behavior on color { ColorAnimation { duration: Motion.quick } }
     border.width: root.glassEmbedded ? 0 : 1
     border.color: Theme.indicatorRim
 
     DetailHover { id: networkHover }
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.dashboard.toggle(networkPopup)
+    }
 
     PopupWindow {
         id: networkPopup
-        visible: networkHover.settled
+        visible: root.pinnedHere || (!root.dashboard.pinned && networkHover.settled)
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: glassCard }
@@ -80,7 +87,7 @@ Rectangle {
                         font.bold: true
                     }
                     Text {
-                        text: "500 ms · 30s history"
+                        text: "Physical interfaces"
                         color: Theme.secondary
                         font.family: Theme.font
                         font.pixelSize: 12
@@ -152,19 +159,13 @@ Rectangle {
                             font.bold: true
                         }
                         Text {
-                            text: "30s avg: " + (root.metrics.avgDownText || "…")
+                            text: "This boot: " + (root.metrics.totalDownText || "—")
                             color: Theme.secondary
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
                         Text {
-                            text: "30s peak: " + (root.metrics.peakDownText || "…")
-                            color: Theme.secondary
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                        }
-                        Text {
-                            text: "Received: " + (root.metrics.totalDownText || "—")
+                            text: "Lifetime: " + (root.metrics.lifetimeDownText || "—")
                             color: Theme.secondary
                             font.family: Theme.font
                             font.pixelSize: 12
@@ -181,19 +182,13 @@ Rectangle {
                             font.bold: true
                         }
                         Text {
-                            text: "30s avg: " + (root.metrics.avgUpText || "…")
+                            text: "This boot: " + (root.metrics.totalUpText || "—")
                             color: Theme.secondary
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
                         Text {
-                            text: "30s peak: " + (root.metrics.peakUpText || "…")
-                            color: Theme.secondary
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                        }
-                        Text {
-                            text: "Sent: " + (root.metrics.totalUpText || "—")
+                            text: "Lifetime: " + (root.metrics.lifetimeUpText || "—")
                             color: Theme.secondary
                             font.family: Theme.font
                             font.pixelSize: 12
@@ -232,7 +227,7 @@ Rectangle {
                     font.family: Theme.font
                     font.pixelSize: 11
                     elide: Text.ElideRight
-                    text: "Interface totals since selection; speeds in bits/sec"
+                    text: root.metrics.trackedSince ? "Lifetime recorded from " + root.metrics.trackedSince + " · physical RX/TX" : "Lifetime history unavailable"
                 }
             }
         }

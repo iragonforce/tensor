@@ -20,6 +20,29 @@ class Desktops(unittest.TestCase):
             self.assertIn(item, lua)
         self.assertNotIn('ghostty', lua.split('stillwater-desktop-float')[1].split('float = true')[0])
 
+    def test_local_slot_ranges_and_non_numeric_workspaces(self):
+        lua = (CONFIG / 'hypr/hyprland.lua').read_text()
+        self.assertIn('slot + (m.name == "DP-3" and 9 or 0)', lua)
+        self.assertIn('for id = 19, 999 do', lua)
+        self.assertEqual(lua.count('type(ws.id) == "number" and ws.id > 0'), 2)
+        self.assertIn('desktop_key(slot, true)', lua)
+        strip = (COMP / 'WorkspaceStrip.qml').read_text()
+        self.assertIn('id >= 10 && id <= 18) return id - 9', strip)
+        self.assertIn('root.localNumber(workspaceButton.workspace.id)', strip)
+
+    def test_panel_and_power_actions(self):
+        shell = (BAR / 'shell.qml').read_text()
+        self.assertIn('[rightPanel, rightPanel.pinned]', shell)
+        self.assertIn('onCleared: rightPanel.dismiss()', shell)
+        self.assertNotIn('btop-widget', (COMP / 'SsdIndicator.qml').read_text())
+        clock = (COMP / 'Clock.qml').read_text()
+        self.assertIn('root.count = state.count', clock)
+        self.assertIn('armed = false; root.toggleCenter()', clock)
+        power = (COMP / 'PowerMenu.qml').read_text()
+        self.assertIn('"systemd-run", "--user"', power)
+        self.assertIn('caffeinate" off && exec "$HOME/.local/bin/hibernate"', power)
+        self.assertNotIn('"suspend"', power)
+
     def test_shared_window_cycle(self):
         lua = (CONFIG / 'hypr/hyprland.lua').read_text()
         self.assertEqual(lua.count('hl.bind("SUPER + F",'), 1)

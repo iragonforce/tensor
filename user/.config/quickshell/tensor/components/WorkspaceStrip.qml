@@ -93,12 +93,20 @@ Rectangle {
         iconBatchDelay.restart();
     }
 
+    function localNumber(id) {
+        if (root.outputName === "DP-3" && id >= 10 && id <= 18) return id - 9;
+        if (id >= 19) return 10 + root.entries.filter(e => e.id >= 19 && e.id < id).length;
+        return id;
+    }
+
     function nextFreeId() {
         const all = Hyprland.workspaces.values || [];
         const used = new Set(all.filter(ws => ws && ws.id > 0).map(ws => ws.id));
-        for (let id = root.outputName === "DP-3" ? 11 : 1; id < 1000; id++)
-            if (id !== 10 && !used.has(id))
-                return id;
+        const first = root.outputName === "DP-3" ? 10 : 1;
+        for (let id = first; id < first + 9; id++)
+            if (!used.has(id)) return id;
+        for (let id = 19; id < 1000; id++)
+            if (!used.has(id)) return id;
         return -1;
     }
 
@@ -265,7 +273,7 @@ Rectangle {
                 readonly property var apps: workspace.apps || []
                 readonly property int appCount: apps.length
                 readonly property int shownCount: Math.min(appCount, 3)
-                // Consistent 28px icon badges; empty workspaces stay compact.
+                // Consistent 28px icon slots; empty workspaces stay compact.
                 width: appCount === 0 ? 37
                     : Math.max(37, 14 + shownCount * 28
                         + Math.max(0, shownCount - 1) * 3
@@ -273,11 +281,11 @@ Rectangle {
                 height: 34
                 Behavior on width { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
                 radius: Theme.workspaceRadius
-                color: selected ? Theme.workspaceSelected
+                color: appCount > 0 ? "transparent" : selected ? Theme.workspaceSelected
                      : urgent ? Theme.workspaceUrgent
                      : workspaceHover.hovered ? Theme.workspaceHover
                      : "transparent"
-                border.width: selected ? 1 : 0
+                border.width: selected && !appCount ? 1 : 0
                 border.color: Theme.workspaceRim
                 Behavior on color { ColorAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
 
@@ -285,7 +293,7 @@ Rectangle {
                 GlassHint {
                     targetItem: workspaceButton
                     requested: workspaceHover.hovered
-                    label: "Desktop " + workspaceButton.workspace.id + (workspaceButton.appCount
+                    label: "Desktop " + root.localNumber(workspaceButton.workspace.id) + (workspaceButton.appCount
                         ? "  ·  " + workspaceButton.apps.map(app => WorkspaceApps.displayName(app)).join("  ·  ") : "")
                 }
 
@@ -295,7 +303,7 @@ Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 2
-                    width: workspaceButton.selected ? 18 : 0
+                    width: workspaceButton.selected ? 18 : workspaceButton.urgent ? 8 : 0
                     height: 2
                     radius: 1
                     color: Theme.highlight
@@ -340,7 +348,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     visible: workspaceButton.appCount === 0
-                    text: String(workspaceButton.workspace.id)
+                    text: String(root.localNumber(workspaceButton.workspace.id))
                     color: workspaceButton.selected ? Theme.workspaceText : Theme.workspaceLabel
                     opacity: workspaceHover.hovered || workspaceButton.selected ? 1.0 : 0.60
                     font.family: Theme.font

@@ -116,8 +116,8 @@ class GlassPreviewTests(unittest.TestCase):
                      "SsdIndicator", "GpuIndicator", "NetworkIndicator", "Clock"):
             self.assertIn(name + " {", shell)
             self.assertIn("glassEmbedded: true", shell)
-        self.assertIn('SystemIndicator { kind: "memory"; glassEmbedded: true }', shell)
-        self.assertIn('SystemIndicator { kind: "cpu"; glassEmbedded: true }', shell)
+        self.assertIn('SystemIndicator { dashboard: rightPanel; kind: "memory"; glassEmbedded: true }', shell)
+        self.assertIn('SystemIndicator { dashboard: rightPanel; kind: "cpu"; glassEmbedded: true }', shell)
 
     def test_telemetry_components_are_not_replaced(self):
         for name in ("TrayIndicator.qml", "BluetoothIndicator.qml",

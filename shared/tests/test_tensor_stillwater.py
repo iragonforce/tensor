@@ -97,13 +97,14 @@ class StillwaterTests(unittest.TestCase):
     def test_motion_units(self):
         motion = roles('Motion.js')
         self.assertEqual(json.loads((CONFIG / 'swaync/config.json').read_text())['transition-time'],
-                         motion['standard'])
+                         round(motion['standard'] / 1.5))
         for path, keys in [('swaync/style.css', ['quick', 'standard']),
                            ('walker/themes/expanded/style.css', ['quick']),
                            ('eww/eww.scss', ['standard', 'deliberate'])]:
             css = (CONFIG / path).read_text()
             for key in keys:
-                self.assertIn(f'{motion[key]}ms', css, path)
+                ms = round(motion[key] / 1.5) if path.startswith('swaync/') else motion[key]
+                self.assertIn(f'{ms}ms', css, path)
         lua = (CONFIG / 'hypr/hyprland.lua').read_text()
         leaves = dict(re.findall(r'\["leaf"\] = "(\w+)".*?\["speed"\] = ([\d.]+)', lua))
         for leaf, key in [('windowsIn', 'deliberate'), ('windowsOut', 'standard'),

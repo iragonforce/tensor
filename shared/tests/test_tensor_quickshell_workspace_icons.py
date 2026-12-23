@@ -18,7 +18,7 @@ class WorkspaceIconTests(unittest.TestCase):
     def test_empty_workspace_shows_id_not_fake_app(self):
         text = STRIP.read_text()
         self.assertIn('import "WorkspaceIcons.js" as WorkspaceIcons', text)
-        self.assertIn("String(workspaceButton.workspace.id)", text)
+        self.assertIn("String(root.localNumber(workspaceButton.workspace.id))", text)
         self.assertIn("workspaceButton.appCount === 0", text)
         self.assertNotIn("root.iconFor(", text)
         self.assertIn("text: WorkspaceIcons.add", text)
@@ -27,7 +27,7 @@ class WorkspaceIconTests(unittest.TestCase):
         text = STRIP.read_text()
         self.assertIn("root.activate(workspaceButton.workspace.id)", text)
         self.assertIn("savedOrder", text)
-        self.assertIn("width: workspaceButton.selected ? 18 : 0", text)
+        self.assertIn("width: workspaceButton.selected ? 18 : workspaceButton.urgent ? 8 : 0", text)
         self.assertIn("Hyprland.refreshWorkspaces()", text)
 
 

@@ -2,7 +2,6 @@
 """Regress Quickshell's unprivileged 500 ms network collector."""
 import importlib.util
 import json
-from collections import deque
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -80,19 +79,24 @@ class NetworkCollectorTests(unittest.TestCase):
             "eth0", {"rx_bytes": 100, "tx_bytes": 20}, state, 1.5)
         self.assertEqual((down, up, rx, tx), (None, None, 0, 0))
 
-    def test_rolling_mean_peak_and_expiration(self):
-        rows = deque([
-            (20.0, 1_000_000, 2_000_000, 0.5),
-            (21.0, 3_000_000, 4_000_000, 0.5),
-        ])
-        result = net.recent_stats(rows, 21.0)
-        self.assertEqual(result["avgDownBps"], 2_000_000)
-        self.assertEqual(result["avgUpBps"], 3_000_000)
-        self.assertEqual(result["peakDownBps"], 3_000_000)
-        self.assertEqual(result["peakUpBps"], 4_000_000)
-        result = net.recent_stats(rows, 55.0)
-        self.assertEqual(len(rows), 0)
-        self.assertIsNone(result["avgDownBps"])
+    def test_persistent_physical_totals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "totals.json"
+            data = net.load_totals(path, "boot1")
+            net.account(data, "eth0", 900, 100)
+            net.atomic_publish(path, data)
+            data = net.load_totals(path, "boot1")
+            net.account(data, "eth0", 1000, 120)
+            net.account(data, "wlan0", 3, 4)
+            self.assertEqual(data["session"], [1003, 124])
+            net.account(data, "eth0", 2, 5)
+            net.atomic_publish(path, data)
+            data = net.load_totals(path, "boot2")
+            net.account(data, "eth0", 25, 7)
+            self.assertEqual(data["life"], [1030, 136])
+            self.assertEqual(data["session"], [25, 7])
+            path.write_text("not JSON")
+            self.assertIsNone(net.load_totals(path, "boot2"))
 
     def test_read_linux_interface_counters(self):
         with tempfile.TemporaryDirectory() as tmp:

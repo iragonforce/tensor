@@ -9,7 +9,7 @@ Rectangle {
 
     signal powerMenuRequested()
 
-    implicitWidth: contents.implicitWidth + 14
+    implicitWidth: contents.implicitWidth + 22
     implicitHeight: 42
     radius: Theme.panelRadius
     color: Theme.clear
@@ -28,7 +28,9 @@ Rectangle {
 
     Row {
         id: contents
-        anchors.centerIn: parent
+        anchors.left: parent.left
+        anchors.leftMargin: 7
+        anchors.verticalCenter: parent.verticalCenter
         spacing: 0
 
         ArchLogo {

@@ -9,7 +9,7 @@ Rectangle {
     property bool embedded: false
     signal powerMenuRequested()
 
-    implicitWidth: logo.implicitWidth + 26
+    implicitWidth: logo.implicitWidth + (embedded ? 14 : 26)
     implicitHeight: 42
     radius: embedded ? 0 : Theme.indicatorRadius
     color: embedded ? "transparent" : Theme.clear

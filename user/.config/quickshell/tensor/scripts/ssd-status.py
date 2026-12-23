@@ -13,7 +13,8 @@ Every observed cgroup source is retained across the collector session, and an id
 source remains visible at 0 MiB/s. When an opt-in privileged VFS tracer is
 running, individual PID logical-I/O rankings override the coarse cgroup lists. With --state-file, the collector can run
 independently of the Quickshell bar as a user service. Does not invent sources
-absent from io.stat.
+absent from io.stat. Independent /proc counters report local-user storage
+activity across filesystems, never as physical per-drive data.
 
 Rankings retain the last five observed sources in each read/write column;
 when a source has no new I/O it stays visible at 0.00 MiB/s until another
@@ -112,6 +113,70 @@ def discover_ssds():
     return sorted(drives, key=lambda d: d["device"])
 
 
+def nvme_health(name):
+    """Match the current namespace via UDisks; never guess by drive order."""
+    health = {"writtenBytes": None, "temperatureC": None}
+    if not name.startswith("nvme"):
+        return health
+    try:
+        sensor = next((Path("/sys/block") / name / "device").glob("hwmon*/temp1_input"))
+        health["temperatureC"] = round(int(sensor.read_text()) / 1000, 1)
+    except (OSError, ValueError, StopIteration):
+        pass
+    try:
+        import dbus
+    except ImportError:
+        return health
+    try:
+        service = "org.freedesktop.UDisks2"
+        props = "org.freedesktop.DBus.Properties"
+        controller = service + ".NVMe.Controller"
+        bus = dbus.SystemBus()
+        block = bus.get_object(service, "/org/freedesktop/UDisks2/block_devices/" + name, introspect=False)
+        path = block.Get(service + ".Block", "Drive", dbus_interface=props, timeout=1)
+        drive = bus.get_object(service, path, introspect=False)
+        if health["temperatureC"] is None:
+            kelvin = int(drive.Get(controller, "SmartTemperature", dbus_interface=props, timeout=1))
+            if kelvin > 0:
+                health["temperatureC"] = round(kelvin - 273.15)
+        attrs = drive.SmartGetAttributes(dbus.Dictionary({}, signature="sv"),
+                                        dbus_interface=controller, timeout=1)
+        # UDisks already converts NVMe data units to bytes.
+        health["writtenBytes"] = int(attrs["total_data_written"])
+    except (dbus.DBusException, ValueError, KeyError, TypeError):
+        pass
+    return health
+
+
+def user_io(previous, elapsed, proc=Path("/proc")):
+    """Group readable storage byte deltas by comm, not by an inferred drive."""
+    current, groups = {}, {}
+    for pid in proc.iterdir():
+        if not pid.name.isdigit():
+            continue
+        try:
+            if pid.stat().st_uid != os.getuid():
+                continue
+            stat = (pid / "stat").read_text().rsplit(")", 1)
+            key = (pid.name, stat[1].split()[19])  # PID and start time
+            name = stat[0].split("(", 1)[1]
+            io = dict(line.split(": ", 1) for line in (pid / "io").read_text().splitlines())
+            values = (int(io["read_bytes"]), int(io["write_bytes"]))
+        except (OSError, ValueError, IndexError, KeyError):
+            continue
+        current[key] = values
+        if key not in previous or elapsed <= 0:
+            continue
+        for i, value in enumerate(values):
+            delta = value - previous[key][i]
+            if delta > 0:
+                groups.setdefault(name, [0, 0])[i] += delta
+    rows = [{"name": name, "read": pair[0] / elapsed / MIB, "write": pair[1] / elapsed / MIB}
+            for name, pair in groups.items()]
+    rows.sort(key=lambda row: -(row["read"] + row["write"]))
+    return rows[:5], current
+
+
 def disk_usage(mount):
     empty = {"usedPercent": None, "used": None, "size": None, "free": None}
     if not mount:
@@ -156,6 +221,7 @@ def sample_physical(drives, previous, now):
             "model": drive["model"],
             "mount": drive["mount"],
             "logicalFsId": drive.get("_vfsFsId"),
+            "temperatureC": drive.get("temperatureC"), "writtenBytes": drive.get("writtenBytes"),
             "usedPercent": drive["usedPercent"],
             "used": drive["used"], "size": drive["size"], "free": drive["free"],
             "readMiBps": read_rate, "writeMiBps": write_rate,
@@ -433,6 +499,9 @@ def main():
     groups = []
     previous_disk = {}
     previous_group = {}
+    previous_user = {}
+    user_rows = []
+    last_busy = 0
     source_history = {}
     last_tick = time.monotonic()
     last_drive_refresh = -DISK_REFRESH_SECONDS
@@ -446,6 +515,7 @@ def main():
                 drives = discover_ssds()
                 for drive in drives:
                     drive.update(disk_usage(drive["mount"]))
+                    drive.update(nvme_health(drive["device"]))
             except (OSError, ValueError, subprocess.SubprocessError):
                 # Keep last known physical drives through transient lsblk errors.
                 pass
@@ -457,6 +527,11 @@ def main():
 
         reports, previous_disk = sample_physical(drives, previous_disk, tick)
         elapsed = tick - last_tick
+        activity, previous_user = user_io(previous_user, elapsed)
+        if activity:
+            user_rows, last_busy = activity, tick
+        elif tick - last_busy >= 5:
+            user_rows = []
         top, previous_group, readable = sample_groups(
             groups, drives, previous_group, elapsed
         )
@@ -479,7 +554,7 @@ def main():
                 f"{traced} SSD filesystems mapped · physical rates separate"
             )
         elif group_problem:
-            status = group_problem
+            status = "Per-drive attribution unavailable · grouped user activity below"
         elif not readable:
             status = "Application io.stat files are inaccessible"
         else:
@@ -496,7 +571,8 @@ def main():
         payload = {
             "drives": reports, "attribution": status,
             "sampleSeconds": elapsed, "collectedAt": time.time(),
-            "traceMode": trace_mode,
+            "traceMode": trace_mode, "userIO": user_rows,
+            "ioAge": round(tick - last_busy, 1) if user_rows else None,
         }
         try:
             publish(payload, state_file)

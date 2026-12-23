@@ -21,13 +21,7 @@ PopupWindow {
 
     property var stateInfo: ({})
     property string issue: ""
-    readonly property bool pointerInside: cardHover.hovered || volume.pressed
     readonly property bool connecting: control.running && control.command[3] === "airpods"
-    function showMenu(clicked) {
-        if (visible) return;
-        grabFocus = clicked;
-        visible = true;
-    }
     property int bits: 0
     property int rate: 0
     property string codec: ""
@@ -71,7 +65,6 @@ PopupWindow {
                                   percent + "%"]);
     }
 
-    visible: false
     grabFocus: false
     color: "transparent"
     anchor.item: popup.anchorItem
@@ -89,14 +82,13 @@ PopupWindow {
 
     GlassPopupSurface {
         id: glassCard
-        HoverHandler { id: cardHover; blocking: false }
         anchors.fill: parent
         focus: true
         Shortcut {
             sequence: "Escape"
             context: Qt.WindowShortcut
             enabled: popup.visible
-            onActivated: popup.visible = false
+            onActivated: popup.anchorItem.dashboard.dismiss()
         }
 
         Column {
@@ -113,13 +105,6 @@ PopupWindow {
                     font.family: Theme.font
                     font.pixelSize: 18
                     font.bold: true
-                }
-                Item { width: Math.max(0, parent.width - 235); height: 1 }
-                Text {
-                    text: popup.grabFocus ? "ESC / click outside" : "Move away to close"
-                    color: Theme.secondary
-                    font.family: Theme.font
-                    font.pixelSize: 10
                 }
             }
             Rectangle { width: parent.width; height: 1; color: Theme.divider }

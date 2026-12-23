@@ -88,6 +88,16 @@ class SystemWatcherTests(unittest.TestCase):
         self.assertEqual(run.call_count, 1)
         self.assertEqual(run.call_args.args[0][0], "hyprctl")
 
+    def test_gpu_rankings_separate_utilization_and_memory(self):
+        sample = ("# gpu pid type sm mem fb ccpm command\n"
+                  "# Idx # C/G % % MB MB name\n"
+                  "0 10 G 35 4 100 - renderer\n"
+                  "0 11 C - - 500 - idle worker\n")
+        ranked = system.gpu_leaders(sample)
+        self.assertEqual([row["pid"] for row in ranked["sm"]], [10])
+        self.assertEqual(ranked["vram"][0]["name"], "idle worker")
+        self.assertIsNone(ranked["vram"][0]["sm"])
+
     @patch.dict(system.os.environ, {"HYPRLAND_INSTANCE_SIGNATURE": "session"})
     def test_gpu_samples_only_after_awake_display(self):
         from types import SimpleNamespace
@@ -97,7 +107,8 @@ class SystemWatcherTests(unittest.TestCase):
             return SimpleNamespace(stdout="54, 28, 1743, 12227\n")
         with patch.object(system.subprocess, "run", side_effect=answer) as run:
             result = system.gpu_snapshot()
-        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_count, 3)
+        self.assertEqual(run.call_args.args[0][1], "pmon")
         self.assertTrue(result["available"])
         self.assertEqual(result["temperatureC"], 54)
         self.assertEqual(result["utilizationPercent"], 28)
@@ -107,7 +118,7 @@ class SystemWatcherTests(unittest.TestCase):
     def test_gpu_resolves_single_instance_without_session_environment(self):
         from types import SimpleNamespace
         responses = [SimpleNamespace(stdout=value) for value in (
-            '[{"instance":"session"}]', '[{"dpmsStatus":true}]', '51, 29, 5260, 12227\n',
+            '[{"instance":"session"}]', '[{"dpmsStatus":true}]', '51, 29, 5260, 12227\n', '',
         )]
         with patch.object(system.subprocess, "run", side_effect=responses) as run:
             result = system.gpu_snapshot()

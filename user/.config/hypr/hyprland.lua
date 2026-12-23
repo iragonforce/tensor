@@ -132,8 +132,8 @@ hl.config({ ["decoration"] = { ["shadow"] = { ["color"] = "rgba(1a1a1aee)" } } }
 
 -- Blur strength controls the "frosted glass" effect on translucent windows/layers.
 hl.config({ ["decoration"] = { ["blur"] = { ["enabled"] = true } } })
--- Stronger blur keeps the wallpaper from bleeding through as hard edges.
-hl.config({ ["decoration"] = { ["blur"] = { ["size"] = 10 } } })
+-- Native fallback only: nearest integral radius to 92% of ten. Lens presets already adjusted.
+hl.config({ ["decoration"] = { ["blur"] = { ["size"] = 9 } } })
 hl.config({ ["decoration"] = { ["blur"] = { ["passes"] = 2 } } })
 hl.config({ ["decoration"] = { ["blur"] = { ["new_optimizations"] = true } } })
 hl.config({ ["decoration"] = { ["blur"] = { ["vibrancy"] = 0.25 } } })
@@ -283,7 +283,7 @@ hl.device({ name = "xp-pen-eraser", output = "DP-5", active_area_size = { 119, 5
 -- Command+Space = App launcher (macOS Spotlight equivalent)
 -- Desktop routing. Keep monitor-bound startup slots and special workspaces separate.
 local function free_desktop()
-    for id = 11, 999 do
+    for id = 19, 999 do
         if not hl.get_workspace(tostring(id)) then return id end
     end
 end
@@ -296,7 +296,7 @@ local function primary_walker()
     if m.active_workspace and m.active_workspace.has_fullscreen then
         local target
         for _, ws in ipairs(hl.get_workspaces()) do
-            if ws.id > 0 and ws.monitor and ws.monitor.name == m.name and not ws.has_fullscreen then
+            if type(ws.id) == "number" and ws.id > 0 and ws.monitor and ws.monitor.name == m.name and not ws.has_fullscreen then
                 target = math.min(target or ws.id, ws.id)
             end
         end
@@ -322,7 +322,7 @@ do
         if not ok then error(err) end
     end
     local function reconcile(w)
-        if not w or not w.mapped or not w.workspace or w.workspace.id < 1 or w.pinned
+        if not w or not w.mapped or not w.workspace or (w.workspace.id or 0) < 1 or w.pinned
             or w.class == "steam_app_431960" or not w.monitor then return end
         local key, ws = w.address, w.workspace
         local home = homes[key]
@@ -514,27 +514,25 @@ hl.bind("SUPER + ALT + SHIFT + down", hl.dsp.window.move({ direction = "down" })
 --## WORKSPACE KEYS     ###
 --#########################
 
--- Command+1-9 = Switch workspace (macOS Mission Control alternative)
-hl.bind("SUPER + 1", hl.dsp.focus({ workspace = "1" }))
-hl.bind("SUPER + 2", hl.dsp.focus({ workspace = "2" }))
-hl.bind("SUPER + 3", hl.dsp.focus({ workspace = "3" }))
-hl.bind("SUPER + 4", hl.dsp.focus({ workspace = "4" }))
-hl.bind("SUPER + 5", hl.dsp.focus({ workspace = "5" }))
-hl.bind("SUPER + 6", hl.dsp.focus({ workspace = "6" }))
-hl.bind("SUPER + 7", hl.dsp.focus({ workspace = "7" }))
-hl.bind("SUPER + 8", hl.dsp.focus({ workspace = "8" }))
-hl.bind("SUPER + 9", hl.dsp.focus({ workspace = "9" }))
-
--- Command+Shift+1-9 = Move window to workspace
-hl.bind("SUPER + SHIFT + 1", hl.dsp.window.move({ workspace = "1", follow = true }))
-hl.bind("SUPER + SHIFT + 2", hl.dsp.window.move({ workspace = "2", follow = true }))
-hl.bind("SUPER + SHIFT + 3", hl.dsp.window.move({ workspace = "3", follow = true }))
-hl.bind("SUPER + SHIFT + 4", hl.dsp.window.move({ workspace = "4", follow = true }))
-hl.bind("SUPER + SHIFT + 5", hl.dsp.window.move({ workspace = "5", follow = true }))
-hl.bind("SUPER + SHIFT + 6", hl.dsp.window.move({ workspace = "6", follow = true }))
-hl.bind("SUPER + SHIFT + 7", hl.dsp.window.move({ workspace = "7", follow = true }))
-hl.bind("SUPER + SHIFT + 8", hl.dsp.window.move({ workspace = "8", follow = true }))
-hl.bind("SUPER + SHIFT + 9", hl.dsp.window.move({ workspace = "9", follow = true }))
+-- Reserve 1..9 and 10..18 for the same nine local keys on each output.
+local function desktop_key(slot, move)
+    local m = hl.get_monitor_at_cursor() or hl.get_active_monitor()
+    if not m or (m.name ~= "DP-3" and m.name ~= "DP-5") then return end
+    local target = tostring(slot + (m.name == "DP-3" and 9 or 0))
+    if move then
+        local w = hl.get_active_window()
+        if w and w.mapped and not w.pinned then
+            hl.dispatch(hl.dsp.window.move({ window = w, workspace = target, follow = true }))
+        end
+    else
+        hl.dispatch(hl.dsp.focus({ monitor = m.name }))
+        hl.dispatch(hl.dsp.focus({ workspace = target }))
+    end
+end
+for slot = 1, 9 do
+    hl.bind("SUPER + " .. slot, function() desktop_key(slot, false) end)
+    hl.bind("SUPER + SHIFT + " .. slot, function() desktop_key(slot, true) end)
+end
 
 -- Cycle existing normal workspaces only on the output under the pointer.
 local function cycle_desktop(step)
@@ -542,7 +540,7 @@ local function cycle_desktop(step)
     if not m or not m.active_workspace then return end
     local ids = {}
     for _, ws in ipairs(hl.get_workspaces()) do
-        if ws.id > 0 and ws.monitor and ws.monitor.name == m.name then
+        if type(ws.id) == "number" and ws.id > 0 and ws.monitor and ws.monitor.name == m.name then
             table.insert(ids, ws.id)
         end
     end
@@ -641,7 +639,7 @@ do
 
         -- Restore into the current normal workspace.
         local ws = hl.get_active_workspace()
-        if not ws then return end
+        if not ws or not ws.id then return end
 
         hl.dispatch(hl.dsp.window.move({
             window = target,
@@ -845,6 +843,10 @@ hl.workspace_rule({ ["workspace"] = "4", ["monitor"] = "DP-5" })
 hl.workspace_rule({ ["workspace"] = "5", ["monitor"] = "DP-5" })
 hl.workspace_rule({ ["workspace"] = "6", ["monitor"] = "DP-5" })
 hl.workspace_rule({ ["workspace"] = "10", ["monitor"] = "DP-3", ["default"] = true, ["persistent"] = true })
+for slot = 1, 9 do
+    if slot > 6 then hl.workspace_rule({ workspace = tostring(slot), monitor = "DP-5" }) end
+    if slot > 1 then hl.workspace_rule({ workspace = tostring(9 + slot), monitor = "DP-3" }) end
+end
 
 -- Headless outputs for Sunshine remote streaming (modeline for 1800x1169@60Hz MacBook Pro 14")
 -- These rules apply to any headless output created via sunshine-remote.sh

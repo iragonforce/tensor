@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Read-only network monitoring for the Tensor Quickshell preview.
+"""Monitor default-route speeds and persist physical-interface totals.
 
 Every 500 ms sample kernel interface byte/packet/error counters from sysfs.
 Select the primary default-route interface, as the original Waybar script
 did. Update that route every 3 seconds and publish an atomic JSON snapshot
-under XDG_RUNTIME_DIR for the standalone network pill.
+under XDG_RUNTIME_DIR. Checkpoint physical bytes privately under XDG_STATE_HOME.
 
 No root privileges, persistent database, or network connections required.
 Numbers are interface-level, not per-application or per-flow attribution.
 """
 import argparse
-from collections import deque
+import signal
 import json
 import os
 from pathlib import Path
@@ -19,7 +19,7 @@ import time
 
 SAMPLE_SECONDS = 0.5
 ROUTE_REFRESH_SECONDS = 3.0
-WINDOW_SECONDS = 30.0
+CHECKPOINT_SECONDS = 30.0
 SYS_CLASS_NET = Path("/sys/class/net")
 
 COUNTERS = (
@@ -113,23 +113,51 @@ def sample_rates(interface, counters, previous, now):
             received, sent, (interface, counters, now))
 
 
-def recent_stats(history, now):
-    """Time-weighted mean and sampled peaks over the last 30 seconds."""
-    while history and now - history[0][0] > WINDOW_SECONDS:
-        history.popleft()
-    if not history:
-        return {"avgDownBps": None, "avgUpBps": None,
-                "peakDownBps": None, "peakUpBps": None}
-    duration = sum(row[3] for row in history)
-    if duration <= 0:
-        return {"avgDownBps": None, "avgUpBps": None,
-                "peakDownBps": None, "peakUpBps": None}
-    return {
-        "avgDownBps": sum(row[1] * row[3] for row in history) / duration,
-        "avgUpBps": sum(row[2] * row[3] for row in history) / duration,
-        "peakDownBps": max(row[1] for row in history),
-        "peakUpBps": max(row[2] for row in history),
-    }
+def load_totals(path, boot):
+    """Never overwrite malformed prior history with an empty ledger."""
+    try:
+        data = json.loads(path.read_text())
+        for key in ("life", "session"):
+            if not valid_pair(data[key]):
+                raise ValueError(key)
+        if not all(valid_pair(pair) for pair in data["last"].values()):
+            raise ValueError("last")
+        if not isinstance(data["since"], str) or not data["boot"]:
+            raise ValueError("metadata")
+    except FileNotFoundError:
+        data = {"life": [0, 0], "boot": None,
+                "since": time.strftime("%Y-%m-%d", time.localtime(time.time() - time.clock_gettime(time.CLOCK_BOOTTIME)))}
+    except (ValueError, KeyError, TypeError, OSError, AttributeError):
+        return None
+    if data["boot"] != boot:
+        data.update(boot=boot, session=[0, 0], last={})
+    return data
+
+
+def valid_pair(pair):
+    return isinstance(pair, list) and len(pair) == 2 and all(type(v) is int and v >= 0 for v in pair)
+
+
+def account(data, name, rx, tx):
+    # Count each physical interface once. Ignore loopback and tunnel copies.
+    previous = data["last"].get(name, [0, 0])
+    for i, value in enumerate((rx, tx)):
+        delta = value - previous[i] if value >= previous[i] else value
+        data["session"][i] += delta
+        data["life"][i] += delta
+    data["last"][name] = [rx, tx]
+
+
+def sample_totals(data):
+    for link in SYS_CLASS_NET.iterdir():
+        if not (link / "device").exists():
+            continue
+        try:
+            stats = link / "statistics"
+            account(data, link.name, int((stats / "rx_bytes").read_text()),
+                    int((stats / "tx_bytes").read_text()))
+        except (OSError, ValueError):
+            continue
 
 
 def atomic_publish(state_file, payload):
@@ -146,8 +174,23 @@ def main():
 
     interface = None
     previous = None
-    history = deque()
-    total_rx = total_tx = 0
+    os.umask(0o077)
+    ledger = Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state") / "quickshell/network-totals.json"
+    boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    totals = load_totals(ledger, boot)
+    writable = totals is not None
+    if not writable:
+        totals = {"session": [0, 0], "life": [0, 0], "last": {}, "since": ""}
+    checkpoint = -CHECKPOINT_SECONDS
+    saved = False
+    stopping = False
+
+    def stop(*_):
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
     last_refresh = -ROUTE_REFRESH_SECONDS
     last_tick = time.monotonic()
 
@@ -158,25 +201,28 @@ def main():
             if selected != interface:
                 interface = selected
                 previous = None
-                history.clear()
-                total_rx = total_tx = 0
             last_refresh = tick
 
         counters = read_counters(interface)
-        down_bps, up_bps, rx, tx, previous = sample_rates(
+        down_bps, up_bps, _, _, previous = sample_rates(
             interface, counters, previous, tick
         )
         if counters is not None and (counters["operstate"] == "down" or
                                      counters["carrier"] is False):
             down_bps = up_bps = None
-            history.clear()
             previous = None
         elapsed = max(0.001, tick - last_tick)
-        if down_bps is not None and up_bps is not None:
-            total_rx += rx
-            total_tx += tx
-            history.append((tick, down_bps, up_bps, elapsed))
-        stats = recent_stats(history, tick)
+        sample_totals(totals)
+        if writable and (stopping or tick - checkpoint >= CHECKPOINT_SECONDS):
+            try:
+                atomic_publish(ledger, totals)
+                saved = True
+            except OSError:
+                saved = False
+            checkpoint = tick
+        if stopping:
+            return
+        total_rx, total_tx = totals["session"]
         online = down_bps is not None and up_bps is not None
         link = "online" if online else ("offline" if not interface else "connecting")
         if counters is not None and (counters["operstate"] == "down" or
@@ -203,10 +249,11 @@ def main():
             "txErrors": counters.get("tx_errors") if counters else None,
             "rxDrops": counters.get("rx_dropped") if counters else None,
             "txDrops": counters.get("tx_dropped") if counters else None,
-            "avgDownText": format_bps(stats["avgDownBps"]),
-            "avgUpText": format_bps(stats["avgUpBps"]),
-            "peakDownText": format_bps(stats["peakDownBps"]),
-            "peakUpText": format_bps(stats["peakUpBps"]),
+            "lifetimeDownBytes": totals["life"][0] if saved else None,
+            "lifetimeUpBytes": totals["life"][1] if saved else None,
+            "lifetimeDownText": format_bytes(totals["life"][0]) if saved else "Unavailable",
+            "lifetimeUpText": format_bytes(totals["life"][1]) if saved else "Unavailable",
+            "trackedSince": totals["since"] if saved else None,
         }
         atomic_publish(args.state_file, payload)
         last_tick = tick

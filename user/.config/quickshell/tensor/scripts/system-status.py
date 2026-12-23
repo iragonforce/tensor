@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CPU and RAM process telemetry for Tensor's Quickshell preview.
+"""CPU, RAM and display-aware GPU process telemetry for Quickshell.
 
 Unprivileged monitor. Read /proc CPU time at 500 ms and collect PSS from
 /proc/PID/smaps_rollup every five seconds. Each process identity is
@@ -19,7 +19,6 @@ PROC = Path("/proc")
 MIB = 1024 * 1024
 SAMPLE_INTERVAL = 0.5
 MEMORY_INTERVAL = 5.0
-GPU_INTERVAL = 5.0
 HISTORY_SAMPLES = 120  # 60 seconds at 500 ms
 CPU_AVERAGE_SECONDS = 5.0
 
@@ -172,8 +171,33 @@ def cpu_frequency():
         return None
 
 
+def gpu_leaders(raw):
+    """Use pmon column names; newer drivers add columns before the name."""
+    columns = []
+    rows = []
+    for line in raw.splitlines():
+        if line.startswith("#"):
+            if "pid" in line:
+                columns = line[1:].split()
+            continue
+        if not columns:
+            continue
+        cells = dict(zip(columns, line.split(None, len(columns) - 1)))
+        try:
+            pid = int(cells["pid"])
+            sm, fb = cells["sm"], cells["fb"]
+            rows.append({"pid": pid, "name": cells["command"][:48],
+                         "sm": int(sm) if sm.isdigit() else None,
+                         "vram": int(fb) if fb.isdigit() else None})
+        except (KeyError, ValueError):
+            continue
+    return {field: sorted((row for row in rows if row[field] is not None),
+                          key=lambda row: (-row[field], row["pid"]))[:5]
+            for field in ("sm", "vram")}
+
+
 def gpu_snapshot():
-    """Read NVIDIA temperature only while a Hyprland display is awake.
+    """Read NVIDIA sensors and process activity only while a Hyprland display is awake.
 
     Tensor's GPU-standby lifecycle must not be interrupted by telemetry.
     Fail closed if the live display state cannot be verified rather than
@@ -221,11 +245,20 @@ def gpu_snapshot():
         if len(cells) != 4:
             raise ValueError("Unexpected nvidia-smi fields")
         temp, util, used, total = map(float, cells)
+        try:
+            sample = subprocess.run(
+                ["nvidia-smi", "pmon", "-i", "0", "-s", "um", "-c", "1"],
+                capture_output=True, text=True, check=True, timeout=1,
+            )
+            leaders = gpu_leaders(sample.stdout)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            leaders = {}
+
         return {
             "available": True, "temperatureC": round(temp, 1),
             "utilizationPercent": round(util, 1),
             "usedMiB": round(used, 1), "totalMiB": round(total, 1),
-            "reason": "",
+            "leaders": leaders, "reason": "",
         }
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return {**empty, "reason": "NVIDIA telemetry unavailable"}
@@ -253,8 +286,6 @@ def main():
     memory = {}
     temperature = None
     frequency = None
-    gpu = {"available": False, "temperatureC": None}
-    last_gpu = -GPU_INTERVAL
     last_mem = -MEMORY_INTERVAL
     last_meta = -2.0
     last_tick = time.monotonic()
@@ -285,9 +316,7 @@ def main():
             temperature = cpu_temperature()
             frequency = cpu_frequency()
             last_meta = now
-        if now - last_gpu >= GPU_INTERVAL:
-            gpu = gpu_snapshot()
-            last_gpu = now
+        gpu = gpu_snapshot()
 
         graph.append({"cpu": cpu_pct, "user": user_pct,
                       "system": system_pct, "ram": memory.get("usedPercent", 0)})

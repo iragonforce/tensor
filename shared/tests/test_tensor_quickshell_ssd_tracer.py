@@ -71,6 +71,15 @@ class SSDTracerTests(unittest.TestCase):
         self.assertEqual(vfs.prune_history(history, seen), 0)
         self.assertEqual(len(history), 1)
 
+    def test_current_writer_displaces_idle_session_leaders(self):
+        history = {("W", "33", pid, "old"): vfs.MIB for pid in range(1, 8)}
+        key = ("W", "33", 99, "active")
+        history[key] = 4096
+        leaders = vfs.snapshot(history, {key: 4096}, 0.5)["33"]["topWrites"]
+        self.assertEqual(len(leaders), 5)
+        self.assertEqual(leaders[0]["pid"], 99)
+        self.assertGreater(leaders[0]["rateMiBps"], 0)
+
     def test_idle_pid_remains_visible(self):
         key = ("R", "57", 578839, "demux")
         rows = vfs.snapshot({key: 7 * vfs.MIB}, {}, .5)

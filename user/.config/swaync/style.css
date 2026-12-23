@@ -74,7 +74,7 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     border-radius: 16px;
     border: 1px solid rgba(255, 255, 255, 0.24);
     background: rgba(8, 13, 20, 0.42);
-    transition: background-color 190ms ease;
+    transition: background-color 127ms ease;
 }
 .widget-dnd switch:checked { background: @mint; border-color: @highlight; }
 .widget-dnd switch slider {
@@ -91,7 +91,7 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
 .notification {
     border-radius: 18px;
     padding: 0;
-    transition: background-color 190ms ease, border-color 190ms ease;
+    transition: background-color 127ms ease, border-color 127ms ease;
 }
 .floating-notifications .notification-background { padding: 6px 8px; }
 /* Account for the rendered GTK row edge: 12px between visible lenses. */
@@ -149,7 +149,7 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     box-shadow: none;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
     padding: 5px 14px;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    transition: background-color 93ms ease, border-color 93ms ease;
 }
 .widget-title > button label, .notification-action > button label {
     color: @highlight;
@@ -175,7 +175,7 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
 .notification-group-headers { margin: 6px 16px; }
 .notification-group-icon { -gtk-icon-size: 20px; }
 .notification-group-header { color: @mint; font-weight: 600; }
-.notification-group { transition: opacity 190ms ease; }
+.notification-group { transition: opacity 127ms ease; }
 .notification-group.collapsed.not-expanded { opacity: 0.55; }
 /* Only the front card of a collapsed stack may show text or actions. */
 .notification-group.collapsed .notification-row:not(:last-child) .notification-action,

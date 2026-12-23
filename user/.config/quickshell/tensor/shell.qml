@@ -3,6 +3,7 @@
 // Per-monitor workspace bars; main controls on DP-5; launched by quickshell-bar.service on login.
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import QtQuick
 import "components/Stillwater.js" as Theme
 import "components"
@@ -19,6 +20,25 @@ Scope {
         PanelWindow {
             WlrLayershell.namespace: "tensor-glass-bar"
             id: rightPanel
+            property var pinned: null
+            function toggle(window) { pinned = pinned === window ? null : window; }
+            function dismiss() { pinned = null; }
+            HyprlandFocusGrab {
+                windows: rightPanel.pinned ? [rightPanel, rightPanel.pinned] : []
+                active: !!rightPanel.pinned && rightPanel.pinned.visible
+                onCleared: rightPanel.dismiss()
+            }
+            // The grab includes the whole bar so the first click can switch panels.
+            // Clear on non-dashboard targets, including gaps, without eating the click.
+            TapHandler {
+                parent: rightPreview
+                acceptedButtons: Qt.AllButtons
+                onPressedChanged: if (pressed) {
+                    const p = rightReadouts.mapFromItem(rightPreview, point.position);
+                    const hit = rightReadouts.childAt(p.x, p.y);
+                    if (!hit || !("dashboard" in hit)) rightPanel.dismiss();
+                }
+            }
             required property var modelData
             screen: modelData
 
@@ -66,13 +86,13 @@ Scope {
 
                     TrayIndicator { panelWindow: rightPanel; glassEmbedded: true }
                     BluetoothIndicator { glassEmbedded: true }
-                    AudioIndicator { glassEmbedded: true }
-                    SsdIndicator { glassEmbedded: true }
-                    SystemIndicator { kind: "memory"; glassEmbedded: true }
-                    SystemIndicator { kind: "cpu"; glassEmbedded: true }
-                    GpuIndicator { glassEmbedded: true }
-                    NetworkIndicator { glassEmbedded: true }
-                    Clock { glassEmbedded: true }
+                    AudioIndicator { dashboard: rightPanel; glassEmbedded: true }
+                    SsdIndicator { dashboard: rightPanel; glassEmbedded: true }
+                    SystemIndicator { dashboard: rightPanel; kind: "memory"; glassEmbedded: true }
+                    SystemIndicator { dashboard: rightPanel; kind: "cpu"; glassEmbedded: true }
+                    GpuIndicator { dashboard: rightPanel; glassEmbedded: true }
+                    NetworkIndicator { dashboard: rightPanel; glassEmbedded: true }
+                    Clock { glassEmbedded: true; panel: rightPanel }
                 }
             }
         }

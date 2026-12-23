@@ -10,12 +10,13 @@ import "Icons.js" as Icons
 
 Rectangle {
     id: root
+    required property var dashboard
+    readonly property bool pinnedHere: dashboard.pinned === detail
     // Transparent inside the shared right-hand glass surface; collectors,
     // event handlers and popup behavior are otherwise unchanged.
     property bool glassEmbedded: false
     property string kind: "cpu" // "cpu" or "memory"
     property var snapshot: ({})
-    property bool pinned: false
 
     readonly property bool cpuMode: kind === "cpu"
     readonly property var section: cpuMode ? (snapshot.cpu || ({}))
@@ -30,8 +31,8 @@ Rectangle {
     implicitHeight: 42
     radius: Theme.indicatorRadius
     color: root.glassEmbedded
-        ? ((barHover.hovered || root.pinned) ? Theme.control : "transparent")
-        : ((barHover.hovered || root.pinned) ? Theme.standaloneHover : Theme.clear)
+        ? ((barHover.hovered || root.pinnedHere) ? Theme.control : "transparent")
+        : ((barHover.hovered || root.pinnedHere) ? Theme.standaloneHover : Theme.clear)
     border.width: root.glassEmbedded ? 0 : 1
     border.color: Theme.indicatorRim
     Behavior on color { ColorAnimation { duration: Motion.quick } }
@@ -41,7 +42,7 @@ Rectangle {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.pinned = !root.pinned
+        onClicked: root.dashboard.toggle(detail)
     }
 
     Row {
@@ -87,7 +88,7 @@ Rectangle {
 
     PopupWindow {
         id: detail
-        visible: root.pinned || barHover.settled
+        visible: root.pinnedHere || (!root.dashboard.pinned && barHover.settled)
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: glassCard }
@@ -115,20 +116,12 @@ Rectangle {
                 Row {
                     width: parent.width
                     Text {
-                        width: parent.width - 100
+                        width: parent.width
                         text: root.cpuMode ? "CPU" : "Memory"
                         color: Theme.text
                         font.family: Theme.font
                         font.pixelSize: 16
                         font.bold: true
-                    }
-                    Text {
-                        width: 100
-                        horizontalAlignment: Text.AlignRight
-                        text: "LIVE · 500 ms"
-                        color: Theme.metricLabel
-                        font.family: Theme.font
-                        font.pixelSize: 11
                     }
                 }
 

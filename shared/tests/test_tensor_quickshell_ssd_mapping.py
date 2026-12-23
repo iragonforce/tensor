@@ -4,6 +4,7 @@ import importlib.util
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -17,6 +18,23 @@ spec.loader.exec_module(ssd)
 
 
 class SsdVfsMountMappingTests(unittest.TestCase):
+    def test_user_io_delta_groups_workers_but_not_reused_pids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def sample(pid, start, count):
+                p = root / str(pid)
+                p.mkdir(exist_ok=True)
+                (p / "stat").write_text(f"{pid} (worker) S " + "0 " * 18 + str(start))
+                (p / "io").write_text(f"read_bytes: {count}\nwrite_bytes: {count * 2}\n")
+            for pid in (1, 2, 3):
+                sample(pid, 4, 0)
+            rows, old = ssd.user_io({}, 1, root)
+            self.assertEqual(rows, [])
+            for pid in (1, 2, 3):
+                sample(pid, 4 if pid != 3 else 8, ssd.MIB)
+            rows, _ = ssd.user_io(old, 0.5, root)
+            self.assertEqual(rows, [{"name": "worker", "read": 4.0, "write": 8.0}])
+
     def test_findmnt_root_superblock_id(self):
         with patch.object(ssd.subprocess, "run", return_value=SimpleNamespace(stdout="0:33\n")) as run:
             self.assertEqual(ssd.mounted_vfs_id("/"), "33")

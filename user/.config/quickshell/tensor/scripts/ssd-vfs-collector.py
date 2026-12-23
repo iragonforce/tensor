@@ -122,7 +122,9 @@ def snapshot(history, current, seconds):
             leaders = sorted(
                 ((key, total) for key, total in history.items()
                  if key[0] == direction and key[1] == fs),
-                key=lambda item: (-item[1], item[0][2], item[0][3]),
+                # Active applications outrank idle session leaders, even on
+                # the first tick of a small write after a long download.
+                key=lambda item: (-current.get(item[0], 0), -item[1], item[0][2], item[0][3]),
             )[:5]
             fs_data[output_key] = [
                 {

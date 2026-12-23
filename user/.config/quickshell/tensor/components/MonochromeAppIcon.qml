@@ -1,6 +1,6 @@
-// Uniform 28px badge for each live app on a Hyprland workspace.
+// Uniform 28px slot for each live app on a Hyprland workspace.
 // Prefer a CPU-normalized transparent foreground; while loading or missing,
-// preserve contrast with the original icon in the same badge geometry.
+// preserve contrast with the original icon in the same slot geometry.
 import QtQuick
 import "Stillwater.js" as Theme
 import QtQuick.Effects
@@ -23,18 +23,9 @@ Item {
     width: 28
     height: 28
 
-    Rectangle {
-        id: badge
-        anchors.fill: parent
-        radius: Theme.badgeRadius
-        color: Theme.badgeFill
-        border.width: 1
-        border.color: Theme.badgeRim
-    }
-
     Image {
         id: normalizedIcon
-        anchors.centerIn: badge
+        anchors.centerIn: root
         width: 26
         height: 26
         source: root.normalizedSource
@@ -50,7 +41,7 @@ Item {
 
     Image {
         id: sourceIcon
-        anchors.fill: badge
+        anchors.fill: root
         source: root.iconSource
         sourceSize.width: 96
         sourceSize.height: 96
@@ -67,7 +58,7 @@ Item {
     }
 
     MultiEffect {
-        anchors.centerIn: badge
+        anchors.centerIn: root
         width: 24
         height: 24
         source: sourceIcon
@@ -79,7 +70,7 @@ Item {
     }
 
     Text {
-        anchors.centerIn: badge
+        anchors.centerIn: root
         visible: !normalizedIcon.visible &&
             (root.iconSource === "" || sourceIcon.status !== Image.Ready)
         text: root.appName ? root.appName.charAt(0).toUpperCase() : "?"
