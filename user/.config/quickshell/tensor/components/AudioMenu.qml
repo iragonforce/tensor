@@ -1,6 +1,5 @@
 // Native Stillwater audio panel: larger, same optical rim as the Tensor bar.
-// Preserve reactive PipeWire status, existing SwayOSD wheel controls and
-// Eww audio-menu as an explicit advanced-mixer fallback.
+// Hover keeps keyboard focus with the application; explicit clicks can grab it.
 import QtQuick
 import "Motion.js" as Motion
 import "Stillwater.js" as Theme
@@ -22,6 +21,13 @@ PopupWindow {
 
     property var stateInfo: ({})
     property string issue: ""
+    readonly property bool pointerInside: cardHover.hovered || volume.pressed
+    readonly property bool connecting: control.running && control.command[3] === "airpods"
+    function showMenu(clicked) {
+        if (visible) return;
+        grabFocus = clicked;
+        visible = true;
+    }
     property int bits: 0
     property int rate: 0
     property string codec: ""
@@ -66,7 +72,7 @@ PopupWindow {
     }
 
     visible: false
-    grabFocus: true
+    grabFocus: false
     color: "transparent"
     anchor.item: popup.anchorItem
     anchor.edges: Edges.Bottom | Edges.Right
@@ -83,6 +89,7 @@ PopupWindow {
 
     GlassPopupSurface {
         id: glassCard
+        HoverHandler { id: cardHover; blocking: false }
         anchors.fill: parent
         focus: true
         Shortcut {
@@ -109,7 +116,7 @@ PopupWindow {
                 }
                 Item { width: Math.max(0, parent.width - 235); height: 1 }
                 Text {
-                    text: "ESC / click outside"
+                    text: popup.grabFocus ? "ESC / click outside" : "Move away to close"
                     color: Theme.secondary
                     font.family: Theme.font
                     font.pixelSize: 10
@@ -216,7 +223,8 @@ PopupWindow {
                         Behavior on color { ColorAnimation { duration: Motion.quick } }
                         readonly property bool active: popup.stateInfo.active === modelData.route
                         readonly property bool connected: (popup.stateInfo.available || []).includes(modelData.route)
-                        opacity: connected ? 1 : 0.55
+                        readonly property bool airpods: modelData.route === "airpods"
+                        opacity: connected || airpods ? 1 : 0.55
                         color: active ? Theme.hover
                                       : tileHover.containsMouse ? Theme.control : Theme.deviceFill
                         border.width: 1
@@ -242,7 +250,9 @@ PopupWindow {
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: deviceTile.connected ? deviceTile.modelData.subtitle : "Unavailable"
+                                text: deviceTile.airpods && popup.connecting ? "Connecting…"
+                                    : deviceTile.connected ? deviceTile.modelData.subtitle
+                                    : deviceTile.airpods ? "Connect" : "Unavailable"
                                 font.family: Theme.font
                                 font.pixelSize: 11
                                 color: Theme.secondary
@@ -253,7 +263,7 @@ PopupWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            enabled: deviceTile.connected && !control.running
+                            enabled: (deviceTile.connected || deviceTile.airpods) && !control.running
                             onClicked: popup.request(["select", deviceTile.modelData.route])
                         }
                     }
@@ -264,7 +274,7 @@ PopupWindow {
                 width: parent.width
                 spacing: Theme.gapSmall
                 Text {
-                    text: control.running ? "Updating audio…" : popup.issue || (popup.wireless
+                    text: popup.connecting ? "Connecting to AirPods…" : control.running ? "Updating audio…" : popup.issue || (popup.wireless
                         ? "AIRPODS  ·  " + String(popup.stateInfo.codec).toUpperCase().replace("_", "-") + "    /    AAC music  ·  mSBC calls"
                         : popup.wired ? "OUTPUT PCM  ·  " + popup.stateInfo.bits + " bit  /  " + (popup.stateInfo.rate / 1000) + " kHz"
                         : "Choose an available output")
@@ -358,34 +368,6 @@ PopupWindow {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: Quickshell.execDetached(
                             ["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle"])
-                    }
-                }
-            }
-
-            Rectangle { width: parent.width; height: 1; color: Theme.divider }
-            Rectangle {
-                width: parent.width
-                height: 36
-                radius: Theme.controlRadius
-                Behavior on color { ColorAnimation { duration: Motion.quick } }
-                color: legacyHit.containsMouse ? Theme.hover : Theme.control
-                border.width: 1
-                border.color: Theme.secondaryRim
-                Text {
-                    anchors.centerIn: parent
-                    text: "Open advanced mixer (existing Eww menu)"
-                    color: Theme.secondary
-                    font.family: Theme.font
-                    font.pixelSize: 11
-                }
-                MouseArea {
-                    id: legacyHit
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        popup.visible = false;
-                        Quickshell.execDetached(["eww", "open", "--toggle", "audio-menu"]);
                     }
                 }
             }

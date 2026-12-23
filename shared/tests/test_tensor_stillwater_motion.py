@@ -23,5 +23,17 @@ class MotionTests(unittest.TestCase):
 
     def test_audio_controls_share_feedback(self):
         source = (COMP / 'AudioMenu.qml').read_text()
-        self.assertEqual(source.count('radius: Theme.controlRadius'), 4)
-        self.assertEqual(source.count('Behavior on color { ColorAnimation { duration: Motion.quick'), 4)
+        self.assertEqual(source.count('radius: Theme.controlRadius'), 3)
+        self.assertEqual(source.count('Behavior on color { ColorAnimation { duration: Motion.quick'), 3)
+
+    def test_interactive_audio_hover(self):
+        indicator = (COMP / 'AudioIndicator.qml').read_text()
+        menu = (COMP / 'AudioMenu.qml').read_text()
+        self.assertIn('DetailHover {', indicator)
+        self.assertIn('if (settled) audioPopup.showMenu(false)', indicator)
+        self.assertIn('!audioHover.hovered && !audioPopup.pointerInside', indicator)
+        self.assertIn('cardHover.hovered || volume.pressed', menu)
+        self.assertIn('deviceTile.connected || deviceTile.airpods', menu)
+        self.assertNotIn('legacyHit', menu)
+        self.assertNotIn('audio-menu', menu)
+        self.assertNotIn('GlassHint {', indicator)

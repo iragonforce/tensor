@@ -58,8 +58,48 @@ def wait(check):
     raise RuntimeError('Device did not confirm change')
 
 
+def paired_airpods(objects):
+    # Match the same model as discover(), not an alias or a stored address.
+    matches = []
+    for path, interfaces in objects.items():
+        device = interfaces.get('org.bluez.Device1', {})
+        if (device.get('Paired') and not device.get('Blocked')
+                and re.fullmatch(r'bluetooth:v004cp2027d[0-9a-f]{4}', device.get('Modalias', ''), re.I)):
+            matches.append(path)
+    if not matches:
+        raise RuntimeError('Check Bluetooth and AirPods pairing, then retry')
+    if len(matches) != 1:
+        raise RuntimeError('Multiple AirPods paired; connect one in Bluetooth')
+    return matches[0]
+
+
+def connect_airpods():
+    # Only an explicit route selection may initiate a connection. Never pair or trust here.
+    try:
+        from gi.repository import Gio, GLib
+    except ImportError:
+        raise RuntimeError('Bluetooth support requires python-gobject') from None
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        objects = bus.call_sync('org.bluez', '/', 'org.freedesktop.DBus.ObjectManager',
+                                'GetManagedObjects', None, None, 0, 3000, None).unpack()[0]
+        path = paired_airpods(objects)
+        bus.call_sync('org.bluez', path, 'org.bluez.Device1', 'Connect', None, None, 0, 12000, None)
+    except GLib.Error as error:
+        reason = Gio.DBusError.get_remote_error(error)
+        if reason not in ('org.bluez.Error.AlreadyConnected', 'org.bluez.Error.InProgress'):
+            raise RuntimeError('Could not connect. Wake AirPods and click to retry') from None
+    # A Bluetooth link alone does not guarantee a playback sink.
+    try:
+        return wait(lambda: discover()[0].get('airpods'))
+    except RuntimeError:
+        raise RuntimeError('No AirPods audio output yet. Click to retry') from None
+
+
 def select(key):
     routes, _, _ = discover()
+    if key == 'airpods' and key not in routes:
+        routes[key] = connect_airpods()
     if key not in routes:
         raise RuntimeError('Output unavailable')
     name = routes[key]['name']

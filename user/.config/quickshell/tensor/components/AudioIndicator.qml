@@ -1,7 +1,8 @@
 // PipeWire audio indicator replacing Waybar's audio icon + volume.
-// Reads the default sink reactively; retains existing Eww and SwayOSD actions.
+// The audio menu shares telemetry hover intent and keeps SwayOSD wheel controls.
 import QtQuick
 import "Stillwater.js" as Theme
+import "Motion.js" as Motion
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Services.Pipewire
@@ -48,10 +49,16 @@ Rectangle {
                                        : kind === "speakers" ? Icons.speakers
                                        : Icons.volume
 
-    GlassHint {
-        targetItem: root
-        requested: (iconArea.containsMouse || valueArea.containsMouse) && !audioPopup.visible
-        label: root.friendlyName + "  ·  " + (root.muted ? "Muted" : root.volumePercent + "%")
+    DetailHover {
+        id: audioHover
+        blocking: false
+        onSettledChanged: if (settled) audioPopup.showMenu(false)
+    }
+    // Bridge the gap between the two Wayland surfaces, including slow diagonal travel.
+    Timer {
+        interval: Motion.deliberate
+        running: audioPopup.visible && !audioHover.hovered && !audioPopup.pointerInside
+        onTriggered: audioPopup.visible = false
     }
 
     implicitWidth: items.implicitWidth + (root.glassEmbedded ? 14 : 26)
@@ -65,8 +72,6 @@ Rectangle {
         objects: [Pipewire.defaultAudioSink]
     }
 
-    // Native glass menu takes over ordinary clicks; Eww remains available
-    // through the explicit Advanced mixer action inside that menu.
     AudioMenu {
         id: audioPopup
         anchorItem: root
@@ -97,7 +102,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        audioPopup.visible = !audioPopup.visible;
+                        audioPopup.showMenu(true);
                 }
 
             }
@@ -124,7 +129,7 @@ Rectangle {
                     if (mouse.button === Qt.MiddleButton)
                         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/eww/scripts/audio-output.sh", "toggle"]);
                     else
-                        audioPopup.visible = !audioPopup.visible;
+                        audioPopup.showMenu(true);
                 }
                 onWheel: function(wheel) {
                     if (!root.audio)

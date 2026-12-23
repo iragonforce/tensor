@@ -7,7 +7,7 @@
 @define-color urgent #FF646E;
 
 * {
-    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-family: "Adwaita Sans", sans-serif;
     font-size: 13px;
     color: @ink;
 }
@@ -33,7 +33,7 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     box-shadow: none;
     border: none;
     border-radius: 22px;
-    padding: 6px 8px;
+    padding: 4px 5px 8px 6px;
 }
 .control-center-list-placeholder { background: rgba(18, 24, 33, 0.35); border-radius: 18px; }
 .control-center scrollbar { background: transparent; }
@@ -43,19 +43,30 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     border-radius: 8px;
 }
 
-/* Align the title, quiet-mode row and card edges. */
-.widget-title { padding: 10px 14px; margin-bottom: 8px; border-radius: 22px; }
+/* The bar already reserves the top edge. Reset the stock widget insets so
+   the title, DND and notifications share a single column. */
+.control-center .widget { margin: 0; padding: 0; }
+.control-center .control-center-list, .control-center .notification-row {
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+/* Match the GTK list's 2px row inset and the extra pixel on the scrollbar side. */
+.control-center .widget-title, .control-center .widget-dnd {
+    margin: 0 3px 12px 2px;
+    padding: 10px 16px;
+    border-radius: 22px;
+}
 .widget-title > label {
     color: @ink;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 700;
 }
-.widget-dnd {
-    margin: 0 0 4px;
-    padding: 9px 14px;
+.control-center .widget-dnd {
+    margin-bottom: 6px;
     border-radius: 20px;
 }
-.widget-dnd label { color: @secondary; font-size: 12px; }
+.widget-dnd label { color: @ink; font-size: 14px; font-weight: 500; }
 .widget-dnd switch {
     min-width: 40px;
     min-height: 20px;
@@ -83,7 +94,8 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     transition: background-color 190ms ease, border-color 190ms ease;
 }
 .floating-notifications .notification-background { padding: 6px 8px; }
-.control-center .notification-background { padding: 4px 0; }
+/* Account for the rendered GTK row edge: 12px between visible lenses. */
+.control-center .notification-background { padding: 4px 1px 5px 0; }
 .control-center .notification:hover, .notification-row:focus .notification {
     background-color: alpha(@mint, 0.14);
     border-color: alpha(@mint, 0.55);
@@ -101,21 +113,21 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     background: transparent;
     border-radius: 18px;
 }
-.notification-content { padding: 13px 16px; }
+.notification-content { padding: 14px 16px; }
 .notification-content .image {
     color: @mint;
     -gtk-icon-size: 36px;
     border-radius: 10px;
-    margin-right: 6px;
+    margin: 0 10px 0 0;
 }
 .notification-content .app-icon { -gtk-icon-size: 16px; }
 .notification-content .text-box label { filter: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
-.notification-content .summary { color: @ink; font-size: 13px; font-weight: 700; }
-.notification-content .body { color: @secondary; font-size: 12px; margin-top: 3px; }
+.notification-content .summary { color: @ink; font-size: 14px; font-weight: 700; }
+.notification-content .body { color: @secondary; font-size: 13px; margin-top: 3px; }
 .notification-content .time {
     color: @mint;
-    font-size: 10px;
-    margin: 0 12px 0 6px;
+    font-size: 11px;
+    margin: 0 0 0 10px;
 }
 .notification.critical .time, .notification.critical .image { color: @urgent; }
 .notification-content progressbar { margin-top: 8px; }
@@ -136,7 +148,7 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     border-radius: 12px;
     box-shadow: none;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-    padding: 5px 13px;
+    padding: 5px 14px;
     transition: background-color 140ms ease, border-color 140ms ease;
 }
 .widget-title > button label, .notification-action > button label {
@@ -160,7 +172,7 @@ notificationwindow, blankwindow, .blank-window, .floating-notifications,
     margin: 3px;
 }
 .close-button:hover { background: #703D4A; border-color: @urgent; }
-.notification-group-headers { margin: 8px 8px 4px; }
+.notification-group-headers { margin: 6px 16px; }
 .notification-group-icon { -gtk-icon-size: 20px; }
 .notification-group-header { color: @mint; font-weight: 600; }
 .notification-group { transition: opacity 190ms ease; }

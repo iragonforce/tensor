@@ -84,6 +84,16 @@ class StillwaterTests(unittest.TestCase):
         for key in ('detailTop', 'detailShoulder', 'detailBody', 'detailBottom', 'frost'):
             self.assertGreater(int(theme[key][1:3], 16) / 255, threshold)
 
+    def test_notification_spacing_has_one_owner(self):
+        config = json.loads((CONFIG / 'swaync/config.json').read_text())
+        # Hyprland already reserves the bar; SwayNC should not add it twice.
+        self.assertEqual(config['control-center-margin-top'], 0)
+        self.assertTrue(config.get('layer-shell-cover-screen', True))
+        css = (CONFIG / 'swaync/style.css').read_text()
+        self.assertIn('.control-center .widget { margin: 0; padding: 0; }', css)
+        self.assertIn('.control-center .widget-title, .control-center .widget-dnd {', css)
+        self.assertIn('.control-center .notification-background { padding: 4px 1px 5px 0; }', css)
+
     def test_motion_units(self):
         motion = roles('Motion.js')
         self.assertEqual(json.loads((CONFIG / 'swaync/config.json').read_text())['transition-time'],

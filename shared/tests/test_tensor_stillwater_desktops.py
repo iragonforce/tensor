@@ -2,7 +2,7 @@
 from pathlib import Path
 import runpy
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 CONFIG = Path(__file__).resolve().parents[2] / 'user/.config'
 BAR = CONFIG / 'quickshell/tensor'
@@ -36,7 +36,7 @@ class Desktops(unittest.TestCase):
         shell = (BAR / 'shell.qml').read_text()
         self.assertIn('screen.name === "DP-3"', shell)
         self.assertIn('outputName: modelData.name', shell)
-        for item in ('WorkspaceStrip', 'TrayIndicator', 'AudioIndicator', 'BluetoothIndicator', 'Clock'):
+        for item in ('WorkspaceStrip', 'TrayIndicator', 'BluetoothIndicator', 'Clock'):
             source = (COMP / (item + '.qml')).read_text()
             self.assertIn('GlassHint {', source)
             self.assertNotIn('ToolTip.visible', source)
@@ -62,6 +62,40 @@ class Desktops(unittest.TestCase):
                 'call': lambda *args: 'test',
             }):
                 self.assertEqual(AUDIO['discover']()[2], expected)
+
+    def test_airpods_pairing_identity(self):
+        def obj(**overrides):
+            device = dict(Paired=True, Modalias='bluetooth:v004Cp2027d0001', Alias='Headset')
+            return {'org.bluez.Device1': {**device, **overrides}}
+
+        lookup = AUDIO['paired_airpods']
+        self.assertEqual(lookup({'one': obj(), 'other': obj(Modalias='usb:v004Cp2027d0001')}), 'one')
+        for devices in ({}, {'one': obj(Paired=False)}, {'one': obj(Blocked=True)},
+                        {'one': obj(Modalias='', Alias='AirPods')}, {'a': obj(), 'b': obj()}):
+            with self.assertRaises(RuntimeError):
+                lookup(devices)
+
+    def test_select_only_connects_missing_airpods(self):
+        sink = {'name': 'test', 'index': 3}
+        for available in (True, False):
+            with patch.dict(AUDIO['select'].__globals__, {
+                'discover': lambda: ({'airpods': sink} if available else {}, None, 'airpods'),
+                'items': lambda kind: [], 'call': Mock(), 'connect_airpods': Mock(return_value=sink),
+            }) as env:
+                AUDIO['select']('airpods')
+                self.assertEqual(env['connect_airpods'].call_count, int(not available))
+                env['call'].assert_called_once_with('pactl', 'set-default-sink', 'test')
+
+    def test_failed_connection_leaves_routing_alone(self):
+        with patch.dict(AUDIO['select'].__globals__, {
+            'discover': lambda: ({}, None, ''), 'call': Mock(),
+            'connect_airpods': Mock(side_effect=RuntimeError('Offline')),
+        }) as env:
+            for key in ('speakers', 'airpods'):
+                with self.assertRaises(RuntimeError):
+                    AUDIO['select'](key)
+            env['connect_airpods'].assert_called_once_with()
+            env['call'].assert_not_called()
 
     def test_hidden_or_changed_profiles_are_not_offered(self):
         self.assertEqual(AUDIO['codecs']({'profiles': {

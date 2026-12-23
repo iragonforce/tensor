@@ -167,9 +167,9 @@ do
                 adaptive_spread = 90, adaptive_ceiling = 0.68, xray = false,
             })
         end
-        material("capsule", 9, 18, 0.39, 0.64)
-        material("card", 15, 30, 0.58, 0.60)
-        material("sheet", 20, 36, 0.84, 0.54)
+        material("capsule", 9, 18, 0.36, 0.64)
+        material("card", 15, 30, 0.53, 0.60)
+        material("sheet", 20, 36, 0.77, 0.54)
         hg.layer("tensor-glass-bar", { preset = "capsule", mask_mode = "alpha", shape = { radius = 18 },
             popups = { enabled = true, preset = "card", mask_mode = "contour", mask_threshold = 0.10 } })
         local function outline(namespace, preset)
