@@ -18,6 +18,14 @@ Rectangle {
     property string kind: "cpu" // "cpu" or "memory"
     property var snapshot: ({})
 
+    function uptime(seconds) {
+        if (seconds == null) return "—";
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor(seconds / 3600) % 24;
+        const minutes = Math.floor(seconds / 60) % 60;
+        return (days ? days + "d " : "") + hours + "h " + minutes + "m";
+    }
+
     readonly property bool cpuMode: kind === "cpu"
     readonly property var section: cpuMode ? (snapshot.cpu || ({}))
                                           : (snapshot.memory || ({}))
@@ -156,6 +164,23 @@ Rectangle {
                             font.family: Theme.font
                             font.pixelSize: 12
                         }
+                    }
+                }
+
+                Row {
+                    visible: root.cpuMode
+                    spacing: Theme.gapSection
+                    Text {
+                        text: "Load  1 / 5 / 15 min    " + (root.section.load || []).map(n => n.toFixed(2)).join("   ")
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        color: Theme.metricHeading
+                    }
+                    Text {
+                        text: "Uptime  " + root.uptime(root.section.uptimeSeconds)
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        color: Theme.metricValue
                     }
                 }
 

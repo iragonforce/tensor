@@ -72,13 +72,26 @@ class SSDTracerTests(unittest.TestCase):
         self.assertEqual(len(history), 1)
 
     def test_current_writer_displaces_idle_session_leaders(self):
-        history = {("W", "33", pid, "old"): vfs.MIB for pid in range(1, 8)}
+        history = {("W", "33", pid, f"old{pid}"): vfs.MIB for pid in range(1, 8)}
         key = ("W", "33", 99, "active")
         history[key] = 4096
         leaders = vfs.snapshot(history, {key: 4096}, 0.5)["33"]["topWrites"]
         self.assertEqual(len(leaders), 5)
-        self.assertEqual(leaders[0]["pid"], 99)
+        self.assertEqual(leaders[0]["name"], "active")
         self.assertGreater(leaders[0]["rateMiBps"], 0)
+
+    def test_aggregate_before_ranking_and_separate_drives_and_directions(self):
+        rows = {("R", "33", pid, "python"): vfs.MIB for pid in range(12, 20)}
+        rows.update({("R", "33", pid, f"app{pid}"): 2 * vfs.MIB for pid in range(5)})
+        rows["W", "33", 12, "python"] = vfs.MIB
+        rows["R", "57", 12, "python"] = 3 * vfs.MIB
+        result = vfs.snapshot(rows, rows, 0.5)
+        group = result["33"]["topReads"][0]
+        self.assertEqual((group["name"], group["processCount"], group["rateMiBps"]), ("python", 8, 16))
+        self.assertNotIn("pid", group)
+        self.assertEqual(len(result["33"]["topReads"]), 5)
+        self.assertEqual(result["33"]["topWrites"][0]["totalMiB"], 1)
+        self.assertEqual(result["57"]["topReads"][0]["totalMiB"], 3)
 
     def test_idle_pid_remains_visible(self):
         key = ("R", "57", 578839, "demux")

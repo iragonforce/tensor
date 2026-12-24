@@ -22,12 +22,14 @@ class Desktops(unittest.TestCase):
 
     def test_local_slot_ranges_and_non_numeric_workspaces(self):
         lua = (CONFIG / 'hypr/hyprland.lua').read_text()
-        self.assertIn('slot + (m.name == "DP-3" and 9 or 0)', lua)
+        self.assertIn('local first = m.name == "DP-3" and 10 or 1', lua)
+        self.assertIn('local target = tostring(slots[slot])', lua)
+        self.assertIn('local slots, live = desktop_slots(m)', lua)
         self.assertIn('for id = 19, 999 do', lua)
         self.assertEqual(lua.count('type(ws.id) == "number" and ws.id > 0'), 2)
         self.assertIn('desktop_key(slot, true)', lua)
         strip = (COMP / 'WorkspaceStrip.qml').read_text()
-        self.assertIn('id >= 10 && id <= 18) return id - 9', strip)
+        self.assertIn('return root.slots.indexOf(id) + 1', strip)
         self.assertIn('root.localNumber(workspaceButton.workspace.id)', strip)
 
     def test_panel_and_power_actions(self):

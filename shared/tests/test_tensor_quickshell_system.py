@@ -17,6 +17,12 @@ spec.loader.exec_module(system)
 
 
 class SystemWatcherTests(unittest.TestCase):
+    def test_load_and_boot_seconds(self):
+        with patch.object(system.os, "getloadavg", return_value=(1.5, 2, 3)), \
+             patch.object(system.time, "clock_gettime", return_value=90061.4) as clock:
+            self.assertEqual(system.system_load(), {"load": [1.5, 2, 3], "uptimeSeconds": 90061})
+            clock.assert_called_once_with(system.time.CLOCK_BOOTTIME)
+
     def test_parse_proc_stat_with_parentheses_and_spaces(self):
         fields = ["S"] + ["0"] * 40
         fields[11] = "75"

@@ -1,5 +1,6 @@
 // Per-output workspace strip. Keep icons visible while a name is shown.
 import QtQuick
+import QtQuick.Effects
 import "Stillwater.js" as Theme
 import Quickshell
 import Quickshell.Hyprland
@@ -15,6 +16,14 @@ Rectangle {
     property var entries: []
     property var savedOrder: []
     property bool ready: false
+    property var slots: []
+    property int held: -1
+    property real pressX: 0
+    property bool dragging: false
+    property var preview: []
+    property int marker: -1
+    property var pendingOrder: null
+    readonly property int firstId: outputName === "DP-3" ? 10 : 1
     // Shared normalized artwork cache, refreshed only when the unique app
     // set changes, not on every Hyprland raw event.
     property var normalizedIcons: ({})
@@ -94,16 +103,62 @@ Rectangle {
     }
 
     function localNumber(id) {
-        if (root.outputName === "DP-3" && id >= 10 && id <= 18) return id - 9;
-        if (id >= 19) return 10 + root.entries.filter(e => e.id >= 19 && e.id < id).length;
-        return id;
+        return root.slots.indexOf(id) + 1;
+    }
+
+    // Hit-test the stationary slots, not the animated preview. A different
+    // icon count changes the destination width, not the pointer thresholds.
+    function track(x, y) {
+        if (held < 0 || (!dragging && Math.abs(x - pressX) < 6)) return;
+        dragging = true;
+        let target = -1, edge = 0;
+        if (y >= 0 && y <= root.height && x >= -buttons.x && x < addButton.x) {
+            for (let i = 0; i < tiles.count; ++i) {
+                const tile = tiles.itemAt(i);
+                if (x > tile.x + tile.width + buttons.spacing / 2 && i + 1 < tiles.count) continue;
+                const zone = Math.min(15, tile.width / 4);
+                edge = x < tile.x + zone ? -1 : x > tile.x + tile.width - zone ? 1 : 0;
+                target = i;
+                break;
+            }
+        }
+        const ids = entries.map(e => e.id);
+        const next = WorkspaceApps.dropOrder(ids, held, target, edge);
+        preview = next.join() === ids.join() ? [] : next;
+        marker = edge && preview.length ? target + (edge > 0 ? 1 : 0) : -1;
+    }
+
+    function offset(index) {
+        if (!preview.length) return 0;
+        let left = 0;
+        for (const id of preview) {
+            const tile = tiles.itemAt(entries.findIndex(e => e.id === id));
+            if (!tile) return 0;
+            if (id === entries[index].id) return left - tiles.itemAt(index).x;
+            left += tile.width + buttons.spacing;
+        }
+        return 0;
+    }
+
+    function finish(commit) {
+        const next = preview;
+        preview = [];
+        marker = -1;
+        dragging = false;
+        held = -1;
+        if (commit && next.length && !pendingOrder) {
+            // Preserve inactive slots and the other strip's relative order.
+            const order = Array.from(new Set(next.concat(slots, savedOrder)));
+            pendingOrder = order;
+            orderFile.setText(JSON.stringify(order.map(String)) + "\n");
+        }
+        settle.restart();
     }
 
     function nextFreeId() {
         const all = Hyprland.workspaces.values || [];
         const used = new Set(all.filter(ws => ws && ws.id > 0).map(ws => ws.id));
-        const first = root.outputName === "DP-3" ? 10 : 1;
-        for (let id = first; id < first + 9; id++)
+        for (const id of root.slots)
             if (!used.has(id)) return id;
         for (let id = 19; id < 1000; id++)
             if (!used.has(id)) return id;
@@ -118,6 +173,7 @@ Rectangle {
     }
 
     function rebuild() {
+        if (held >= 0) return;
         const all = Hyprland.workspaces.values || [];
         // Do not rely solely on ws.toplevels.count; Quickshell 0.3.2 can
         // expose zero toplevels during a Hyprland 0.57 workspace transition.
@@ -127,17 +183,8 @@ Rectangle {
             ws && ws.id > 0 && ws.monitor &&
             ws.monitor.name === root.outputName
         );
-        const positions = {};
-        for (let i = 0; i < savedOrder.length; i++)
-            positions[Number(savedOrder[i])] = i;
-        visible.sort((a, b) => {
-            const ra = positions[a.id] !== undefined ? positions[a.id] : 1000 + a.id;
-            const rb = positions[b.id] !== undefined ? positions[b.id] : 1000 + b.id;
-            return ra - rb;
-        });
-        if (savedOrder.length === 0 && visible.some(ws => ws.id === 10)) {
-            visible.sort((a, b) => a.id === 10 ? -1 : b.id === 10 ? 1 : a.id - b.id);
-        }
+        root.slots = WorkspaceApps.desktopSlots(firstId, visible.map(ws => ws.id), savedOrder);
+        visible.sort((a, b) => slots.indexOf(a.id) - slots.indexOf(b.id));
         // Snapshot app membership on each refresh, so moving/opening/closing
         // windows updates the row even without a visible workspace change.
         const windows = Hyprland.toplevels.values || [];
@@ -223,14 +270,27 @@ Rectangle {
     FileView {
         id: orderFile
         path: Quickshell.env("HOME") + "/.local/state/quickshell/workspace-order.json"
+        atomicWrites: true
+        blockWrites: true
         watchChanges: true
+        onSaved: {
+            if (root.pendingOrder) root.savedOrder = root.pendingOrder;
+            root.pendingOrder = null;
+            settle.restart();
+        }
+        onSaveFailed: {
+            root.pendingOrder = null;
+            console.warn("Could not persist desktop order");
+            reload();
+        }
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
             try {
                 const parsed = JSON.parse(orderFile.text());
                 if (Array.isArray(parsed))
-                    root.savedOrder = parsed.filter(id => /^\d+$/.test(String(id)));
+                    root.savedOrder = Array.from(new Set(parsed.map(Number).filter(
+                        id => Number.isInteger(id) && id > 0 && id < 1000)));
             } catch (error) {
                 root.savedOrder = [];
             }
@@ -250,16 +310,39 @@ Rectangle {
         hoverIntensity: 1.0
     }
 
+    Rectangle {
+        visible: root.marker >= 0
+        x: buttons.x + (root.marker < 0 ? 0 : root.marker >= tiles.count
+            ? addButton.x : tiles.itemAt(root.marker).x) - 3
+        anchors.verticalCenter: parent.verticalCenter
+        width: 2; height: 22; radius: 1
+        color: Theme.highlight
+        z: 3
+    }
+
     Row {
         id: buttons
         anchors.centerIn: parent
         spacing: Theme.gapBadge
 
         Repeater {
+            id: tiles
             model: root.entries
 
             delegate: Rectangle {
                 id: workspaceButton
+                required property int index
+                readonly property real shift: root.offset(index)
+                readonly property bool moving: shift !== 0
+                z: root.dragging && root.held === index ? 2 : 0
+                transform: Translate {
+                    x: workspaceButton.shift
+                    Behavior on x { NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic } }
+                }
+                opacity: moving ? (index === root.held ? 0.92 : 0.66) : 1
+                Behavior on opacity { NumberAnimation { duration: Motion.quick } }
+                layer.enabled: moving
+                layer.effect: MultiEffect { blurEnabled: true; blurMax: 6; blur: 0.28 }
                 required property var modelData
                 readonly property var workspace: modelData
                 readonly property bool selected: workspace && (
@@ -273,9 +356,9 @@ Rectangle {
                 readonly property var apps: workspace.apps || []
                 readonly property int appCount: apps.length
                 readonly property int shownCount: Math.min(appCount, 3)
-                // Consistent 28px icon slots; empty workspaces stay compact.
+                // Consistent 30px icon slots; empty workspaces stay compact.
                 width: appCount === 0 ? 37
-                    : Math.max(37, 14 + shownCount * 28
+                    : Math.max(37, 14 + shownCount * 30
                         + Math.max(0, shownCount - 1) * 3
                         + (appCount > 3 ? 23 : 0))
                 height: 34
@@ -292,9 +375,8 @@ Rectangle {
                 HoverHandler { id: workspaceHover }
                 GlassHint {
                     targetItem: workspaceButton
-                    requested: workspaceHover.hovered
-                    label: "Desktop " + root.localNumber(workspaceButton.workspace.id) + (workspaceButton.appCount
-                        ? "  ·  " + workspaceButton.apps.map(app => WorkspaceApps.displayName(app)).join("  ·  ") : "")
+                    requested: workspaceHover.hovered && root.held < 0 && workspaceButton.appCount > 0
+                    label: workspaceButton.apps.map(app => WorkspaceApps.displayName(app)).join("  ·  ")
                 }
 
                 // Underline gives the selected workspace a stable anchor,
@@ -328,8 +410,8 @@ Rectangle {
                             normalizedInfo: root.normalizedIcons[modelData.key] || ({})
                             tint: workspaceButton.selected ? Theme.workspaceText : Theme.workspaceIcon
                             selected: workspaceButton.selected
-                            width: 28
-                            height: 28
+                            width: 30
+                            height: 30
                         }
                     }
 
@@ -340,7 +422,7 @@ Rectangle {
                         font.family: Theme.font
                         font.pixelSize: 10
                         font.bold: true
-                        height: 28
+                        height: 30
                         verticalAlignment: Text.AlignVCenter
                     }
                 }
@@ -361,7 +443,24 @@ Rectangle {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton
-                    onClicked: root.activate(workspaceButton.workspace.id)
+                    preventStealing: true
+                    onPressed: mouse => {
+                        root.held = workspaceButton.index;
+                        root.pressX = mapToItem(buttons, mouse.x, mouse.y).x;
+                    }
+                    onPositionChanged: mouse => {
+                        if (!pressed) return;
+                        const p = mapToItem(buttons, mouse.x, mouse.y);
+                        root.track(p.x, p.y + buttons.y);
+                    }
+                    onReleased: mouse => {
+                        const p = mapToItem(buttons, mouse.x, mouse.y);
+                        root.track(p.x, p.y + buttons.y);
+                        const activate = !root.dragging && containsMouse;
+                        root.finish(true);
+                        if (activate) root.activate(workspaceButton.workspace.id);
+                    }
+                    onCanceled: root.finish(false)
                 }
             }
         }

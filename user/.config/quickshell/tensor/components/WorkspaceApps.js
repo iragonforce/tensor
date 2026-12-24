@@ -123,3 +123,28 @@ function displayName(app) {
         "com.btop.term": "btop", "obsidian": "Obsidian" };
     return labels[name] || text(app.className) || text(app.appId);
 }
+
+// Slots persist independently of window lifetimes. Partial pre-drag lists
+// reorder occupied positions only; they must not steal an unused shortcut.
+function desktopSlots(first, live, saved) {
+    const base = Array.from({length: 9}, (_, i) => first + i);
+    const complete = base.every(id => saved.includes(id));
+    const slots = base.concat(live.filter(id => id >= 19).sort((a, b) => a - b));
+    const ranked = slots.filter(id => complete || live.includes(id));
+    const ordered = saved.filter(id => ranked.includes(id)).concat(ranked.filter(id => !saved.includes(id)));
+    let next = 0;
+    return slots.map(id => ranked.includes(id) ? ordered[next++] : id);
+}
+
+function dropOrder(ids, from, to, edge) {
+    const out = ids.slice();
+    if (from === to || from < 0 || to < 0 || from >= ids.length || to >= ids.length) return out;
+    if (!edge) {
+        out[from] = ids[to];
+        out[to] = ids[from];
+    } else {
+        out.splice(from, 1);
+        out.splice(out.indexOf(ids[to]) + (edge > 0 ? 1 : 0), 0, ids[from]);
+    }
+    return out;
+}

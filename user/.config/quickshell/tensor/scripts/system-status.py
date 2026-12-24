@@ -23,6 +23,12 @@ HISTORY_SAMPLES = 120  # 60 seconds at 500 ms
 CPU_AVERAGE_SECONDS = 5.0
 
 
+def system_load():
+    """Kernel load averages and elapsed boot time, including suspend."""
+    return {"load": list(os.getloadavg()),
+            "uptimeSeconds": int(time.clock_gettime(time.CLOCK_BOOTTIME))}
+
+
 def cpu_totals():
     fields = (PROC / "stat").read_text().splitlines()[0].split()[1:]
     numbers = list(map(int, fields[:10]))
@@ -322,7 +328,7 @@ def main():
                       "system": system_pct, "ram": memory.get("usedPercent", 0)})
         payload = {
             "collectedAt": time.time(), "sampleSeconds": elapsed,
-            "cpu": {"usagePercent": cpu_pct, "userPercent": user_pct,
+            "cpu": {**system_load(), "usagePercent": cpu_pct, "userPercent": user_pct,
                     "systemPercent": system_pct, "cores": cores,
                     "temperatureC": temperature, "frequencyGHz": frequency,
                     "topProcesses": cpu_rows},

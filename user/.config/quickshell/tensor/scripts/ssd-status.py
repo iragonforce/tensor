@@ -11,7 +11,7 @@ The kernel's per-scope accounting may differ from physical disk throughput
 because of writeback attribution, layered devices and unaccounted I/O.
 Every observed cgroup source is retained across the collector session, and an idle
 source remains visible at 0 MiB/s. When an opt-in privileged VFS tracer is
-running, individual PID logical-I/O rankings override the coarse cgroup lists. With --state-file, the collector can run
+running, grouped logical-I/O rankings override the coarse cgroup lists. With --state-file, the collector can run
 independently of the Quickshell bar as a user service. Does not invent sources
 absent from io.stat. Independent /proc counters report local-user storage
 activity across filesystems, never as physical per-drive data.
@@ -237,8 +237,8 @@ def display_name(path, pids):
         try:
             name = (Path("/proc") / str(pid) / "comm").read_text().strip()
         except OSError:
-            name = "PID " + str(pid)
-        return name + " (" + str(pid) + ")", 1
+            name = path.stem
+        return name, 1
 
     label = path.name
     if label.endswith(".scope") or label.endswith(".service"):
@@ -368,11 +368,12 @@ def sample_groups(groups, drives, previous, elapsed):
     def combine_sources(rows):
         combined = {}
         for row in rows:
-            key = row["sourceId"]  # path is stable even when PID counts change
+            key = row["name"]  # merge equal workers before truncating
             if key not in combined:
-                combined[key] = dict(row)
+                combined[key] = dict(row, sourceId=key)
             else:
                 combined[key]["deltaBytes"] += row["deltaBytes"]
+                combined[key]["processCount"] += row["processCount"]
         for row in combined.values():
             row["rateMiBps"] = round(row["deltaBytes"] / MIB / elapsed, 2)
         return list(combined.values())
@@ -549,7 +550,7 @@ def main():
         # Empty io.stat data is not evidence that physical SSDs are idle.
         if trace_mode:
             status = (
-                f"VFS logical I/O by PID · {trace['observedSources']} tracked sources · "
+                f"VFS by process group · {trace['observedSources']} tracked sources · "
                 f"{trace.get('evictedSources', 0)} old entries pruned · "
                 f"{traced} SSD filesystems mapped · physical rates separate"
             )

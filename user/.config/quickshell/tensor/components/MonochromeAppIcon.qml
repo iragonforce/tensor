@@ -1,4 +1,4 @@
-// Uniform 28px slot for each live app on a Hyprland workspace.
+// Uniform 30px slot for each live app on a Hyprland workspace.
 // Prefer a CPU-normalized transparent foreground; while loading or missing,
 // preserve contrast with the original icon in the same slot geometry.
 import QtQuick
@@ -20,14 +20,14 @@ Item {
         ? normalizedInfo.url : ""
 
     onIconSourcesChanged: sourceIndex = 0
-    width: 28
-    height: 28
+    width: 30
+    height: 30
 
     Image {
         id: normalizedIcon
         anchors.centerIn: root
-        width: 26
-        height: 26
+        width: 28
+        height: 28
         source: root.normalizedSource
         sourceSize.width: 96
         sourceSize.height: 96
@@ -59,8 +59,8 @@ Item {
 
     MultiEffect {
         anchors.centerIn: root
-        width: 24
-        height: 24
+        width: 26
+        height: 26
         source: sourceIcon
         visible: !normalizedIcon.visible &&
             root.iconSource !== "" && sourceIcon.status === Image.Ready

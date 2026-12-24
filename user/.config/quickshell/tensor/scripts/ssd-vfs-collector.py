@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Privileged, opt-in VFS I/O monitor; install ROOT-OWNED before running.
 
-Runs the checked-in bpftrace VFS probe at 500 ms, accumulates per-process
+Runs the checked-in bpftrace VFS probe at 500 ms, groups per-process
 logical bytes for mounted SSD filesystems, and atomically publishes read-only snapshots
 for an unprivileged Quickshell collector. Never execute this program from a
 user-writable path as root. No persistent disk history is written.
@@ -112,32 +112,29 @@ def parse_row(line):
 
 
 def snapshot(history, current, seconds):
-    """Keep session leaders visible at 0 MiB/s between I/O bursts."""
-    result = {}
-    active_fs = {key[1] for key in history}
+    """Aggregate every worker before sorting and applying the five-row limit."""
+    groups = {}
     elapsed = max(seconds, 0.001)
-    for fs in active_fs:
-        fs_data = {}
-        for direction, output_key in (("R", "topReads"), ("W", "topWrites")):
-            leaders = sorted(
-                ((key, total) for key, total in history.items()
-                 if key[0] == direction and key[1] == fs),
-                # Active applications outrank idle session leaders, even on
-                # the first tick of a small write after a long download.
-                key=lambda item: (-current.get(item[0], 0), -item[1], item[0][2], item[0][3]),
-            )[:5]
-            fs_data[output_key] = [
-                {
-                    "sourceId": f"{key[2]}:{key[3]}",
-                    "name": f"{key[3]} ({key[2]})",
-                    "pid": key[2],
-                    "processCount": 1,
-                    "rateMiBps": round(current.get(key, 0) / MIB / elapsed, 2),
-                    "totalMiB": round(total / MIB, 2),
-                }
-                for key, total in leaders
+    for key, total in history.items():
+        direction, fs, pid, name = key
+        group = groups.setdefault((fs, direction, name), [0, 0, set()])
+        group[0] += current.get(key, 0)
+        group[1] += total
+        group[2].add(pid)
+    result = {}
+    for (fs, direction, name), (delta, total, pids) in groups.items():
+        dev = result.setdefault(fs, {"topReads": [], "topWrites": []})
+        dev["topReads" if direction == "R" else "topWrites"].append(
+            (delta, total, name, len(pids)))
+    for dev in result.values():
+        for column, rows in dev.items():
+            rows.sort(key=lambda row: (-row[0], -row[1], row[2]))
+            dev[column] = [
+                {"sourceId": name, "name": name, "processCount": count,
+                 "rateMiBps": round(delta / MIB / elapsed, 2),
+                 "totalMiB": round(total / MIB, 2)}
+                for delta, total, name, count in rows[:5]
             ]
-        result[fs] = fs_data
     return result
 
 
@@ -173,7 +170,7 @@ def self_test():
     assert parse_row("invalid") is None
     history = {("R", "33", 1234, "demux"): 3 * MIB}
     output = snapshot(history, {}, 0.5)["33"]["topReads"]
-    assert output[0]["name"] == "demux (1234)"
+    assert output[0]["name"] == "demux"
     assert output[0]["totalMiB"] == 3.0
     assert output[0]["rateMiBps"] == 0.0
 
@@ -249,7 +246,7 @@ def main():
                 payload = {
                     "collectedAt": time.time(),
                     "sampleSeconds": elapsed,
-                    "attribution": "VFS logical I/O by PID; not physical SSD bytes",
+                    "attribution": "VFS logical I/O by process name; not physical SSD bytes",
                     "filesystems": snapshot(history, current, elapsed),
                     "observedSources": len(history),
                     "evictedSources": evicted_sources,

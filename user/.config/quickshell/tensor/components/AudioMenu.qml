@@ -218,7 +218,17 @@ PopupWindow {
                         Column {
                             anchors.centerIn: parent
                             spacing: Theme.gapStack
+                            Image {
+                                id: buds
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: deviceTile.airpods && status === Image.Ready
+                                source: deviceTile.airpods ? "../assets/device-airpods.svg" : ""
+                                width: 29; height: 29
+                                sourceSize.width: 87; sourceSize.height: 87
+                                mipmap: true
+                            }
                             Text {
+                                visible: !buds.visible
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: deviceTile.modelData.symbol
                                 font.family: Theme.font

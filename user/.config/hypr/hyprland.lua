@@ -514,11 +514,59 @@ hl.bind("SUPER + ALT + SHIFT + down", hl.dsp.window.move({ direction = "down" })
 --## WORKSPACE KEYS     ###
 --#########################
 
--- Reserve 1..9 and 10..18 for the same nine local keys on each output.
+-- Same slot permutation as WorkspaceApps.desktopSlots. Read only the
+-- bounded flat ID array written atomically on drop, never executable Lua.
+local function desktop_slots(m)
+    local first = m.name == "DP-3" and 10 or 1
+    local slots, live, saved, seen = {}, {}, {}, {}
+    for id = first, first + 8 do table.insert(slots, id) end
+    for _, ws in ipairs(hl.get_workspaces()) do
+        if type(ws.id) == "number" and ws.id > 0 and ws.monitor and ws.monitor.name == m.name then
+            live[ws.id] = true
+            if ws.id >= 19 then table.insert(slots, ws.id) end
+        end
+    end
+    table.sort(slots)
+    local f = io.open(os.getenv("HOME") .. "/.local/state/quickshell/workspace-order.json", "r")
+    if f then
+        local data = f:read(16385) or ""
+        f:close()
+        if #data <= 16384 and data:match('^%s*%[[%s,"%d]*%]%s*$') then
+            for digits in data:gmatch("%d+") do
+                local id = tonumber(digits)
+                if id and not seen[id] then
+                    seen[id] = true
+                    table.insert(saved, id)
+                end
+            end
+        end
+    end
+    local complete = true
+    for id = first, first + 8 do complete = complete and seen[id] end
+    local rank = {}
+    for index, id in ipairs(saved) do rank[id] = index end
+    local ordered = {}
+    for _, id in ipairs(slots) do
+        if complete or live[id] then table.insert(ordered, id) end
+    end
+    table.sort(ordered, function(a, b)
+        return (rank[a] or (#saved + a)) < (rank[b] or (#saved + b))
+    end)
+    local next_slot = 1
+    for i, id in ipairs(slots) do
+        if complete or live[id] then
+            slots[i] = ordered[next_slot]
+            next_slot = next_slot + 1
+        end
+    end
+    return slots, live
+end
+
 local function desktop_key(slot, move)
     local m = hl.get_monitor_at_cursor() or hl.get_active_monitor()
     if not m or (m.name ~= "DP-3" and m.name ~= "DP-5") then return end
-    local target = tostring(slot + (m.name == "DP-3" and 9 or 0))
+    local slots = desktop_slots(m)
+    local target = tostring(slots[slot])
     if move then
         local w = hl.get_active_window()
         if w and w.mapped and not w.pinned then
@@ -538,13 +586,11 @@ end
 local function cycle_desktop(step)
     local m = hl.get_monitor_at_cursor() or hl.get_active_monitor()
     if not m or not m.active_workspace then return end
+    local slots, live = desktop_slots(m)
     local ids = {}
-    for _, ws in ipairs(hl.get_workspaces()) do
-        if type(ws.id) == "number" and ws.id > 0 and ws.monitor and ws.monitor.name == m.name then
-            table.insert(ids, ws.id)
-        end
+    for _, id in ipairs(slots) do
+        if live[id] then table.insert(ids, id) end
     end
-    table.sort(ids)
     for i, id in ipairs(ids) do
         if id == m.active_workspace.id and #ids > 1 then
             local target = ids[(i - 1 + step) % #ids + 1]

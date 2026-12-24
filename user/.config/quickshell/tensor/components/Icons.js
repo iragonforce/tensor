@@ -1,5 +1,5 @@
 .pragma library
-// Tensor hardware icons: one Material Design Icons family from Nerd Fonts 3.5.
+// Tensor hardware icons: Material symbols and a DIMM from Nerd Fonts 3.5.
 // Glyphs verified against ryanoasis/nerd-fonts glyphnames.json.
 // Keep brand icons, workspace app identities, and system tray icons separate.
 
@@ -12,8 +12,8 @@ var muted = "󰝟";            // md-volume_mute         U+F075F
 var volume = "󰕾";           // md-volume_high         U+F057E
 
 var disk = "󰋊";             // md-harddisk            U+F02CA
-var memory = "󰍛";           // md-memory              U+F035B
-var cpu = "󰘚";              // md-chip                U+F061A
+var memory = "";           // fa-memory (DIMM)        U+EFC5
+var cpu = "󰍛";              // md-memory (processor)   U+F035B
 var gpu = "󰾲";              // md-expansion_card_variant U+F0FB2
 var globe = "󰖟";            // md-web                 U+F059F
 var ethernetOff = "󰈂";      // md-ethernet_cable_off  U+F0202

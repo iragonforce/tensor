@@ -174,7 +174,7 @@ Rectangle {
                                 spacing: Theme.gapLine
 
                                 Text {
-                                    text: root.traceMode ? "ACTIVE / SESSION VFS READERS" : "TOP 5 SESSION READERS"
+                                    text: root.traceMode ? "GROUPED VFS READERS" : "TOP 5 SESSION READERS"
                                     color: Theme.accent
                                     font.family: Theme.font
                                     font.pixelSize: 11
@@ -221,7 +221,7 @@ Rectangle {
                                 spacing: Theme.gapLine
 
                                 Text {
-                                    text: root.traceMode ? "ACTIVE / SESSION VFS WRITERS" : "TOP 5 SESSION WRITERS"
+                                    text: root.traceMode ? "GROUPED VFS WRITERS" : "TOP 5 SESSION WRITERS"
                                     color: Theme.highlight
                                     font.family: Theme.font
                                     font.pixelSize: 11
@@ -272,7 +272,7 @@ Rectangle {
                 }
 
                 Text {
-                    text: "USER APPS · ALL FILESYSTEMS" + (root.userIO.length
+                    text: "PROCESS GROUPS · ALL FILESYSTEMS" + (root.userIO.length
                         ? (root.ioAge > 0 ? " · " + root.ioAge.toFixed(1) + "s ago" : "") : " · idle")
                     font.family: Theme.font
                     font.bold: true

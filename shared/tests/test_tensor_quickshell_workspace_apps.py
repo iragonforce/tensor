@@ -49,6 +49,8 @@ class WorkspaceAppsTests(unittest.TestCase):
         self.assertIn("sourceIcon.status !== Image.Ready", source)
         self.assertIn("width: 28", source)
         self.assertIn("height: 28", source)
+        self.assertIn("width: 30", source)
+        self.assertIn("height: 30", source)
         self.assertNotIn("scale: 1.07", source)
 
     def test_workspace_interactions_and_honest_empty_state(self):
@@ -58,9 +60,13 @@ class WorkspaceAppsTests(unittest.TestCase):
         self.assertIn("workspaceButton.appCount === 0", source)
         self.assertIn("text: String(root.localNumber(workspaceButton.workspace.id))", source)
         self.assertIn("WorkspaceIcons.add", source)
-        self.assertIn("shownCount * 28", source)
+        self.assertIn("shownCount * 30", source)
         self.assertIn("workspaceButton.apps.slice(0, 3)", source)
         self.assertIn("workspaceButton.appCount - 3", source)
+        self.assertIn("label: workspaceButton.apps.map", source)
+        self.assertNotIn('label: "Desktop ', source)
+        self.assertIn("onCanceled: root.finish(false)", source)
+        self.assertIn("atomicWrites: true", source)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js unavailable; static tests run")
     def test_live_dedup_exact_aliases_and_steam_game_identity(self):
@@ -72,6 +78,18 @@ class WorkspaceAppsTests(unittest.TestCase):
                 .replace(/^\s*\.pragma library\s*$/gm, "");
             const sandbox = {};
             vm.runInNewContext(source, sandbox);
+            const {desktopSlots, dropOrder} = sandbox;
+            const ids = [1, 2, 3];
+            assert.deepEqual(dropOrder(ids, 2, 0, -1), [3, 1, 2]);
+            assert.deepEqual(dropOrder(ids, 2, 0, 0), [3, 2, 1]);
+            assert.deepEqual(dropOrder(ids, 0, 2, 1), [2, 3, 1]);
+            assert.deepEqual(dropOrder(ids, 0, -1, 0), [1, 2, 3]);
+            assert.deepEqual(ids, [1, 2, 3]);
+            const saved = [3,2,1,4,5,6,7,8,9,12,10,11,13,14,15,16,17,18];
+            assert.deepEqual(desktopSlots(1, [3,1], saved).slice(0,3), [3,2,1]);
+            assert.deepEqual(desktopSlots(10, [10,12], saved).slice(0,3), [12,10,11]);
+            assert.deepEqual(desktopSlots(10, [10,12], [1,2,3]).slice(0,3), [10,11,12]);
+            assert.deepEqual(desktopSlots(1, [1,2,19], [19,...saved]).slice(0,3), [19,3,2]);
             function win(id, className, monitor="DP-5") {
                 return {workspace:{id}, monitor:{name:monitor},
                     lastIpcObject:{class:className}, title:className};
