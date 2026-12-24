@@ -8,11 +8,19 @@
 - Verified: On Tensor, a held wheel drag moved floating probes on both displays. Test clients using the Ghostty and Chatgpt classes ignored both wheel gestures but accepted Super+F (`hyprland.lua:351-379`, 4a17f17). Separate local single-click actions are outside this binding.
 
 - Verified: On Tensor, `user/.config/hypr/hyprland.lua:242` at a88e968 routes Super+Space, F4 and XF86Search to DP-5. From DP-3, Super+Space mapped Walker on DP-5 and selecting Thunar created a floating DP-5 client. Existing singleton windows and application-owned placement were not tested.
-- Verified: Tensor Super+Tab and Super+Shift+Tab cycle existing positive numeric workspace IDs on the pointer output. `user/.config/hypr/hyprland.lua:538-557` at a412d34 skips missing IDs before comparing. Live forward and reverse input tests covered both outputs with the Alt/Win swap enabled and a nonnumeric workspace present.
-- Verified: Tensor Super+1–9 selects and Shift moves the focused window with follow on the pointer display. DP-5 slots 1–9 map to IDs 1–9 and DP-3 slots 1–9 to 10–18. `user/.config/hypr/hyprland.lua:518-535,839-849` at a412d34 and live client/monitor readback verified slot 8 to 7 on both displays.
 - Verified: True fullscreen (state 2) is isolated by `hyprland.lua:268`. Native fullscreen can return to its original desktop. The explicit mode cycle below exits to tiled instead. Super+Shift+F maximized in place (state 1). This is compositor policy, not a claim of exclusive GPU ownership. The return map lives only in the current Lua configuration instance.
 - Verified: The Tensor desktop float list (`hyprland.lua:808`) excludes ordinary Ghostty. A real Ghostty opened tiled and Thunar floated. Super+Alt+V toggles floating; Super+left drag moves, Super+right drag resizes. The startup script still owns initial workspace placement.
-- Verified: Tensor `user/.config/quickshell/tensor/shell.qml:162` and `components/WorkspaceStrip.qml:96-110,296,351` at a412d34 use local desktop numbers for hover and empty labels. The plus control tries local slots before overflow IDs starting at 19. The workspace icon regressions check bare app icons; layer readback showed strips on both outputs and the main controls on DP-5.
+
+## Workspace order and shortcuts
+
+- Verified: On Tensor, dragging to the edge of another tile inserts before or after it; dropping in the center swaps the pair. Live pointer tests produced 3/1/2 and 3/2/1 respectively, and an outside release cancelled. `user/.config/quickshell/tensor/components/WorkspaceStrip.qml:111-155,446-465` and `WorkspaceApps.js:139-151` at 9a89a7c preview with translated, blurred icons before saving on release.
+- Verified: Tensor Super+1–9 selects saved slots on the pointer display; Shift moves the focused window with follow. `user/.config/hypr/hyprland.lua:519-585` and `user/.config/quickshell/tensor/components/WorkspaceApps.js:129-137` at 9a89a7c read the same `~/.local/state/quickshell/workspace-order.json` array. DP-5 and DP-3 default to IDs 1–9 and 10–18, not fixed bindings after a drop. Live input verified reordered keys on both outputs and Shift transfers on DP-5.
+- Verified: Tensor Super+Tab traverses existing numeric desktops in strip order, with Shift reversing the step. Live forward input followed the swapped order on DP-5; `user/.config/hypr/hyprland.lua:586-604` at 9a89a7c filters absent slots and skips nonnumeric workspaces.
+- Verified: Tensor workspace hints show application names only and stay hidden on empty tiles. `user/.config/quickshell/tensor/components/WorkspaceStrip.qml:359-379` and `MonochromeAppIcon.qml` at 9a89a7c use 30 px slots with 28 px artwork. `shared/tests/test_tensor_quickshell_workspace_apps.py` checks the label binding and sizes.
+
+## Output device artwork
+
+- Verified: Tensor `user/.config/quickshell/tensor/components/AudioMenu.qml:221-233` at 9a89a7c selects a bundled Tabler device-airpods SVG for the AirPods tile, with a glyph fallback. Live file comparison covered `assets/device-airpods.svg` and `assets/LICENSE-tabler.txt`; the menu displayed the AirPods entry without a loader error. This does not establish Bluetooth connectivity.
 
 ## Tray and telemetry
 
