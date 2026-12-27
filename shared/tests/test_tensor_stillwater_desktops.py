@@ -1,6 +1,8 @@
 """Check dual-display policy, panel roles and safe output choices without hardware."""
 from pathlib import Path
 import runpy
+import shutil
+import subprocess
 import unittest
 from unittest.mock import Mock, patch
 
@@ -11,6 +13,50 @@ AUDIO = runpy.run_path(str(BAR / 'scripts/stillwater-audio.py'))
 
 
 class Desktops(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('lua'), 'requires Lua for the compositor callback')
+    def test_active_float_guard(self):
+        lua = (CONFIG / 'hypr/hyprland.lua').read_text()
+        start = lua.index('    local function fit(w, m)')
+        end = lua.index('\nend', start)
+        guard = lua[start:end]
+        harness = r"""
+local events, timer, calls = {}, nil, 0
+local w = {mapped=true, floating=true, fullscreen=0, class='probe', size={x=3800,y=2500}}
+local m = {width=3440, height=1440, transform=0, scale=1, dpms_status=true,
+    reserved={left=0,right=0,top=58,bottom=0}, active_workspace={id=1,get_windows=function() return {w} end}}
+hl = {
+    on=function(k,f) events[k]=f end,
+    timer=function(f,t) assert(not timer and t.type=='repeat'); timer=f; return {} end,
+    get_monitors=function() return {m} end,
+    dsp={window={resize=function(op) return op end}},
+    dispatch=function(op) assert(op.window==w and not op.relative); calls=calls+1; w.size=op end,
+}
+""" + guard + r"""
+assert(not timer)
+events['window.open'](); events['window.active'](); events['window.update_state']()
+timer(); assert(w.size.x==3430 and w.size.y==1372)
+m.width,m.height,m.scale,m.transform = 3840,2160,1.6666666269302368,3
+timer(); assert(w.size.x==1286 and w.size.y==1372)
+w.size={x=640,y=2500}; timer(); assert(w.size.x==640 and w.size.y==2236)
+timer(); w.size={x=3800,y=2500}; w.floating=false; timer()
+w.floating=true; w.fullscreen=2; timer(); w.fullscreen=0; w.hidden=true; timer()
+w.hidden=false; w.class=''; timer(); w.class='steam_app_431960'; w.title=''; timer()
+w.class='probe'; m.dpms_status=false; timer(); assert(calls==3)
+"""
+        subprocess.run(['lua', '-'], input=harness, text=True, check=True)
+
+    def test_glass_menu_contract(self):
+        lua = (CONFIG / 'hypr/hyprland.lua').read_text()
+        overlay = (CONFIG.parent / 'overlays/hyprglass-menu.patch').read_text()
+        self.assertIn('material("stillwater_menu", 9, 18, 0.36, 0.64)', lua)
+        self.assertIn('customPresets.contains("stillwater_menu")', overlay)
+        self.assertIn('traits.overrideRedirect && traits.preventsFocus', overlay)
+        self.assertIn('isSessionLocked()', overlay)
+        self.assertIn('maskInfo.alphaThreshold = threshold', overlay)
+        self.assertIn('data.blur = false;', overlay)
+        self.assertIn('maskMode == 2', overlay)
+        self.assertIn('menu > menuitem', (CONFIG / 'gtk-3.0/gtk.css').read_text())
+
     def test_routes(self):
         lua = (CONFIG / 'hypr/hyprland.lua').read_text()
         for key in ('SUPER + space', 'F4', 'XF86Search'):
@@ -26,7 +72,9 @@ class Desktops(unittest.TestCase):
         self.assertIn('local target = tostring(slots[slot])', lua)
         self.assertIn('local slots, live = desktop_slots(m)', lua)
         self.assertIn('for id = 19, 999 do', lua)
-        self.assertEqual(lua.count('type(ws.id) == "number" and ws.id > 0'), 2)
+        for function in ('primary_walker()', 'desktop_slots(m)'):
+            body = lua.split('local function ' + function, 1)[1].split('\nend', 1)[0]
+            self.assertIn('type(ws.id) == "number" and ws.id > 0', body)
         self.assertIn('desktop_key(slot, true)', lua)
         strip = (COMP / 'WorkspaceStrip.qml').read_text()
         self.assertIn('return root.slots.indexOf(id) + 1', strip)

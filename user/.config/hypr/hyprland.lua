@@ -144,8 +144,13 @@ hl.config({ decoration = { blur = { variant = "acrylic", popups = true, acrylic 
 
 -- One optical pass per visible surface. Keep native acrylic available without the plugin.
 do
-    local path = os.getenv("HOME") .. "/.local/lib/stillwater/hyprglass-1.3.0-hyprland-0.57.2.so"
+    local dir = os.getenv("HOME") .. "/.local/lib/stillwater/"
+    local path = dir .. "hyprglass-1.3.0-hyprland-0.57.2-menu1.so"
     local file = io.open(path, "rb")
+    if not file then
+        path = dir .. "hyprglass-1.3.0-hyprland-0.57.2.so"
+        file = io.open(path, "rb")
+    end
     if file then
         file:close()
         hl.plugin.load(path)
@@ -168,6 +173,7 @@ do
             })
         end
         material("capsule", 9, 18, 0.36, 0.64)
+        material("stillwater_menu", 9, 18, 0.36, 0.64)
         material("card", 15, 30, 0.53, 0.60)
         material("sheet", 20, 36, 0.77, 0.54)
         hg.layer("tensor-glass-bar", { preset = "capsule", mask_mode = "alpha", shape = { radius = 18 },
@@ -250,6 +256,51 @@ hl.config({ ["input"] = { ["follow_mouse"] = 1 } })
 hl.config({ ["input"] = { ["sensitivity"] = 0 } })
 -- Distinguish a wheel click from a wheel drag on a window.
 hl.config({ binds = { drag_threshold = 10 } })
+-- Keep the frame on its own output after a move or resize. Hyprland's
+-- onscreen policy moves a box but does not shrink an oversized one.
+-- The two Stillwater strips each reserve 8 + 50 logical px. Leave 5 px
+-- per edge (4 px gap + 1 px border). Re-evaluate on workspace transfers.
+hl.config({ misc = { new_float_force_onscreen = 2, float_force_onscreen = 2 } })
+hl.window_rule({ name = "stillwater-float-bounds",
+    match = { float = true, fullscreen = false, class = ".+", workspace = "r[1-9999]" },
+    max_size = "monitor_w-10 monitor_h-68" })
+
+-- Hyprland 0.57's explicit resize dispatcher bypasses max_size and has no
+-- geometry-change Lua event. Inspect only active desktop floats; no IPC or
+-- capture. Native drag release handles position, so never fight a normal drag.
+do
+    local function fit(w, m)
+        if not w.mapped or w.hidden or not w.floating or w.fullscreen ~= 0 or
+           not w.class or w.class == "" or (w.class == "steam_app_431960" and w.title == "") then return end
+        local width, height = m.width, m.height
+        if m.transform % 2 == 1 then width, height = height, width end
+        local r = m.reserved
+        local limitX = math.floor(width / m.scale + 0.5) - r.left - r.right - 10
+        local limitY = math.floor(height / m.scale + 0.5) - r.top - r.bottom - 10
+        local size = w.size
+        if limitX < 1 or limitY < 1 or (size.x <= limitX and size.y <= limitY) then return end
+        hl.dispatch(hl.dsp.window.resize({ window = w, relative = false,
+            x = math.min(size.x, limitX), y = math.min(size.y, limitY) }))
+    end
+    local function check_floats()
+        for _, m in ipairs(hl.get_monitors()) do
+            local ws = m.active_workspace
+            if m.dpms_status and ws and type(ws.id) == "number" and ws.id > 0 then
+                for _, w in ipairs(ws:get_windows()) do fit(w, m) end
+            end
+        end
+    end
+    -- Only arm from a real window event: registering at load or from
+    -- config.reloaded crashed the 0.57.2 offline verifier in testing.
+    local guard
+    local function arm()
+        if not guard then guard = hl.timer(check_floats, { timeout = 250, type = "repeat" }) end
+    end
+    hl.on("window.active", arm)
+    hl.on("window.open", arm)
+    hl.on("window.update_state", arm)
+end
+
 -- Hyprland's native floating-window edge and window snapping.
 hl.config({ general = { snap = { enabled = true, monitor_gap = 18, window_gap = 12, respect_gaps = true } } })
 

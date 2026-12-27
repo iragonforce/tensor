@@ -59,3 +59,23 @@ filechooser entry:focus, .thunar entry:focus {
   border-color: #A8D8D2;
   box-shadow: inset 0 0 0 1px #A8D8D2;
 }
+
+/* Keep the spacing inside the panel. The compositor masks the outside shadow. */
+menu {
+  background-image: none;
+  background-color: rgba(25, 35, 48, 0.94);
+  border: 1px solid rgba(215, 238, 246, 0.18);
+  border-radius: 16px;
+  padding: 5px;
+}
+menu > menuitem {
+  margin: 0;
+  padding: 6px 10px;
+  min-height: 18px;
+  border-radius: 11px;
+}
+menu > separator {
+  min-height: 1px;
+  margin: 4px 10px;
+  background-color: rgba(215, 238, 246, 0.16);
+}

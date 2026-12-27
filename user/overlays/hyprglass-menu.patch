@@ -1,0 +1,245 @@
+Stillwater application menu overlay for hyprnux/hyprglass v1.3.0
+Base: 11c0dd6a3f8ce7ecfb22471a67931244b24ce367
+
+BSD 3-Clause License
+
+Copyright (c) 2025, Jeremy Trufier
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+diff --git a/src/GlassSubsurfaceState.cpp b/src/GlassSubsurfaceState.cpp
+index 1c1fc63..c731f0e 100644
+--- a/src/GlassSubsurfaceState.cpp
++++ b/src/GlassSubsurfaceState.cpp
+@@ -29,8 +29,8 @@ static void clampRadiiToBox(std::array<float, 4>& radii, float width, float heig
+             r *= ratio;
+ }
+
+-CGlassSubsurfaceState::CGlassSubsurfaceState(WP<CWLSurfaceResource> surface, PHLWINDOWREF window)
+-    : m_surface(std::move(surface)), m_window(std::move(window)) {
++CGlassSubsurfaceState::CGlassSubsurfaceState(WP<CWLSurfaceResource> surface, PHLWINDOWREF window, bool menu)
++    : m_surface(std::move(surface)), m_window(std::move(window)), m_menu(menu) {
+ }
+
+ CGlassSubsurfaceState::~CGlassSubsurfaceState() = default;
+@@ -55,6 +55,8 @@ bool CGlassSubsurfaceState::resolveThemeIsDark() const {
+ std::string CGlassSubsurfaceState::resolvePresetName(SPresetHintOutcome* hintOutcome) const {
+     if (hintOutcome)
+         *hintOutcome = {};
++    if (m_menu)
++        return "stillwater_menu";
+
+     try {
+         const auto& config = g_pGlobalState->config;
+@@ -346,6 +348,36 @@ void CGlassSubsurfaceState::compositeAndRestore(Render::CRenderContext& ctx, PHL
+                                      static_cast<float>(extents.w), static_cast<float>(extents.h)};
+     }
+
++    // Trace actual foreground alpha, not XWayland's asymmetric shadow box.
++    // Keep ordinary item regions and the original surface pixels untouched.
++    if (m_menu) {
++        constexpr float threshold = 0.56f;
++        maskInfo.maskMode = 2;
++        maskInfo.alphaThreshold = threshold * std::max(alpha, 0.001f);
++        const float scale = monitor->m_scale;
++        const auto plan = Contour::makePlan(pixelBox.w, pixelBox.h, 10.0f * scale, 2.0f * scale, scale);
++        if (plan && !g_pGlobalState->contourUnavailable) {
++            const Contour::SBuildKey key{.plan = *plan, .threshold = threshold,
++                .provisional = alpha < Contour::COMPLETE_ALPHA,
++                .boxX = static_cast<int>(pixelBox.x), .boxY = static_cast<int>(pixelBox.y)};
++            m_outline.request();
++            if (m_outline.wantsBuild(key)) {
++                if (GlassRenderer::damageCoversBox(pixelBox, target, ctx.m_data.damage)) {
++                    if (!m_outline.build(ctx, key, sharedFB, pixelBox, alpha, target))
++                        m_outline.release();
++                } else if (m_outline.noteUncoveredFrame())
++                    g_pHyprRenderer->damageMonitor(monitor);
++            }
++            if (m_outline.usableFor(*plan)) {
++                maskInfo.contourTextureId = m_outline.framebuffer()->getTexture()->m_texID;
++                maskInfo.contourUVScale = {pixelBox.w / (plan->fieldWidth * plan->divisor),
++                                           pixelBox.h / (plan->fieldHeight * plan->divisor)};
++                maskInfo.contourReferencePx = plan->referencePx;
++                maskInfo.contourReachPx = plan->reachPx;
++            }
++        }
++    }
++
+     // Sample box always equals the draw box for subsurface items (no
+     // region-shrink optimization — see class comment), so the quad UV maps
+     // 1:1 onto the sample texture's own normalized space.
+diff --git a/src/GlassSubsurfaceState.hpp b/src/GlassSubsurfaceState.hpp
+index 2169324..a5905b6 100644
+--- a/src/GlassSubsurfaceState.hpp
++++ b/src/GlassSubsurfaceState.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+
+ #include "ContrastMeter.hpp"
++#include "Contour.hpp"
+ #include "GlassRenderer.hpp"
+ #include "PluginConfig.hpp"
+
+@@ -38,7 +39,7 @@ struct SPresetHintOutcome {
+
+ class CGlassSubsurfaceState {
+   public:
+-    explicit CGlassSubsurfaceState(WP<CWLSurfaceResource> surface, PHLWINDOWREF window);
++    explicit CGlassSubsurfaceState(WP<CWLSurfaceResource> surface, PHLWINDOWREF window, bool menu = false);
+     ~CGlassSubsurfaceState();
+
+     // Phase 1 (pre-surface): sample+blur background under pixelBox, redirect
+@@ -78,6 +79,8 @@ class CGlassSubsurfaceState {
+   private:
+     WP<CWLSurfaceResource>   m_surface;
+     PHLWINDOWREF             m_window;
++    bool                    m_menu = false;
++    Contour::CField         m_outline;
+     SP<Render::IFramebuffer> m_sampleFramebuffer; // box-sized, per-item (small)
+     GlassRenderer::SSampleMap m_sampleMap;
+     bool                     m_hasCachedSample = false;
+diff --git a/src/Shaders.hpp b/src/Shaders.hpp
+index 2e4bc39..708cf16 100644
+--- a/src/Shaders.hpp
++++ b/src/Shaders.hpp
+@@ -87,7 +87,7 @@ uniform vec2 maskUVOffset;
+ uniform vec2 maskUVScale;
+ uniform float maskAlphaThreshold;
+ uniform float maskCoverage;    // alpha mask: glass fades in over this alpha range above the threshold (0 = hard mask)
+-uniform int maskMode;          // 0 = alpha threshold, 1 = protocol region
++uniform int maskMode;          // 0 = alpha, 1 = protocol region, 2 = Stillwater menu
+ uniform int regionRectCount;   // 0..64
+ uniform vec4 regionRects[64];  // box-local pixels: xy = offset from box top-left, zw = size
+
+@@ -776,6 +776,25 @@ void main() {
+         float surfA = surfacePixel.a;
+         vec3 surfRGB = surfA > 0.001 ? surfacePixel.rgb / surfA : vec3(0.0);
+
++        // Reveal the same lens through dark menu fills, not glyphs, icons,
++        // or selection colors. Shadow pixels already returned above.
++        if (maskMode == 2) {
++            float peak = max(surfRGB.r, max(surfRGB.g, surfRGB.b));
++            float fill = 1.0 - smoothstep(0.19, 0.40, peak);
++            float rim = 1.0 - smoothstep(0.0, 2.2, abs(cornerSdf));
++            surfRGB = mix(surfRGB, vec3(0.077, 0.108, 0.149), fill * 0.50);
++            surfA *= 1.0 - fill * (0.34 + rim * 0.42);
++            // A one-pixel inner highlight at the client alpha transition.
++            // Also outlines menus when the GPU only supports the alpha mask.
++            vec2 p = uv * maskUVScale + maskUVOffset;
++            vec2 d = invFullSize * maskUVScale;
++            float neighbor = min(min(texture(maskTex, p + vec2(d.x, 0.0)).a,
++                                     texture(maskTex, p - vec2(d.x, 0.0)).a),
++                                 min(texture(maskTex, p + vec2(0.0, d.y)).a,
++                                     texture(maskTex, p - vec2(0.0, d.y)).a));
++            float edge = 1.0 - smoothstep(0.25, 0.72, neighbor / max(surfacePixel.a, 0.001));
++            surfRGB = mix(surfRGB, vec3(0.72, 0.91, 0.95), 0.26 * edge * fill);
++        }
+         float compA = surfA + glassA * (1.0 - surfA);
+         vec3 compRGB = compA > 0.001
+             ? (surfRGB * surfA + color * glassA * (1.0 - surfA)) / compA
+diff --git a/src/main.cpp b/src/main.cpp
+index 0e2019d..e73cc00 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -694,12 +694,21 @@ static void hkRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
+         }
+     }
+
+-    // Feature off (never enabled, or turned off this session): skip every
+-    // further check below, including the per-window glassDecorationFor()
+-    // lookup and any per-surface state map access — no item was ever
+-    // registered, so there is nothing further to look up.
++    // Stillwater opts in with a named preset. Hyprland 0.57.2 sets
++    // preventsFocus for X11 MENU and DROPDOWN_MENU atoms. Do not treat
++    // every anonymous X11 window, drag icon or tooltip as a menu.
+     const auto& config = g_pGlobalState->config;
+-    if (!(config.subsurfacesEnabled && **config.subsurfacesEnabled)) {
++    auto* surfaceEl = static_cast<CSurfacePassElement*>(el.get());
++    auto& data = surfaceEl->m_data;
++    bool menu = false;
++    if (data.pWindow && !data.pLS && data.surface && data.blur &&
++        (data.popup || (data.mainSurface && data.pWindow->backend().isX11())) &&
++        g_pGlobalState->customPresets.contains("stillwater_menu") &&
++        !(g_pSessionLockManager && g_pSessionLockManager->isSessionLocked())) {
++        const auto traits = data.pWindow->backend().traits();
++        menu = data.popup || (traits.overrideRedirect && traits.preventsFocus);
++    }
++    if (!menu && !(config.subsurfacesEnabled && **config.subsurfacesEnabled)) {
+         callOriginalRenderPassAdd(pass, std::move(el));
+         return;
+     }
+@@ -715,23 +724,15 @@ static void hkRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
+         return;
+     }
+
+-    // CSurfacePassElement is the only IPassElement whose type() returns
+-    // EK_SURFACE (checked above), so this cast can't fail.
+-    auto*       surfaceEl = static_cast<CSurfacePassElement*>(el.get());
+-    const auto& data      = surfaceEl->m_data;
+-    const auto  monitor   = data.pMonitor.lock();
+-
+-    // Only a window's own non-main, non-popup child surfaces are candidates —
+-    // the window's main surface is the window itself (glassed by
+-    // CGlassDecoration already), and popups (menus, tooltips) are not items.
+-    if (data.mainSurface || data.popup || !data.pWindow || !data.surface || !monitor ||
+-        !subsurfaceGlassEnabledForWindow(data.pWindow)) {
++    const auto monitor = data.pMonitor.lock();
++    if (!monitor || (!menu && (data.mainSurface || data.popup || !data.pWindow || !data.surface ||
++                               !subsurfaceGlassEnabledForWindow(data.pWindow)))) {
+         callOriginalRenderPassAdd(pass, std::move(el));
+         return;
+     }
+
+     const auto wlSurface = Desktop::View::CWLSurface::fromResource(data.surface);
+-    if (!wlSurface || !wlSurface->m_hasBackgroundEffect || wlSurface->m_blurRegion.empty()) {
++    if (!wlSurface || (!menu && (!wlSurface->m_hasBackgroundEffect || wlSurface->m_blurRegion.empty()))) {
+         // No longer eligible (effect object gone, or region cleared): drop any
+         // existing state instead of leaving it to outlive the surface itself.
+         g_pGlobalState->subsurfaceGlass.erase(WP<CWLSurfaceResource>(data.surface));
+@@ -750,7 +751,7 @@ static void hkRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
+         return;
+     }
+
+-    CRegion region = SubsurfaceGeometry::transformedItemBlurRegion(data.surface, *pixelBox, monitor);
++    CRegion region = menu ? CRegion{*pixelBox} : SubsurfaceGeometry::transformedItemBlurRegion(data.surface, *pixelBox, monitor);
+     if (region.empty()) {
+         // A background effect was declared but nothing is left to glass this
+         // frame (e.g. an explicit empty region, or clipped fully outside the
+@@ -770,6 +771,13 @@ static void hkRenderPassAdd(Render::CRenderPass* pass, UP<IPassElement>&& el) {
+     WP<CWLSurfaceResource>  key    = data.surface;
+     auto                    it     = states.find(key);
+     if (it == states.end())
+-        it = states.emplace(key, std::make_shared<CGlassSubsurfaceState>(key, data.pWindow)).first;
++        it = states.emplace(key, std::make_shared<CGlassSubsurfaceState>(key, data.pWindow, menu)).first;
++
++    if (menu) {
++        // Never blur the transparent padding into an opaque second rectangle.
++        data.blur = false;
++        data.discardMode = static_cast<uint8_t>(data.discardMode & ~DISCARD_ALPHA);
++        data.discardOpacity = 0.0f;
++    }
+
+     const float alpha = std::clamp(data.alpha * data.fadeAlpha, 0.0f, 1.0f);
