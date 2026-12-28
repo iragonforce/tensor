@@ -11,6 +11,9 @@ import "glass"
 Rectangle {
     id: root
     required property var panel
+    // Mark the date as a dashboard target so the bar tap handler leaves its pin alone.
+    readonly property var dashboard: panel
+    readonly property bool pinnedHere: panel.pinned === calendar
     property int count: -1
     function toggleCenter() {
         panel.dismiss();
@@ -55,8 +58,7 @@ Rectangle {
             Timer { id: rearm; interval: Motion.standard; onTriggered: parent.armed = true }
         }
     }
-    // Transparent inside the shared right-hand glass surface; collectors,
-    // event handlers and popup behavior are otherwise unchanged.
+    // Transparent inside the shared right-hand glass surface.
     property bool glassEmbedded: false
 
     implicitWidth: labels.implicitWidth + (root.glassEmbedded ? 18 : 28)
@@ -97,18 +99,17 @@ Rectangle {
             height: 42
             verticalAlignment: Text.AlignVCenter
             text: Qt.formatDateTime(systemClock.date, "ddd MMM dd")
-            color: Theme.text
+            color: dateHover.hovered || root.pinnedHere ? Theme.accent : Theme.text
+            Behavior on color { ColorAnimation { duration: Motion.quick } }
             font.family: Theme.font
             font.pixelSize: 12
             font.bold: true
 
-            GlassHint { targetItem: dateLabel; requested: dateHover.containsMouse; label: Qt.formatDateTime(systemClock.date, "dddd, MMMM d, yyyy") }
-
+            DetailHover { id: dateHover }
             MouseArea {
-                id: dateHover
                 anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.panel.toggle(calendar)
             }
         }
 
@@ -137,6 +138,111 @@ Rectangle {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.toggleCenter()
+            }
+        }
+    }
+
+    PopupWindow {
+        id: calendar
+        visible: root.pinnedHere || (!root.panel.pinned && dateHover.settled)
+        grabFocus: false
+        color: "transparent"
+        BackgroundEffect.blurRegion: Region { item: card }
+        anchor.item: root
+        anchor.edges: Edges.Bottom | Edges.Right
+        anchor.gravity: Edges.Bottom | Edges.Left
+        // PopupAnchor insets the item rectangle for positive margins.
+        anchor.margins.bottom: -Theme.popupGap
+        implicitWidth: 296
+        implicitHeight: contents.implicitHeight + 2 * Theme.cardInset
+
+        property int offset: 0
+        readonly property date today: systemClock.date
+        readonly property date shown: new Date(today.getFullYear(), today.getMonth() + offset, 1, 12)
+        onVisibleChanged: if (!visible) offset = 0
+
+        GlassPopupSurface {
+            id: card
+            anchors.fill: parent
+            Column {
+                id: contents
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.cardInset }
+                spacing: Theme.gapCompact
+                Row {
+                    width: parent.width
+                    Repeater {
+                        model: 3
+                        delegate: Rectangle {
+                            required property int index
+                            width: index === 1 ? contents.width - 60 : 30
+                            height: 30
+                            radius: Theme.controlRadius
+                            color: nav.containsMouse ? Theme.hover : "transparent"
+                            Behavior on color { ColorAnimation { duration: Motion.quick } }
+                            Text {
+                                anchors.centerIn: parent
+                                text: parent.index === 1 ? Qt.formatDate(calendar.shown, "MMMM yyyy")
+                                    : (parent.index === 0 ? "‹" : "›")
+                                font.family: Theme.font
+                                font.pixelSize: parent.index === 1 ? 15 : 20
+                                font.bold: true
+                                color: parent.index === 1 ? Theme.text : Theme.accent
+                            }
+                            MouseArea {
+                                id: nav
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: calendar.offset = parent.index === 1 ? 0 : calendar.offset + parent.index - 1
+                            }
+                        }
+                    }
+                }
+                DayOfWeekRow {
+                    width: parent.width
+                    height: 24
+                    padding: 0
+                    spacing: 0
+                    locale: days.locale
+                    delegate: Text {
+                        required property string shortName
+                        text: shortName
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                        color: Theme.secondary
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+                MonthGrid {
+                    id: days
+                    width: parent.width
+                    height: 180
+                    padding: 0
+                    spacing: 0
+                    month: calendar.shown.getMonth()
+                    year: calendar.shown.getFullYear()
+                    delegate: Item {
+                        required property var model
+                        readonly property bool current: model.month === days.month
+                        readonly property bool isToday: current && calendar.offset === 0 && model.day === calendar.today.getDate()
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 28; height: 28; radius: 14
+                            color: Theme.accent
+                            visible: parent.isToday
+                        }
+                        Text {
+                            anchors.centerIn: parent
+                            text: parent.model.day
+                            color: parent.isToday ? Qt.darker(Theme.accent, 6) : Theme.text
+                            opacity: parent.current ? 1 : 0.35
+                            font.family: Theme.font
+                            font.pixelSize: 13
+                            font.bold: parent.isToday
+                        }
+                    }
+                }
             }
         }
     }

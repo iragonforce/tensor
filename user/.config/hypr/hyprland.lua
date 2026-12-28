@@ -914,7 +914,16 @@ bind_cmd("XF86AudioRaiseVolume", up, { repeating = true })
 
 -- Ignore maximize requests from apps that assume a traditional stacking WM.
 hl.window_rule({ ["name"] = "migrated-8", ["suppress_event"] = "maximize", ["match"] = { ["class"] = ".*" } })
-hl.window_rule({ ["name"] = "migrated-9", ["no_initial_focus"] = true, ["match"] = { ["class"] = "^$", ["title"] = "^$", ["xwayland"] = true, ["float"] = true, ["fullscreen"] = false, ["pin"] = false } })
+-- X11 menu snapshots no longer have the live, alpha-masked lens. Retire
+-- these anonymous popups immediately instead of fading the shadow box.
+hl.window_rule({ name = "stillwater-menu-exit",
+    match = { xwayland = true, float = true, class = "^$", title = "^$", fullscreen = false, pin = false },
+    no_initial_focus = true, no_anim = true })
+
+-- Match the Ghostty glass level without affecting other Qt applications.
+hl.window_rule({ name = "stillwater-dolphin-glass",
+    match = { class = [=[^org\.kde\.dolphin$]=], fullscreen = false },
+    opacity = "0.85 override 0.85 override" })
 -- Honor activation requests, including when an app launcher reopens an existing window.
 hl.config({ misc = { focus_on_activate = true } })
 

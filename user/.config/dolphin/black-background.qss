@@ -20,6 +20,7 @@ KFilePlacesView {
     selection-background-color: #A8D8D2;
     selection-color: #121821;
     background-color: #121821;
+    alternate-background-color: #121821;
 }
 
 QAbstractItemView::item,
@@ -44,6 +45,13 @@ KFilePlacesView::item:disabled {
     font-size: 10pt;
     font-weight: 500;
     selection-color: #121821;
+}
+QHeaderView::section {
+    background-color: #192330;
+    color: #C2CCD3;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 30);
+    padding: 5px 8px;
 }
 QMainWindow, QMenuBar, QToolBar, QStatusBar, QDockWidget {
     background-color: #192330;

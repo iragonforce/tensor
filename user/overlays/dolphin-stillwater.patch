@@ -1,0 +1,7 @@
+diff --git a/.config/dolphinrc b/.config/dolphinrc
+--- a/.config/dolphinrc
++++ b/.config/dolphinrc
+@@ -58,2 +58,2 @@
+ [UiSettings]
+-ColorScheme=FullBlack
++ColorScheme=StillwaterDolphin

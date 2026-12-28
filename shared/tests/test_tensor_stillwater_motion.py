@@ -36,3 +36,14 @@ class MotionTests(unittest.TestCase):
         self.assertNotIn('legacyHit', menu)
         self.assertNotIn('audio-menu', menu)
         self.assertNotIn('GlassHint {', indicator)
+
+    def test_date_calendar_uses_dashboard_and_keeps_time_action(self):
+        clock = (COMP / 'Clock.qml').read_text()
+        for token in ('DetailHover { id: dateHover }', 'root.panel.toggle(calendar)',
+                      'root.pinnedHere || (!root.panel.pinned && dateHover.settled)',
+                      'GlassPopupSurface {', 'DayOfWeekRow {', 'MonthGrid {',
+                      'locale: days.locale', 'today.getMonth() + offset, 1, 12',
+                      'onVisibleChanged: if (!visible) offset = 0', 'grabFocus: false',
+                      'onClicked: root.toggleCenter()', 'timeHover.containsMouse'):
+            self.assertIn(token, clock)
+        self.assertNotIn('targetItem: dateLabel', clock)

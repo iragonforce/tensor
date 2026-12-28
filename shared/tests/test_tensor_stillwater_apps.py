@@ -36,3 +36,27 @@ class StillwaterApplications(unittest.TestCase):
         self.assertIn('background-opacity = 0.85', source)
         self.assertIn('+theme_background = false',
                       (CONFIG.parent / 'overlays/btop-colors.patch').read_text())
+
+    def test_dolphin_uniform_view_and_scoped_glass(self):
+        scheme = configparser.ConfigParser()
+        scheme.read(CONFIG.parent / '.local/share/color-schemes/StillwaterDolphin.colors')
+        view = scheme['Colors:View']
+        self.assertEqual(view['BackgroundNormal'], view['BackgroundAlternate'])
+        base = '#' + ''.join(f'{int(part):02X}' for part in view['BackgroundNormal'].split(','))
+        css = (CONFIG / 'dolphin/black-background.qss').read_text()
+        self.assertIn('alternate-background-color: ' + base, css)
+        self.assertIn('selection-background-color: #A8D8D2', css)
+        self.assertIn('+ColorScheme=StillwaterDolphin',
+                      (CONFIG.parent / 'overlays/dolphin-stillwater.patch').read_text())
+        lua = (CONFIG / 'hypr/hyprland.lua').read_text()
+        rule = lua.split('stillwater-dolphin-glass', 1)[1].split('})', 1)[0]
+        self.assertIn(r'^org\.kde\.dolphin$', rule)
+        self.assertIn('fullscreen = false', rule)
+        self.assertIn('0.85 override 0.85 override', rule)
+
+    def test_menu_exit_is_scoped_to_anonymous_x11_floats(self):
+        lua = (CONFIG / 'hypr/hyprland.lua').read_text()
+        rule = lua.split('stillwater-menu-exit', 1)[1].split('})', 1)[0]
+        for guard in ('xwayland = true', 'float = true', 'class = "^$"', 'title = "^$"',
+                      'fullscreen = false', 'pin = false', 'no_initial_focus = true', 'no_anim = true'):
+            self.assertIn(guard, rule)
