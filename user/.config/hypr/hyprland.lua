@@ -920,10 +920,10 @@ hl.window_rule({ name = "stillwater-menu-exit",
     match = { xwayland = true, float = true, class = "^$", title = "^$", fullscreen = false, pin = false },
     no_initial_focus = true, no_anim = true })
 
--- Match the Ghostty glass level without affecting other Qt applications.
+-- Let more of the sheet lens through on Dolphin, without changing other Qt windows.
 hl.window_rule({ name = "stillwater-dolphin-glass",
     match = { class = [=[^org\.kde\.dolphin$]=], fullscreen = false },
-    opacity = "0.85 override 0.85 override" })
+    opacity = "0.80 override 0.80 override" })
 -- Honor activation requests, including when an app launcher reopens an existing window.
 hl.config({ misc = { focus_on_activate = true } })
 

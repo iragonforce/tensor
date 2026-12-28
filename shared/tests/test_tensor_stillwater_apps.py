@@ -52,7 +52,7 @@ class StillwaterApplications(unittest.TestCase):
         rule = lua.split('stillwater-dolphin-glass', 1)[1].split('})', 1)[0]
         self.assertIn(r'^org\.kde\.dolphin$', rule)
         self.assertIn('fullscreen = false', rule)
-        self.assertIn('0.85 override 0.85 override', rule)
+        self.assertIn('0.80 override 0.80 override', rule)
 
     def test_menu_exit_is_scoped_to_anonymous_x11_floats(self):
         lua = (CONFIG / 'hypr/hyprland.lua').read_text()
