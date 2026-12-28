@@ -26,3 +26,7 @@
 - Verified: Tensor `user/.config/quickshell/tensor/scripts/ssd-vfs-collector.py:114-140` at 9a89a7c combines matching process names per filesystem and direction before ranking the top five, prioritizing active deltas. A three-worker probe produced one read row and one write row, each with processCount 3. This groups names, not process ancestry. The opt-in runtime-only tracer counts logical I/O including cached reads and buffered writes, not physical drive throughput.
 - Verified: On Tensor the CPU panel shows 1/5/15-minute load averages and uptime from CLOCK_BOOTTIME. A live snapshot agreed with `uptime`; `shared/tests/test_tensor_quickshell_system.py` checks `user/.config/quickshell/tensor/scripts/system-status.py:26-29` at 9a89a7c.
 - Verified: Tensor `user/.config/quickshell/tensor/components/Icons.js:15-16` at 9a89a7c assigns the former memory chip glyph U+F035B to CPU and a DIMM glyph U+EFC5 to RAM. `shared/tests/test_tensor_quickshell_icons.py` verifies both assignments.
+
+## Date calendar
+
+- Verified: Tensor’s `user/.config/quickshell/tensor/components/Clock.qml:108-240` at `3d21a51` opens a glass month grid after the normal date hover delay. An isolated pointer test showed December 2026, pinned the calendar, advanced to January 2027, reset via the month title and dismissed it with an outside click. The production bar reported Configuration Loaded after restart.

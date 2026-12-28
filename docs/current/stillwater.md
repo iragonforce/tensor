@@ -17,3 +17,7 @@
 - Verified: On Tensor, an explicit 3800×2500 resize and off-screen move of a disposable floating client settled within DP-5 at 3430×1372 and rotated, scaled DP-3 at 1286×2236 logical pixels. The client returned to DP-5 within its bounds. See `user/.config/hypr/hyprland.lua:259-302` at `20ba134` and the size and placement checks in `docs/changes/2026-12-28-floating-bounds-and-menu-glass.md`.
 - Verified: Tensor loads a local overlay on HyprGlass v1.3.0 for application menus. `hyprctl hyprglass items` showed `stillwater_menu` for Electron X11 and GTK 3 Wayland probes; `hyprctl -j hyprglass status` reported a match and ready shaders. See `user/overlays/hyprglass-menu.patch` and `user/.config/hypr/hyprland.lua:145-178` at `20ba134`.
 - Verified: Tensor’s isolated Electron test showed optical differences only inside the visible panel, not the asymmetric outer shadow. A simulated pointer click invoked the disposable Copy handler. See the bounded comparison in `docs/changes/2026-12-28-floating-bounds-and-menu-glass.md`.
+
+## X11 popup dismissal
+
+- Verified: Tensor Hyprland 0.57.2 no longer showed the transient shadow rectangle in the isolated Electron dismissal test after `user/.config/hypr/hyprland.lua:917-921` at `3d21a51` disabled animation for unpinned, anonymous, non-fullscreen X11 floats. A bounded post-Escape crop matched the settled background. See `docs/changes/2026-12-28-menu-exit-calendar-dolphin.md`.
