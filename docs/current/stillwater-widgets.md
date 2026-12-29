@@ -30,3 +30,8 @@
 ## Date calendar
 
 - Verified: Tensor’s `user/.config/quickshell/tensor/components/Clock.qml:108-240` at `3d21a51` opens a glass month grid after the normal date hover delay. An isolated pointer test showed December 2026, pinned the calendar, advanced to January 2027, reset via the month title and dismissed it with an outside click. The production bar reported Configuration Loaded after restart.
+- Verified: On Tensor, `user/.config/quickshell/tensor/components/Clock.qml:108-184` at `de68ab9` keeps an unpinned calendar open while crossing the gap from the date to its card. The [isolated pointer check](../changes/2026-12-29-bar-calendar-airpods.md) navigated and reset months without pinning and dismissed the card on departure.
+
+## Active output icon
+
+- Verified: Tensor's `user/.config/quickshell/tensor/components/AudioMenu.qml:32-72` and `AudioIndicator.qml:87-109` at `de68ab9` use the audio helper's active Bluetooth route to show the bundled AirPods SVG with the menu closed. Five [isolated route checks](../changes/2026-12-29-bar-calendar-airpods.md) covered wired, AirPods, muted, unrelated Bluetooth and return-to-wired states; this did not test a physical Bluetooth connection.
