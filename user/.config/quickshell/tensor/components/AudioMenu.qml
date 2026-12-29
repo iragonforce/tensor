@@ -32,19 +32,38 @@ PopupWindow {
     function request(args) {
         if (control.running) return;
         issue = "";
+        control.queriedSink = popup.sink;
         control.command = ["python3", Quickshell.env("HOME") + "/.config/quickshell/tensor/scripts/stillwater-audio.py"].concat(args);
         control.running = true;
     }
     onVisibleChanged: if (visible) request(["status"])
-    onSinkChanged: if (visible) refresh.restart()
+    // The compact bar also needs the verified model for renamed Bluetooth
+    // outputs. Forget the old route immediately, even with this menu closed.
+    readonly property bool bluetoothSink: !!sink && (sink.name || "").startsWith("bluez_")
+    onSinkChanged: {
+        stateInfo = {};
+        refresh.restart();
+    }
+    onBluetoothSinkChanged: if (bluetoothSink) refresh.restart()
     // Refresh on a device hotplug, not on every volume update.
     readonly property int nodeCount: Pipewire.nodes.values.length
     onNodeCountChanged: if (visible && !changed) refresh.restart()
-    Timer { id: refresh; interval: Motion.deliberate; onTriggered: if (popup.visible) popup.request(["status"]) }
+    Timer {
+        id: refresh
+        interval: Motion.deliberate
+        onTriggered: {
+            if (!popup.visible && !popup.bluetoothSink) return;
+            if (control.running) restart();
+            else popup.request(["status"]);
+        }
+    }
     Process {
         id: control
+        property var queriedSink: null
+
         stdout: StdioCollector {
             onStreamFinished: {
+                if (control.command[2] === "status" && control.queriedSink !== popup.sink) return;
                 try {
                     const result = JSON.parse(text);
                     if (result.error) { popup.issue = result.error; return; }

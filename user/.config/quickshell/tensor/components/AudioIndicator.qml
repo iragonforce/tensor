@@ -84,15 +84,29 @@ Rectangle {
         anchors.centerIn: parent
         spacing: Theme.gapRow
 
-        Text {
+        Item {
             id: iconLabel
-            // Shared line box: keep different font sizes vertically centered.
+            width: 20
             height: 26
-            verticalAlignment: Text.AlignVCenter
-            text: root.outputIcon
-            color: Theme.text
-            font.family: Theme.font
-            font.pixelSize: 18
+
+            Image {
+                id: buds
+                anchors.centerIn: parent
+                width: 20; height: 20
+                sourceSize.width: 60; sourceSize.height: 60
+                mipmap: true
+                source: "../assets/device-airpods.svg"
+                visible: !!root.audio && !root.muted && audioPopup.bluetoothSink
+                    && audioPopup.wireless && status === Image.Ready
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: !buds.visible
+                text: root.outputIcon
+                color: Theme.text
+                font.family: Theme.font
+                font.pixelSize: 18
+            }
 
             MouseArea {
                 id: iconArea

@@ -39,11 +39,27 @@ class MotionTests(unittest.TestCase):
 
     def test_date_calendar_uses_dashboard_and_keeps_time_action(self):
         clock = (COMP / 'Clock.qml').read_text()
-        for token in ('DetailHover { id: dateHover }', 'root.panel.toggle(calendar)',
-                      'root.pinnedHere || (!root.panel.pinned && dateHover.settled)',
+        for token in ('id: dateHover', 'root.panel.toggle(calendar)',
+                      'if (settled && !root.panel.pinned) calendar.preview = true',
+                      'root.pinnedHere || (!root.panel.pinned && preview)',
+                      'calendar.preview && !dateHover.hovered && !cardHover.hovered',
+                      'onTriggered: calendar.preview = false', 'id: cardHover',
                       'GlassPopupSurface {', 'DayOfWeekRow {', 'MonthGrid {',
                       'locale: days.locale', 'today.getMonth() + offset, 1, 12',
-                      'onVisibleChanged: if (!visible) offset = 0', 'grabFocus: false',
+                      'onVisibleChanged: if (!visible)', 'offset = 0;', 'grabFocus: false',
                       'onClicked: root.toggleCenter()', 'timeHover.containsMouse'):
             self.assertIn(token, clock)
         self.assertNotIn('targetItem: dateLabel', clock)
+
+    def test_bar_uses_active_airpods_route_even_with_menu_closed(self):
+        menu = (COMP / 'AudioMenu.qml').read_text()
+        bar = (COMP / 'AudioIndicator.qml').read_text()
+        for token in ('stateInfo.active === "airpods"', 'onSinkChanged:',
+                      'if (!popup.visible && !popup.bluetoothSink) return;',
+                      'control.queriedSink !== popup.sink', 'stateInfo = {};'):
+            self.assertIn(token, menu)
+        for token in ('../assets/device-airpods.svg', '!root.muted && audioPopup.bluetoothSink',
+                      'audioPopup.wireless && status === Image.Ready', 'visible: !buds.visible',
+                      'text: root.outputIcon', 'Icons.muted'):
+            self.assertIn(token, bar)
+        self.assertTrue((COMP.parent / 'assets/device-airpods.svg').is_file())

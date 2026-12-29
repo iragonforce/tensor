@@ -105,11 +105,18 @@ Rectangle {
             font.pixelSize: 12
             font.bold: true
 
-            DetailHover { id: dateHover }
+            DetailHover {
+                id: dateHover
+                margin: 4
+                onSettledChanged: if (settled && !root.panel.pinned) calendar.preview = true
+            }
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.panel.toggle(calendar)
+                onClicked: {
+                    root.panel.toggle(calendar);
+                    calendar.preview = false;
+                }
             }
         }
 
@@ -128,7 +135,7 @@ Rectangle {
                 mask: Region {}
                 anchor.edges: Edges.Bottom | Edges.Right
                 anchor.gravity: Edges.Bottom | Edges.Left
-                requested: timeHover.containsMouse && !root.panel.pinned
+                requested: timeHover.containsMouse && !root.panel.pinned && !calendar.visible
                 label: root.count < 0 ? "Notifications unavailable" :
                     root.count + (root.count === 1 ? " notification" : " notifications")
             }
@@ -144,7 +151,18 @@ Rectangle {
 
     PopupWindow {
         id: calendar
-        visible: root.pinnedHere || (!root.panel.pinned && dateHover.settled)
+        // Bridge the gap between the bar and popup without grabbing focus.
+        property bool preview: false
+        visible: root.pinnedHere || (!root.panel.pinned && preview)
+        Timer {
+            interval: Motion.standard
+            running: calendar.preview && !dateHover.hovered && !cardHover.hovered
+            onTriggered: calendar.preview = false
+        }
+        onVisibleChanged: if (!visible) {
+            preview = false;
+            offset = 0;
+        }
         grabFocus: false
         color: "transparent"
         BackgroundEffect.blurRegion: Region { item: card }
@@ -159,11 +177,11 @@ Rectangle {
         property int offset: 0
         readonly property date today: systemClock.date
         readonly property date shown: new Date(today.getFullYear(), today.getMonth() + offset, 1, 12)
-        onVisibleChanged: if (!visible) offset = 0
 
         GlassPopupSurface {
             id: card
             anchors.fill: parent
+            HoverHandler { id: cardHover; blocking: false }
             Column {
                 id: contents
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.cardInset }
